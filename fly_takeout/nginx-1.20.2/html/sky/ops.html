@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>真香外卖 · AI 运营台</title>
+<style>
+  :root{--bg:#f5f6f8;--card:#fff;--ink:#23262f;--muted:#8a8f9c;--line:#eceef2;--brand:#ffc200;--purple:#6c5ce7;--green:#17b26a;--red:#e5484d}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+  .top{height:64px;background:#1f2430;color:#fff;display:flex;align-items:center;padding:0 28px;gap:14px}
+  .logo{width:38px;height:38px;border-radius:10px;background:var(--brand);color:#1f2430;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:20px}
+  .top h1{font-size:17px;margin:0;font-weight:700}
+  .top .sub{color:#9aa0ad;font-size:12px;margin-left:4px}
+  .top .spacer{flex:1}
+  .top a{color:#cfd3dc;font-size:13px;text-decoration:none}
+  .wrap{max-width:1180px;margin:24px auto;padding:0 20px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .stat .k{color:var(--muted);font-size:12px}
+  .stat .v{font-size:26px;font-weight:800;margin-top:4px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-top:16px}
+  .card h2{font-size:15px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+  .card h2 .tag{font-size:11px;color:var(--purple);background:#f0edff;border-radius:6px;padding:2px 7px;font-weight:600}
+  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  button{height:36px;border-radius:9px;border:1px solid var(--line);background:#fff;padding:0 14px;cursor:pointer;font-size:13px}
+  button.primary{background:var(--brand);border-color:var(--brand);font-weight:700;color:#1f2430}
+  button.mini{padding:3px 8px;font-size:11px;border-radius:6px;background:#fff;border:1px solid #f0b429;color:#8a5a00;cursor:pointer}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:#f7f8fa;color:#6b7280;text-align:left;font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line)}
+  td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr.click{cursor:pointer} tr.click:hover td{background:#fffdf3}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600}
+  .ok{background:#e8f8ef;color:#0f8a4c}.fail{background:#fdecec;color:#c53030}.warn{background:#fff4df;color:#a15c00}
+  .muted{color:var(--muted)}
+  .empty{padding:28px;text-align:center;color:var(--muted)}
+  .detail{background:#fbfbfd;border:1px dashed #dfe2ea;border-radius:10px;padding:12px;margin-top:12px;font-size:12px;white-space:pre-wrap;word-break:break-all;display:none}
+  .toast{position:fixed;right:24px;bottom:24px;background:#1f2430;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;opacity:0;transition:.2s}
+  .toast.show{opacity:1}
+  .grid2{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+  @media (max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo">真</div>
+  <h1>AI 运营台</h1><span class="sub">P3.4 · 运行观测 / 评测 / 反馈</span>
+  <div class="spacer"></div>
+  <a href="/review-admin.html" target="_blank">评价管理</a>
+  <a href="/" target="_blank">商户端</a>
+  <a href="/store-accounts.html" target="_blank">门店账号</a>
+  <a href="/#/dashboard" target="_blank">工作台</a>
+</div>
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><div class="k">AI 运行总数</div><div class="v" id="totalRuns">-</div></div>
+    <div class="stat"><div class="k">平均耗时</div><div class="v"><span id="avgLatency">-</span><span style="font-size:13px;color:#8a8f9c"> ms</span></div></div>
+    <div class="stat"><div class="k">工具调用运行</div><div class="v" id="toolRuns">-</div></div>
+    <div class="stat"><div class="k">成功率</div><div class="v" id="successRate">-</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>运行记录 <span class="tag">ai_run</span></h2>
+      <div class="row" style="margin-bottom:10px">
+        <button onclick="loadRuns()">刷新</button>
+        <span class="muted" id="runTip"></span>
+      </div>
+      <div style="max-height:420px;overflow:auto">
+        <table>
+          <thead><tr><th>时间</th><th>意图</th><th>工具</th><th>耗时</th><th>状态</th></tr></thead>
+          <tbody id="runBody"><tr><td colspan="5" class="empty">加载中…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="detail" id="runDetail"></div>
+    </div>
+
+    <div class="card">
+      <h2>评测 <span class="tag">ai_eval</span></h2>
+      <div class="row">
+        <button class="primary" id="evalBtn" onclick="runEval()">跑 200 条评测</button>
+        <span class="muted" id="evalTip">规则评测：意图/工具/关键词</span>
+      </div>
+      <div id="evalResult" style="margin-top:12px"></div>
+      <div style="margin-top:14px">
+        <table>
+          <thead><tr><th>批次</th><th>通过</th><th>分数</th><th>时间</th></tr></thead>
+          <tbody id="evalBody"><tr><td colspan="4" class="empty">暂无评测</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>用户反馈 <span class="tag">ai_feedback</span></h2>
+    <table>
+      <thead><tr><th>时间</th><th>Run</th><th>评价</th><th>内容</th><th>操作</th></tr></thead>
+      <tbody id="fbBody"><tr><td colspan="5" class="empty">暂无反馈</td></tr></tbody>
+    </table>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const API = '/api/ai/ops';
+function getCookie(name){
+  const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+  return m ? decodeURIComponent(m[1]) : '';
+}
+function authHeaders(){ const t=getCookie('token'); return t ? {'token':t} : {}; }
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),1800); }
+async function get(path){
+  const res = await fetch(API + path, {credentials:'same-origin', headers: authHeaders()});
+  if(res.status === 401){ throw new Error('登录已过期，请先登录商户端'); }
+  const data = await res.json();
+  if(data.code !== 1) throw new Error(data.msg || '请求失败');
+  return data.data;
+}
+function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function pill(s){ return `<span class="pill ${s==='SUCCESS'?'ok':'fail'}">${esc(s)}</span>`; }
+function fmtTime(v){
+  if(!v) return '-';
+  if(Array.isArray(v)) return `${v[0]}-${String(v[1]).padStart(2,'0')}-${String(v[2]).padStart(2,'0')} ${String(v[3]).padStart(2,'0')}:${String(v[4]).padStart(2,'0')}`;
+  return String(v).replace('T',' ').slice(0,16);
+}
+async function loadOverview(){
+  const d = await get('/overview');
+  const total = d.totalRuns || 0, success = d.successRuns || 0;
+  document.getElementById('totalRuns').textContent = total;
+  document.getElementById('avgLatency').textContent = d.avgLatency || 0;
+  document.getElementById('toolRuns').textContent = d.toolRuns || 0;
+  document.getElementById('successRate').textContent = total ? Math.round(success*100/total)+'%' : '-';
+  const fb = d.feedback || [];
+  document.getElementById('fbBody').innerHTML = fb.length ? fb.map(x=>`<tr><td>${fmtTime(x.createdAt)}</td><td>#${x.runId||'-'}</td><td>${esc(x.rating)}</td><td>${esc(x.comment||'-')}</td><td><button class="mini" onclick="toEval(${x.id})">转评测</button></td></tr>`).join('') : '<tr><td colspan="5" class="empty">暂无反馈</td></tr>';
+  const ev = d.evalRuns || [];
+  document.getElementById('evalBody').innerHTML = ev.length ? ev.map(x=>`<tr><td>${esc(x.runNo)}</td><td>${x.passed}/${x.total}</td><td>${x.score}</td><td>${fmtTime(x.createdAt)}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">暂无评测</td></tr>';
+}
+async function toEval(id){
+  try{
+    const res = await fetch(API + '/feedback/' + id + '/to-eval', {method:'POST', credentials:'same-origin', headers: authHeaders()});
+    const data = await res.json();
+    if(data.code !== 1) throw new Error(data.msg || '转评测失败');
+    toast('已转为评测用例：' + data.data.caseKey);
+    await loadOverview();
+  }catch(e){ toast(e.message); }
+}
+async function loadRuns(){
+  const body = document.getElementById('runBody');
+  try{
+    const list = await get('/runs?limit=40');
+    body.innerHTML = list.length ? list.map(x=>`<tr class="click" onclick="showRun(${x.id})"><td>${fmtTime(x.createdAt)}</td><td>${esc(x.intent)}</td><td>${esc(x.toolName||'-')}</td><td>${x.latencyMs||0}ms</td><td>${pill(x.status)}</td></tr>`).join('') : '<tr><td colspan="5" class="empty">暂无运行</td></tr>';
+    document.getElementById('runTip').textContent = `最近 ${list.length} 条`;
+  }catch(e){ body.innerHTML = `<tr><td colspan="5" class="empty">${esc(e.message)}</td></tr>`; }
+}
+async function showRun(id){
+  try{
+    const d = await get('/runs/' + id);
+    const box = document.getElementById('runDetail');
+    box.style.display='block';
+    box.textContent = `#${d.id} ${d.intent} / ${d.toolName}\nmodel: ${d.model}  mode: ${d.mode}\nlatency: ${d.latencyMs}ms  rag: ${d.ragUsed}\ntools:\n` +
+      (d.tools||[]).map(t=>`- ${t.toolName} ${t.status} ${t.latencyMs}ms\n  req: ${t.requestJson}\n  res: ${t.responseJson}`).join('\n');
+  }catch(e){ toast(e.message); }
+}
+async function runEval(){
+  const btn = document.getElementById('evalBtn');
+  btn.disabled = true; btn.textContent = '评测中…';
+  document.getElementById('evalResult').innerHTML = '<span class="muted">正在逐条调用 AI，预计 20–60 秒…</span>';
+  try{
+    const res = await fetch(API + '/eval/run', {method:'POST', credentials:'same-origin', headers: authHeaders()});
+    const data = await res.json();
+    if(data.code !== 1) throw new Error(data.msg || '评测失败');
+    const d = data.data;
+    document.getElementById('evalResult').innerHTML = `<div style="font-size:15px;font-weight:700">${d.passed}/${d.total} 通过 · ${d.score} 分</div>` +
+      `<div class="muted" style="margin-top:4px">${esc(d.runNo)}</div>` +
+      `<div style="margin-top:8px">` + (d.details||[]).map(x=>`<div style="padding:4px 0;border-bottom:1px dashed #eee">${x.passed?'✅':'❌'} ${esc(x.question)} <span class="muted">(${esc(x.intent)} / ${esc(x.tool||'-')})</span></div>`).join('') + `</div>`;
+    toast('评测完成');
+    loadOverview();
+  }catch(e){ document.getElementById('evalResult').innerHTML = `<span class="fail">${esc(e.message)}</span>`; }
+  finally{ btn.disabled=false; btn.textContent='跑 200 条评测'; }
+}
+(async function(){
+  try{ await loadOverview(); await loadRuns(); }
+  catch(e){ document.getElementById('runBody').innerHTML = `<tr><td colspan="5" class="empty">${esc(e.message)}</td></tr>`; }
+})();
+</script>
+</body>
+</html>

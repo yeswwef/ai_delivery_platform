@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sky.agent.mapper.AgentScheduleMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into agent_schedule
+            (user_id, title, intent, message, run_time, status, next_run_at, created_at, updated_at)
+        values
+            (#{userId}, #{title}, #{intent}, #{message}, #{runTime}, #{status},
+             #{nextRunAt}, now(), now())
+    </insert>
+
+    <select id="listByUser" resultType="com.sky.agent.entity.AgentSchedule">
+        select * from agent_schedule
+        where user_id = #{userId}
+        order by status asc, next_run_at asc, id desc
+    </select>
+
+    <select id="listDue" resultType="com.sky.agent.entity.AgentSchedule">
+        select * from agent_schedule
+        where status = 'ACTIVE' and next_run_at &lt;= #{now}
+        order by next_run_at asc
+        limit 10
+    </select>
+
+    <update id="updateAfterRun">
+        update agent_schedule
+        set last_run_id = #{lastRunId},
+            next_run_at = #{nextRunAt},
+            updated_at = now()
+        where id = #{id}
+    </update>
+
+    <update id="cancel">
+        update agent_schedule
+        set status = 'CANCELLED', updated_at = now()
+        where id = #{id} and user_id = #{userId} and status = 'ACTIVE'
+    </update>
+
+</mapper>

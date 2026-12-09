@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>真香外卖 · H5 首页改版概念稿</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #0b1220; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #1f2430; }
+  .board { display: flex; flex-wrap: wrap; gap: 46px 40px; justify-content: center; padding: 36px; }
+  .cell { width: 390px; }
+  .caption { margin-top: 14px; color: #e2e8f0; font-size: 13px; font-weight: 600; letter-spacing: .3px; }
+  .caption span { color: #94a3b8; font-weight: 400; margin-left: 8px; }
+  .phone {
+    width: 390px; height: 844px; overflow: hidden; border-radius: 42px;
+    background: #f5f6f8; position: relative; box-shadow: 0 24px 70px rgba(0,0,0,.45);
+  }
+  .statusbar {
+    height: 34px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; font-size: 12px; font-weight: 700; color: #1f2430; background: #ffc200;
+    flex: 0 0 auto;
+  }
+  .statusbar .right { letter-spacing: 2px; font-size: 11px; }
+  .screen { height: 810px; display: flex; flex-direction: column; }
+
+  /* ============ 通用 ============ */
+  .tabbar {
+    height: 68px; background: #fff; border-top: 1px solid #eef0f3;
+    display: flex; align-items: center; justify-content: space-around;
+    padding: 4px 10px 8px; flex: 0 0 auto; position: relative; z-index: 5;
+  }
+  .tab { width: 58px; text-align: center; color: #9aa0aa; font-size: 10px; }
+  .tab .ic { font-size: 19px; display: block; line-height: 22px; }
+  .tab.on { color: #1f2430; font-weight: 700; }
+  .ai-tab { margin-top: -18px; }
+  .ai-circle {
+    width: 46px; height: 46px; border-radius: 50%; margin: 0 auto 2px;
+    background: linear-gradient(135deg, #6d5dfb, #4f46e5);
+    color: #fff; font-size: 21px; line-height: 46px; text-align: center;
+    box-shadow: 0 8px 18px rgba(79,70,229,.32);
+  }
+  .ai-tab span { color: #4f46e5; font-weight: 700; }
+
+  .home-head { background: #ffc200; padding: 0 16px 12px; flex: 0 0 auto; }
+  .loc { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; padding: 6px 0 10px; }
+  .loc .r { margin-left: auto; display: flex; gap: 14px; font-size: 17px; }
+  .search {
+    height: 42px; background: #fff; border-radius: 22px; display: flex; align-items: center;
+    padding: 0 6px 0 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  }
+  .search .q { color: #b2b6bf; font-size: 12px; flex: 1; }
+  .search .ai {
+    background: #1f2430; color: #ffc200; height: 32px; padding: 0 13px; border-radius: 18px;
+    font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 3px;
+  }
+  .home-scroll { flex: 1; overflow: hidden; padding: 12px 12px 8px; }
+
+  .ai-hero {
+    border-radius: 18px; padding: 13px 15px; color: #fff; position: relative; overflow: hidden;
+    background: radial-gradient(300px 140px at 100% 0%, #8b7cff 0%, transparent 60%), linear-gradient(135deg, #3f3fb3, #5b4fe0 55%, #4338ca);
+    box-shadow: 0 10px 24px rgba(67,56,202,.28); margin-bottom: 10px;
+  }
+  .ai-hero .tag { font-size: 9px; color: #cfc9ff; letter-spacing: 1px; }
+  .ai-hero h3 { margin: 4px 0 3px; font-size: 18px; letter-spacing: .4px; }
+  .ai-hero p { margin: 0; font-size: 10px; color: #d8d4ff; }
+  .ai-hero .chips { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .ai-hero .chip { border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; font-size: 9px; padding: 4px 8px; border-radius: 12px; }
+  .ai-hero .go {
+    position: absolute; right: 14px; bottom: 15px; background: #ffc200; color: #2a2412;
+    font-size: 11px; font-weight: 800; padding: 8px 12px; border-radius: 16px;
+  }
+
+  .service-grid {
+    background: #fff; border-radius: 18px; padding: 12px 6px 8px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 2px; margin-bottom: 12px;
+  }
+  .service { text-align: center; font-size: 10px; color: #4b5563; position: relative; }
+  .service .bubble {
+    width: 38px; height: 38px; border-radius: 14px; margin: 0 auto 5px;
+    display: flex; align-items: center; justify-content: center; font-size: 20px;
+    box-shadow: inset 0 -2px 3px rgba(0,0,0,.06), 0 3px 7px rgba(31,36,48,.06);
+    border: 1px solid rgba(255,255,255,.85);
+  }
+  .service small { position: absolute; top: -3px; right: 10px; background: #ff4d4f; color: #fff; font-size: 7px; padding: 1px 3px; border-radius: 5px; }
+  .service .now { position: absolute; top: -3px; right: -4px; left: auto; transform: none; font-size: 6px; color: #fff; background: #ff7a00; border-radius: 5px; padding: 1px 3px; white-space: nowrap; }
+
+  .sec-head { display: flex; align-items: center; justify-content: space-between; margin: 10px 2px 8px; }
+  .sec-head b { font-size: 14px; }
+  .sec-head span { font-size: 10px; color: #9aa0aa; }
+
+  .scenarios { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .scenario { background: #fff; border-radius: 14px; padding: 9px 8px; min-height: 64px; }
+  .scenario .e { font-size: 20px; }
+  .scenario b { display: block; font-size: 11px; margin: 3px 0 1px; }
+  .scenario span { font-size: 8px; color: #9aa0aa; }
+
+  .store { background: #fff; border-radius: 16px; padding: 10px; display: flex; gap: 10px; margin-bottom: 8px; }
+  .store .thumb { width: 72px; height: 72px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 30px; flex: 0 0 72px; }
+  .store .info { flex: 1; min-width: 0; }
+  .store .name { font-size: 13px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+  .store .name em { font-style: normal; color: #ff7a00; font-size: 11px; }
+  .store .meta { font-size: 9px; color: #9aa0aa; margin: 3px 0 5px; }
+  .store .tags { display: flex; gap: 4px; flex-wrap: wrap; }
+  .store .tags i { font-style: normal; background: #fff6dd; color: #b07a00; font-size: 8px; padding: 2px 5px; border-radius: 5px; }
+  .store .tags i.purple { background: #efedff; color: #5b4fe0; }
+
+  .promo { background: #fff3d6; border-radius: 12px; padding: 9px 12px; display: flex; align-items: center; font-size: 10px; color: #9a6500; margin-bottom: 8px; }
+  .promo b { font-size: 11px; color: #7a4d00; margin: 0 5px; }
+  .promo span { margin-left: auto; color: #ff7a00; font-size: 9px; }
+
+  .review-mini { background: #fff; border-radius: 16px; padding: 10px 12px; }
+  .review-mini .top { display: flex; align-items: center; gap: 7px; font-size: 10px; color: #6b7280; }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; background: #ffd8a8; color: #8a4b00; text-align: center; line-height: 24px; font-size: 10px; font-weight: 800; }
+  .stars { color: #ffb300; letter-spacing: 1px; font-size: 10px; }
+  .review-mini p { font-size: 10px; line-height: 1.6; margin: 6px 0 0; color: #4b5563; }
+
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+  .duo-card { background: #fff; border-radius: 14px; overflow: hidden; padding: 8px 8px 9px; }
+  .duo-head { display: flex; align-items: center; font-size: 10px; font-weight: 800; }
+  .duo-head span { margin-left: auto; color: #ff4d4f; font-size: 8px; font-weight: 500; }
+  .duo-img { height: 54px; border-radius: 10px; margin: 6px 0; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+  .duo-title { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .duo-price { color: #ff4d4f; font-size: 13px; font-weight: 900; margin-top: 2px; }
+  .duo-price s { color: #b2b6bf; font-size: 8px; font-weight: 400; margin-left: 3px; }
+
+  .guess-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .guess-card { background: #fff; border-radius: 14px; padding: 8px; }
+  .guess-card .gi { height: 70px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 30px; margin-bottom: 6px; }
+  .guess-card b { font-size: 10px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .guess-card span { font-size: 8px; color: #9aa0aa; }
+  .guess-card em { font-style: normal; color: #ff4d4f; font-size: 12px; font-weight: 800; }
+
+  /* ============ AI ============ */
+  .ai-screen { background: #f4f3ff; }
+  .ai-head { height: 50px; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: #f4f3ff; flex: 0 0 auto; }
+  .ai-head .back { font-size: 20px; color: #4f46e5; }
+  .ai-head b { font-size: 16px; flex: 1; text-align: center; }
+  .ai-head .dot { color: #4f46e5; font-size: 16px; }
+  .chat { flex: 1; padding: 4px 12px 0; overflow: hidden; display: flex; flex-direction: column; }
+  .followups { display: flex; gap: 6px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+  .followups span { background: #fff; border: 1px solid #e6e2ff; color: #5b4fe0; font-size: 9px; padding: 6px 9px; border-radius: 13px; }
+  .msg { display: flex; gap: 8px; margin-bottom: 12px; }
+  .msg .bubble { background: #fff; border-radius: 4px 14px 14px 14px; padding: 10px 12px; font-size: 11px; line-height: 1.7; box-shadow: 0 3px 10px rgba(31,36,48,.04); }
+  .msg.me { justify-content: flex-end; }
+  .msg.me .bubble { background: #5b4fe0; color: #fff; border-radius: 14px 4px 14px 14px; }
+  .bot { width: 26px; height: 26px; border-radius: 9px; background: linear-gradient(135deg,#6d5dfb,#4f46e5); color: #fff; font-size: 13px; display: flex; align-items: center; justify-content: center; flex: 0 0 26px; }
+  .ask-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 12px 34px; }
+  .ask-chips span { background: #fff; border: 1px solid #e6e2ff; color: #5b4fe0; font-size: 9px; padding: 5px 9px; border-radius: 12px; }
+  .plan-card { background: #fff; border-radius: 16px; padding: 11px 12px; margin-bottom: 10px; }
+  .plan-card .t { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 800; }
+  .plan-card .t em { font-style: normal; font-size: 8px; color: #5b4fe0; background: #efedff; padding: 3px 6px; border-radius: 8px; }
+  .step { display: flex; gap: 7px; font-size: 9px; color: #6b7280; margin-top: 7px; }
+  .step i { width: 13px; height: 13px; border-radius: 50%; background: #e9f9f1; color: #10b981; font-style: normal; font-size: 8px; display: flex; align-items: center; justify-content: center; }
+  .merchant-mini { display: flex; gap: 8px; background: #fff; border-radius: 13px; padding: 8px; margin-bottom: 7px; }
+  .merchant-mini .th { width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 21px; }
+  .merchant-mini b { font-size: 11px; display: block; }
+  .merchant-mini span { font-size: 8px; color: #9aa0aa; }
+  .merchant-mini .score { margin-left: auto; color: #ff7a00; font-size: 10px; font-weight: 800; }
+  .cart-draft { background: #fff; border-radius: 14px; padding: 10px 11px; margin: 8px 0 6px; box-shadow: 0 4px 12px rgba(31,36,48,.04); }
+  .cd-head { display: flex; align-items: center; font-size: 11px; }
+  .cd-head b { font-size: 12px; }
+  .cd-head span { margin-left: auto; color: #ff4d4f; font-weight: 900; font-size: 14px; }
+  .cd-items { font-size: 9px; color: #7b8190; margin: 5px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cd-foot { display: flex; gap: 7px; }
+  .cd-foot div { text-align: center; border-radius: 10px; padding: 8px 0; font-size: 10px; font-weight: 800; }
+  .cd-adjust { flex: .8; background: #f4f4f8; color: #5b5f6b; }
+  .cd-add { flex: 1.4; background: linear-gradient(135deg,#ffc200,#ffb100); color: #1f2430; }
+  .ai-review-link { text-align: right; font-size: 9px; color: #6d5cf5; margin-bottom: 6px; }
+  .composer { height: 54px; margin: 0 12px 10px; background: #fff; border-radius: 27px; display: flex; align-items: center; gap: 8px; padding: 0 7px 0 14px; box-shadow: 0 4px 14px rgba(31,36,48,.08); }
+  .composer .q { flex: 1; color: #b2b6bf; font-size: 10px; }
+  .composer .send { width: 34px; height: 34px; border-radius: 50%; background: #5b4fe0; color: #fff; text-align: center; line-height: 34px; font-size: 15px; }
+
+  /* ============ 团购 ============ */
+  .group-head { background: #ffc200; padding: 0 16px 10px; flex: 0 0 auto; }
+  .group-title { font-size: 17px; font-weight: 900; padding: 5px 0 9px; }
+  .group-search { height: 36px; background: #fff; border-radius: 18px; display: flex; align-items: center; padding: 0 12px; color: #b2b6bf; font-size: 10px; }
+  .group-body { flex: 1; padding: 12px; overflow: hidden; }
+  .group-banner { border-radius: 16px; background: linear-gradient(120deg,#ff8a3c,#ff5a3c); color: #fff; padding: 13px 14px; margin-bottom: 10px; position: relative; overflow: hidden; }
+  .group-banner b { font-size: 17px; display: block; }
+  .group-banner span { font-size: 9px; color: #ffe6d8; }
+  .deal-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+  .deal-tabs span { flex: 1; text-align: center; background: #fff; border-radius: 10px; padding: 7px 0; font-size: 10px; color: #6b7280; }
+  .deal-tabs .on { background: #ffc200; color: #1f2430; font-weight: 800; }
+
+  .group-banner .btn { position: absolute; right: 12px; bottom: 12px; background: #fff; color: #ff5a3c; font-size: 9px; font-weight: 800; padding: 6px 10px; border-radius: 12px; }
+  .chips { display: flex; gap: 7px; margin-bottom: 10px; }
+  .chips span { background: #fff; border-radius: 13px; padding: 6px 10px; font-size: 9px; color: #6b7280; }
+  .chips span.on { background: #1f2430; color: #fff; }
+  .deal { background: #fff; border-radius: 16px; padding: 10px; display: flex; gap: 10px; margin-bottom: 9px; }
+  .deal .th { width: 80px; height: 80px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 34px; flex: 0 0 80px; }
+  .deal .info { flex: 1; min-width: 0; }
+  .deal b { font-size: 12px; display: block; }
+  .deal .sub { font-size: 8px; color: #9aa0aa; margin: 3px 0 5px; }
+  .deal .price { color: #ff4d4f; font-size: 17px; font-weight: 900; }
+  .deal .price s { color: #b2b6bf; font-size: 8px; font-weight: 400; margin-left: 4px; }
+  .deal .sold { font-size: 8px; color: #9aa0aa; margin-left: 5px; }
+  .deal .buy { float: right; background: #ffc200; color: #2a2412; font-size: 9px; font-weight: 800; padding: 6px 10px; border-radius: 12px; margin-top: -24px; }
+  .deal .tag { display: inline-block; font-size: 7px; color: #ff5a3c; background: #fff0eb; padding: 2px 4px; border-radius: 4px; margin-bottom: 4px; }
+  .deal.compact { padding: 8px; margin-bottom: 7px; }
+  .deal.compact .th { width: 58px; height: 58px; flex: 0 0 58px; font-size: 25px; }
+  .deal.compact b { font-size: 10px; }
+  .deal.compact .price { font-size: 14px; }
+  .deal.compact .buy { margin-top: -20px; padding: 5px 9px; }
+  .deal.compact .sub { margin: 2px 0 3px; }
+  .my-coupon { background: #1f2430; color: #fff; border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; margin-top: 4px; }
+  .my-coupon b { font-size: 11px; }
+  .my-coupon span { font-size: 8px; color: #9aa0aa; margin-left: 7px; }
+  .my-coupon em { margin-left: auto; font-style: normal; color: #ffc200; font-size: 9px; }
+
+  /* ============ 点评 ============ */
+  .rev-head { background: #ffc200; padding: 0 16px 12px; flex: 0 0 auto; }
+  .rev-title { font-size: 17px; font-weight: 900; padding: 5px 0 10px; }
+  .rev-body { flex: 1; padding: 12px; overflow: hidden; }
+  .score-card { background: #fff; border-radius: 16px; padding: 12px; display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .score-card .big { font-size: 34px; font-weight: 900; color: #ff7a00; line-height: 1; }
+  .score-card .big small { font-size: 10px; color: #b2b6bf; }
+  .score-card .bars { flex: 1; }
+  .bar { display: flex; align-items: center; gap: 6px; font-size: 7px; color: #9aa0aa; margin: 3px 0; }
+  .bar i { height: 4px; border-radius: 2px; background: #ffd666; display: block; }
+  .rev-filter { display: flex; gap: 7px; margin-bottom: 9px; }
+  .rev-filter span { background: #fff; border-radius: 12px; padding: 5px 9px; font-size: 8px; color: #6b7280; }
+  .rev-filter span.on { background: #1f2430; color: #fff; }
+  .review { background: #fff; border-radius: 15px; padding: 10px 11px; margin-bottom: 8px; }
+  .review .top { display: flex; align-items: center; gap: 7px; }
+  .review .who { font-size: 10px; font-weight: 700; }
+  .review .when { margin-left: auto; font-size: 8px; color: #b2b6bf; }
+  .review p { font-size: 10px; line-height: 1.7; color: #4b5563; margin: 6px 0; }
+  .review .pics { display: flex; gap: 5px; }
+  .review .pics i { width: 54px; height: 54px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-style: normal; }
+  .review .reply { background: #f7f8fa; border-radius: 8px; padding: 6px 8px; font-size: 8px; color: #6b7280; margin-top: 6px; }
+  .keywords { background: #fff; border-radius: 14px; padding: 9px 10px; margin-bottom: 8px; }
+  .keywords b { font-size: 10px; display: block; margin-bottom: 6px; }
+  .keywords .kw { display: flex; gap: 5px; flex-wrap: wrap; }
+  .keywords .kw span { background: #f4f3ff; color: #5b4fe0; font-size: 8px; padding: 4px 7px; border-radius: 9px; }
+  .keywords .kw span i { font-style: normal; color: #9aa0aa; margin-left: 3px; }
+  .write-btn { position: absolute; right: 16px; bottom: 78px; background: #1f2430; color: #fff; font-size: 10px; font-weight: 700; padding: 9px 13px; border-radius: 18px; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+
+  /* ============ 外卖（现有） ============ */
+  .menu-screen { background: #f5f6f8; }
+  .menu-cover { height: 150px; background: linear-gradient(120deg,#5a3a25,#9b6b3f); color: #fff; padding: 14px 16px; position: relative; flex: 0 0 auto; }
+  .menu-cover .back { font-size: 18px; }
+  .menu-cover h4 { margin: 24px 0 3px; font-size: 19px; }
+  .menu-cover .rate { font-size: 9px; color: #ffe1b8; }
+  .menu-cover .tags { display: flex; gap: 5px; margin-top: 7px; }
+  .menu-cover .tags span { background: rgba(255,255,255,.18); font-size: 8px; padding: 3px 6px; border-radius: 5px; }
+  .ai-strip { margin: 8px 10px; background: #efedff; color: #4f46e5; border-radius: 12px; padding: 9px 11px; font-size: 9px; display: flex; align-items: center; }
+  .ai-strip b { margin-left: auto; font-size: 8px; }
+  .menu-body { flex: 1; display: flex; overflow: hidden; padding: 0 10px; gap: 8px; }
+  .cats { width: 76px; background: #f1f2f5; border-radius: 12px 0 0 0; padding-top: 8px; flex: 0 0 76px; }
+  .cats div { font-size: 9px; color: #6b7280; padding: 12px 8px; }
+  .cats div.on { background: #fff; color: #1f2430; font-weight: 800; border-left: 3px solid #ffc200; }
+  .dishes { flex: 1; background: #fff; border-radius: 12px 0 0 0; padding: 8px; overflow: hidden; }
+  .dish { display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid #f4f5f7; }
+  .dish .th { width: 48px; height: 48px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 23px; flex: 0 0 48px; }
+  .dish b { font-size: 10px; }
+  .dish p { font-size: 7px; color: #9aa0aa; margin: 2px 0; }
+  .dish .p { color: #ff4d4f; font-size: 11px; font-weight: 800; }
+  .dish .add { width: 18px; height: 18px; border-radius: 50%; background: #ffc200; color: #2a2412; text-align: center; line-height: 18px; font-size: 13px; font-weight: 800; float: right; margin-top: -18px; }
+  .cartbar { margin: 8px 10px 10px; height: 50px; border-radius: 25px; background: #1f2430; color: #fff; display: flex; align-items: center; padding: 0 6px 0 14px; flex: 0 0 auto; }
+  .cartbar .bag { width: 34px; height: 34px; border-radius: 50%; background: #ffc200; color: #1f2430; text-align: center; line-height: 34px; font-size: 16px; }
+  .cartbar .sum { margin-left: 10px; font-size: 16px; font-weight: 800; }
+  .cartbar .sum small { font-size: 8px; font-weight: 400; color: #9aa0aa; display: block; }
+  .cartbar .go { margin-left: auto; background: #ffc200; color: #1f2430; height: 38px; border-radius: 19px; padding: 0 18px; font-size: 11px; font-weight: 800; line-height: 38px; }
+
+  .note { position: absolute; left: 12px; right: 12px; bottom: 10px; background: rgba(31,36,48,.88); color: #fff; font-size: 9px; padding: 8px 10px; border-radius: 9px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="board">
+
+  <!-- 1 首页 -->
+  <div class="cell" data-screen="home">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+      <div class="screen">
+        <div class="home-head">
+          <div class="loc">📍 福建农林大学(金山校区) ▾ <span class="r">▦ 💬</span></div>
+          <div class="search"><span class="q">🔍 搜索商家、菜品、服务</span><span class="ai">✦ AI</span></div>
+        </div>
+        <div class="home-scroll">
+          <div class="ai-hero">
+            <div class="tag">✦ 真香 AI 管家</div>
+            <h3>说一句，帮你安排一顿饭</h3>
+            <p>按人数、预算、口味配餐，还能帮你拼单</p>
+            <div class="chips"><span class="chip">3人 · 100元 · 不吃辣</span><span class="chip">减脂晚餐</span><span class="chip">附近优惠</span></div>
+            <div class="go">开始对话 →</div>
+          </div>
+
+          <div class="service-grid">
+            <div class="service"><div class="bubble" style="background:#fff2cc">🍜</div>外卖</div>
+            <div class="service"><div class="bubble" style="background:#ffe8e3">🎫</div><small>券</small>团购</div>
+            <div class="service"><div class="bubble" style="background:#fff0dd">⭐</div>点评</div>
+            <div class="service"><div class="bubble" style="background:#efedff">🤖</div><small>AI</small>AI问答</div>
+            <div class="service"><div class="bubble" style="background:#e8f7f0">🛵</div>跑腿</div>
+            <div class="service"><div class="bubble" style="background:#e8f1ff">🏪</div>到店</div>
+            <div class="service"><div class="bubble" style="background:#fff7d6">👑</div>会员</div>
+            <div class="service"><div class="bubble" style="background:#f3e8ff">🎟️</div>优惠券</div>
+            <div class="service"><div class="bubble" style="background:#ffe8f0">🎬</div>直播</div>
+            <div class="service"><div class="bubble" style="background:#eef1f5">•••</div>更多</div>
+          </div>
+
+          <div class="duo">
+            <div class="duo-card">
+              <div class="duo-head">真香直播 <span>9468 观看</span></div>
+              <div class="duo-img" style="background:linear-gradient(135deg,#ffe0b5,#ffb26b)">🍲</div>
+              <div class="duo-title">后厨现炒 · 牛蛙双人餐</div>
+              <div class="duo-price">¥46 <s>¥68</s></div>
+            </div>
+            <div class="duo-card">
+              <div class="duo-head">特价团 <span>天天低价</span></div>
+              <div class="duo-img" style="background:linear-gradient(135deg,#ffd6de,#ff9db1)">🧋</div>
+              <div class="duo-title">瑞幸咖啡 · 爆款饮品</div>
+              <div class="duo-price">¥8.9 <s>¥18</s></div>
+            </div>
+          </div>
+
+          <div class="sec-head"><b>今天怎么吃</b><span>AI 场景 →</span></div>
+          <div class="scenarios">
+            <div class="scenario"><div class="e">🍱</div><b>一人食</b><span>20 元吃好</span></div>
+            <div class="scenario"><div class="e">👥</div><b>三人拼单</b><span>各点各的</span></div>
+            <div class="scenario"><div class="e">🌙</div><b>深夜食堂</b><span>30 分钟达</span></div>
+            <div class="scenario"><div class="e">🥗</div><b>减脂餐</b><span>高蛋白</span></div>
+          </div>
+
+          <div class="sec-head" style="margin-top:10px"><b>附近好店</b><span>全部 →</span></div>
+          <div class="store">
+            <div class="thumb" style="background:linear-gradient(135deg,#ffd9a8,#ff9d5c)">🍲</div>
+            <div class="info">
+              <div class="name">真香小馆 · 金山店 <em>4.8</em></div>
+              <div class="meta">月售 1200+ · 1.2km · 约 28 分钟</div>
+              <div class="tags"><i>川湘菜</i><i>下饭</i><i class="purple">AI 推荐</i></div>
+            </div>
+          </div>
+          <div class="promo">🎫 <b>周三会员日 满 30 减 8</b> 新客再减 5 <span>领券 →</span></div>
+          <div class="review-mini">
+            <div class="top"><div class="avatar">林</div><b>林小满</b><span class="stars">★★★★★</span><span style="margin-left:auto">2 小时前</span></div>
+            <p>牛蛙很嫩，微辣刚好；AI 推荐的三人套餐量很足，人均 45。</p>
+          </div>
+
+          <div class="sec-head" style="margin-top:10px"><b>猜你喜欢</b><span>更多 →</span></div>
+          <div class="guess-grid">
+            <div class="guess-card">
+              <div class="gi" style="background:linear-gradient(135deg,#ffe3c2,#ffc078)">🥘</div>
+              <b>牛蛙双人餐</b><span>真香小馆 · 1.2km</span><br><em>¥98</em> <s style="color:#b2b6bf;font-size:8px">¥168</s>
+            </div>
+            <div class="guess-card">
+              <div class="gi" style="background:linear-gradient(135deg,#dff3e4,#a9dfbd)">🥗</div>
+              <b>轻食四人餐</b><span>轻食研究所 · 0.8km</span><br><em>¥168</em> <s style="color:#b2b6bf;font-size:8px">¥268</s>
+            </div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <div class="tab on"><span class="ic">🏠</span>首页</div>
+          <div class="tab"><span class="ic">🎫</span>团购</div>
+          <div class="tab ai-tab"><div class="ai-circle">✦</div><span>AI 管家</span></div>
+          <div class="tab"><span class="ic">⭐</span>点评</div>
+          <div class="tab"><span class="ic">👤</span>我的</div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">01 首页 · 超级入口 <span>外卖只是服务宫格中的一个模块</span></div>
+  </div>
+
+  <!-- 2 AI -->
+  <div class="cell" data-screen="ai">
+    <div class="phone">
+      <div class="statusbar" style="background:#f4f3ff"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+      <div class="screen ai-screen">
+        <div class="ai-head"><span class="back">‹</span><b>真香 AI 管家</b><span class="dot">⋯</span></div>
+        <div class="chat">
+          <div class="msg"><div class="bot">✦</div><div class="bubble">晚上好呀，几个人吃？告诉我人数、预算和口味，我来帮你配一桌。</div></div>
+          <div class="ask-chips"><span>3人100元不吃辣</span><span>附近好评店</span><span>查我的订单</span></div>
+          <div class="msg me"><div class="bubble">3 个人，100 块左右，不吃辣，想要附近评分高的。</div></div>
+          <div class="msg"><div class="bot">✦</div><div class="bubble">按预算、距离和评分筛了 3 家，优先推荐这家：</div></div>
+
+          <div class="merchant-mini">
+            <div class="th" style="background:linear-gradient(135deg,#ffd9a8,#ff9d5c)">🍲</div>
+            <div><b>真香小馆 · 金山店</b><span>川湘菜 · 1.2km · 约 28 分钟</span></div>
+            <div class="score">4.8</div>
+          </div>
+          <div class="merchant-mini">
+            <div class="th" style="background:linear-gradient(135deg,#d9f2d0,#8fd48a)">🥗</div>
+            <div><b>轻食研究所</b><span>高蛋白 · 0.8km · 约 22 分钟</span></div>
+            <div class="score">4.9</div>
+          </div>
+
+          <div class="plan-card">
+            <div class="t">AI 配餐计划 <em>进行中 3/4</em></div>
+            <div class="step"><i>✓</i>识别 3 人 / 预算 100 / 不吃辣</div>
+            <div class="step"><i>✓</i>筛选 12 道不辣、适合分享的菜</div>
+            <div class="step"><i>✓</i>计算满减与新人券，省 12 元</div>
+            <div class="step"><i>4</i>生成购物车，等你确认</div>
+          </div>
+
+          <div class="cart-draft">
+            <div class="cd-head"><b>已选 3 道菜</b><span>¥80</span></div>
+            <div class="cd-items">番茄牛腩 · 清蒸鲈鱼 · 儿童蒸蛋</div>
+            <div class="cd-foot"><div class="cd-adjust">调整菜品</div><div class="cd-add">加入购物车</div></div>
+          </div>
+          <div class="ai-review-link">先看看真实评价 →</div>
+          <div class="followups"><span>为什么推荐这家？</span><span>换一家更近的</span><span>加一份饮料</span></div>
+        </div>
+        <div class="composer"><span class="q">继续告诉 AI：想加个饮料 / 换成不辣的…</span><span class="send">↑</span></div>
+        <div class="tabbar">
+          <div class="tab"><span class="ic">🏠</span>首页</div>
+          <div class="tab"><span class="ic">🎫</span>团购</div>
+          <div class="tab ai-tab on"><div class="ai-circle">✦</div><span>AI 管家</span></div>
+          <div class="tab"><span class="ic">⭐</span>点评</div>
+          <div class="tab"><span class="ic">👤</span>我的</div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">02 AI 管家 <span>问答 → 配餐 → 加入购物车，不直接下单</span></div>
+  </div>
+
+  <!-- 3 团购 -->
+  <div class="cell" data-screen="group">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+      <div class="screen">
+        <div class="group-head">
+          <div class="group-title">团购 · 附近优惠</div>
+          <div class="group-search">🔍 搜索团购套餐、商家</div>
+        </div>
+        <div class="group-body">
+          <div class="group-banner"><b>真香补贴 · 最高减 30</b><span>到店/外送通用 · 每人限领 1 张</span><div class="btn">立即领</div></div>
+          <div class="deal-tabs"><span class="on">外卖套餐</span><span>到店套餐</span><span>代金券</span></div>
+          <div class="chips"><span class="on">全部</span><span>双人餐</span><span>四人餐</span><span>代金券</span><span>新品</span></div>
+
+          <div class="deal">
+            <div class="th" style="background:linear-gradient(135deg,#ffd9a8,#ff9d5c)">🍲</div>
+            <div class="info">
+              <span class="tag">外卖套餐 · 爆款 · 免预约</span>
+              <b>双人牛蛙套餐</b>
+              <div class="sub">真香小馆 · 金山店 · 1.2km</div>
+              <div class="price">¥98 <s>¥168</s><span class="sold">已售 1200+</span></div>
+              <div class="buy">抢购</div>
+            </div>
+          </div>
+          <div class="deal">
+            <div class="th" style="background:linear-gradient(135deg,#d9f2d0,#8fd48a)">🥗</div>
+            <div class="info">
+              <span class="tag">到店套餐 · 高分 · 随时退</span>
+              <b>四人轻食聚餐套餐</b>
+              <div class="sub">轻食研究所 · 0.8km · 评分 4.9</div>
+              <div class="price">¥168 <s>¥268</s><span class="sold">已售 860</span></div>
+              <div class="buy">抢购</div>
+            </div>
+          </div>
+
+          <div class="deal compact">
+            <div class="th" style="background:linear-gradient(135deg,#ffe6c7,#ffb27a)">🍜</div>
+            <div class="info"><span class="tag">外卖套餐 · 单人</span><b>招牌牛蛙单人餐</b><div class="sub">真香小馆 · 1.2km</div><div class="price">¥39 <s>¥58</s></div><div class="buy">抢购</div></div>
+          </div>
+          <div class="deal compact">
+            <div class="th" style="background:linear-gradient(135deg,#e3f0ff,#9ec8ff)">🍰</div>
+            <div class="info"><span class="tag">代金券 · 下午茶</span><b>双人甜品饮品套餐</b><div class="sub">甜屿 · 0.6km · 4.7</div><div class="price">¥45 <s>¥72</s></div><div class="buy">抢购</div></div>
+          </div>
+          <div class="my-coupon"><b>我的团购券</b><span>2 张可用</span><em>查看 →</em></div>
+        </div>
+        <div class="tabbar">
+          <div class="tab"><span class="ic">🏠</span>首页</div>
+          <div class="tab on"><span class="ic">🎫</span>团购</div>
+          <div class="tab ai-tab"><div class="ai-circle">✦</div><span>AI 管家</span></div>
+          <div class="tab"><span class="ic">⭐</span>点评</div>
+          <div class="tab"><span class="ic">👤</span>我的</div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">03 团购 <span>原外卖套餐并入团购，商家只维护一份套餐</span></div>
+  </div>
+
+  <!-- 4 点评 -->
+  <div class="cell" data-screen="review">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+      <div class="screen">
+        <div class="rev-head"><div class="rev-title">点评 · 真实评价</div></div>
+        <div class="rev-body">
+          <div class="score-card">
+            <div class="big">4.8<small>/5</small></div>
+            <div class="bars">
+              <div class="bar">口味 <i style="width:82%"></i> 4.9</div>
+              <div class="bar">包装 <i style="width:76%"></i> 4.7</div>
+              <div class="bar">配送 <i style="width:70%"></i> 4.6</div>
+            </div>
+            <div style="font-size:8px;color:#9aa0aa;text-align:right">1286 条<br>真实评价</div>
+          </div>
+          <div class="rev-filter"><span class="on">最新</span><span>好评</span><span>带图</span><span>差评</span><span>追评</span></div>
+
+          <div class="keywords"><b>大家都在提</b><div class="kw"><span>牛蛙嫩 <i>86</i></span><span>分量足 <i>64</i></span><span>包装好 <i>52</i></span><span>出餐快 <i>41</i></span><span>有点辣 <i>23</i></span></div></div>
+
+          <div class="review">
+            <div class="top"><div class="avatar">林</div><div class="who">林小满</div><span class="stars">★★★★★</span><span class="when">2 小时前</span></div>
+            <p>牛蛙很嫩，微辣刚好；AI 推荐的三人套餐量很足，人均 45，比单点省了 12。</p>
+            <div class="pics"><i style="background:#ffe2b8">🍲</i><i style="background:#e2f0ff">🍚</i><i style="background:#ffe1e1">🌶️</i></div>
+            <div class="reply">商家回复：感谢认可，下次可以试试新出的酸菜鱼～</div>
+          </div>
+
+          <div class="review">
+            <div class="top"><div class="avatar" style="background:#d8f5e5;color:#0f7a4d">周</div><div class="who">周末不加班</div><span class="stars">★★★★☆</span><span class="when">昨天</span></div>
+            <p>出餐快，包装没洒；就是高峰期骑手晚了 5 分钟，整体可以。</p>
+          </div>
+
+          <div class="review">
+            <div class="top"><div class="avatar" style="background:#e8e2ff;color:#5b4fe0">陈</div><div class="who">陈先森</div><span class="stars">★★★★★</span><span class="when">3 天前</span></div>
+            <p>带娃来的，儿童蒸蛋很合适；服务员还送了小玩具，下次还来。</p>
+            <div class="reply">商家回复：谢谢喜欢，儿童餐每周三有折扣～</div>
+          </div>
+
+          <div class="write-btn">✎ 写评价</div>
+        </div>
+        <div class="tabbar">
+          <div class="tab"><span class="ic">🏠</span>首页</div>
+          <div class="tab"><span class="ic">🎫</span>团购</div>
+          <div class="tab ai-tab"><div class="ai-circle">✦</div><span>AI 管家</span></div>
+          <div class="tab on"><span class="ic">⭐</span>点评</div>
+          <div class="tab"><span class="ic">👤</span>我的</div>
+        </div>
+      </div>
+    </div>
+    <div class="caption">04 点评 <span>评分/晒图/商家回复，反哺 AI 选店</span></div>
+  </div>
+
+  <!-- 5 外卖 -->
+  <div class="cell" data-screen="menu">
+    <div class="phone">
+      <div class="statusbar"><span>9:41</span><span class="right">▮▮▮ ⌁ ▰</span></div>
+      <div class="screen menu-screen">
+        <div class="menu-cover">
+          <div class="back">‹</div>
+          <h4>真香小馆 · 金山店</h4>
+          <div class="rate">⭐ 4.8 · 月售 1200+ · 1.2km · 约 28 分钟</div>
+          <div class="tags"><span>川湘菜</span><span>下饭</span><span>儿童友好</span><span>AI 配餐</span></div>
+        </div>
+        <div class="ai-strip">✦ AI 已为 3 人配餐 · 人均 ¥32 · 不辣 <b>换一换</b></div>
+        <div class="menu-body">
+          <div class="cats">
+            <div class="on">热销</div><div>招牌</div><div>主食</div><div>小吃</div><div>饮品</div><div>儿童餐</div>
+          </div>
+          <div class="dishes">
+            <div class="dish"><div class="th" style="background:#ffe2b8">🍲</div><div style="flex:1"><b>馋嘴牛蛙</b><p>牛蛙软烂，汤汁拌饭一绝</p><div class="p">¥38.00</div><div class="add">+</div></div></div>
+            <div class="dish"><div class="th" style="background:#e2f0ff">🐟</div><div style="flex:1"><b>清蒸鲈鱼</b><p>鲜活现杀，少刺高蛋白</p><div class="p">¥42.00</div><div class="add">+</div></div></div>
+            <div class="dish"><div class="th" style="background:#fff0c9">🥚</div><div style="flex:1"><b>儿童蒸蛋</b><p>少盐嫩滑，赠一小碗米饭</p><div class="p">¥12.00</div><div class="add">+</div></div></div>
+            <div class="dish"><div class="th" style="background:#e9f7e3">🥬</div><div style="flex:1"><b>蒜蓉时蔬</b><p>当季青菜，清爽解腻</p><div class="p">¥16.00</div><div class="add">+</div></div></div>
+            <div class="dish"><div class="th" style="background:#ffe8e3">🌶️</div><div style="flex:1"><b>小炒黄牛肉</b><p>现炒锅气，微辣可备注</p><div class="p">¥48.00</div><div class="add">+</div></div></div>
+            <div class="dish"><div class="th" style="background:#fff3d6">🍚</div><div style="flex:1"><b>五常米饭</b><p>东北五常大米，现蒸</p><div class="p">¥3.00</div><div class="add">+</div></div></div>
+            <div class="dish"><div class="th" style="background:#e7f7f0">🥤</div><div style="flex:1"><b>冰镇酸梅汤</b><p>解腻解辣，现熬</p><div class="p">¥8.00</div><div class="add">+</div></div></div>
+          </div>
+        </div>
+        <div class="cartbar"><div class="bag">🛒</div><div class="sum">¥96<small>3 件 · 已省 ¥12 · AI 配餐</small></div><div class="go">去结算</div></div>
+      </div>
+    </div>
+    <div class="caption">05 外卖购买页 <span>保留现有 pages/index，只换入口</span></div>
+  </div>
+
+</div>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  const only = params.get('screen');
+  if (only) {
+    document.querySelectorAll('.cell').forEach(c => {
+      c.style.display = c.dataset.screen === only ? 'block' : 'none';
+    });
+    document.body.style.background = '#f5f6f8';
+    document.body.style.width = '390px';
+    document.body.style.overflow = 'hidden';
+    const board = document.querySelector('.board');
+    board.style.width = '390px';
+    board.style.padding = '0';
+    board.style.margin = '0';
+    board.style.gap = '0';
+    board.style.display = 'block';
+    const cell = document.querySelector(`.cell[data-screen="${only}"]`);
+    if (cell) { cell.style.width = '390px'; }
+  }
+</script>
+</body>
+</html>

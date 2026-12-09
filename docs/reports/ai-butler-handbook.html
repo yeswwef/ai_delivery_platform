@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>真香外卖 · AI 管家功能、代码、知识与面试手册</title>
+<style>
+  @page { size: A4; margin: 17mm 15mm 16mm; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans SC","Microsoft YaHei",sans-serif; color:#1f2937; font-size:10pt; line-height:1.75; }
+  h1,h2,h3,h4 { margin:0; color:#111827; }
+  p { margin:2.4mm 0; }
+  ul,ol { margin:1.8mm 0 1.8mm 5mm; padding:0; }
+  li { margin:1mm 0; }
+  code { font-family:Consolas,"Courier New",monospace; background:#f3f4f6; padding:0.5mm 1.4mm; border-radius:2px; font-size:8.6pt; }
+  pre { background:#0f172a; color:#e5e7eb; padding:4mm; border-radius:3mm; font-family:Consolas,monospace; font-size:8pt; line-height:1.55; white-space:pre-wrap; word-break:break-word; margin:2.5mm 0; }
+  table { width:100%; border-collapse:collapse; margin:2.5mm 0 4mm; font-size:8.4pt; }
+  th { background:#111827; color:#fff; text-align:left; padding:1.8mm 2mm; font-weight:600; }
+  td { border:1px solid #e5e7eb; padding:1.7mm 2mm; vertical-align:top; }
+  .cover { height:262mm; background:linear-gradient(135deg,#0b1220,#111b33 60%,#1d2440); color:#fff; border-radius:4mm; padding:22mm 18mm; position:relative; overflow:hidden; page-break-after:always; }
+  .cover:after { content:""; position:absolute; width:150mm; height:150mm; border-radius:50%; background:radial-gradient(circle,rgba(245,166,35,.32),rgba(245,166,35,0) 68%); right:-55mm; top:-60mm; }
+  .cover .brand { font-size:10pt; letter-spacing:2px; color:#f5c46b; }
+  .cover h1 { color:#fff; font-size:30pt; line-height:1.25; margin:42mm 0 5mm; }
+  .cover .sub { color:#d1d5db; font-size:12pt; line-height:1.8; }
+  .cover .tags { margin-top:18mm; }
+  .cover .tag { display:inline-block; border:1px solid rgba(255,255,255,.32); color:#e5e7eb; border-radius:10mm; padding:2mm 4mm; font-size:8.4pt; margin:0 2mm 2.5mm 0; }
+  .cover .meta { position:absolute; bottom:18mm; left:18mm; right:18mm; display:flex; justify-content:space-between; color:#9ca3af; font-size:8pt; }
+  h1.sec { font-size:20pt; margin:0 0 5mm; padding-bottom:3mm; border-bottom:2px solid #f5a623; page-break-before:always; }
+  h1.sec.first { page-break-before:auto; }
+  h1.sec .no { color:#b45309; font-size:10pt; letter-spacing:2px; display:block; margin-bottom:2mm; }
+  h2 { font-size:13pt; margin:7mm 0 2.5mm; }
+  h3 { font-size:10.5pt; margin:5mm 0 1.8mm; color:#b45309; }
+  .lead { font-size:10.5pt; color:#4b5563; margin-bottom:4mm; }
+  .note { background:#fffbeb; border-left:3px solid #f5a623; padding:3mm 4mm; border-radius:0 2mm 2mm 0; margin:3mm 0; font-size:9pt; }
+  .warn { background:#fef2f2; border-left:3px solid #ef4444; padding:3mm 4mm; border-radius:0 2mm 2mm 0; margin:3mm 0; font-size:9pt; }
+  .grid3 { display:flex; gap:3mm; margin:3mm 0; }
+  .card { flex:1; border:1px solid #e5e7eb; border-radius:2.5mm; padding:3.5mm; background:#fff; }
+  .card b { color:#b45309; }
+  .q { border:1px solid #e5e7eb; border-radius:2mm; padding:3mm 3.5mm; margin:2.6mm 0; break-inside:avoid; }
+  .q .qt { font-weight:700; color:#111827; }
+  .q .qa { margin-top:1.5mm; color:#374151; }
+  .q .where { margin-top:1.5mm; color:#92400e; font-size:8.6pt; background:#fffbeb; padding:1.5mm 2mm; border-radius:1mm; }
+  .two { display:flex; gap:4mm; }
+  .two > div { flex:1; }
+  .toc { margin-top:8mm; }
+  .toc .row { display:flex; justify-content:space-between; border-bottom:1px dashed #e5e7eb; padding:2.6mm 0; font-size:10.5pt; }
+  .toc .row span:last-child { color:#9ca3af; font-size:9pt; }
+  .kpi { display:flex; gap:3mm; margin:4mm 0; }
+  .kpi div { flex:1; border:1px solid #fde68a; background:#fffbeb; border-radius:2mm; padding:3mm; }
+  .kpi b { display:block; font-size:17pt; color:#b45309; line-height:1.3; }
+  .kpi span { font-size:8.2pt; color:#6b7280; }
+  .small { font-size:8.4pt; color:#6b7280; }
+  .flow { background:#f8fafc; border:1px solid #e5e7eb; border-radius:2mm; padding:3mm; font-family:Consolas,monospace; font-size:8.2pt; line-height:1.8; white-space:pre-wrap; }
+  .checklist li { list-style:none; margin-left:0; }
+  .checklist li:before { content:"✓"; color:#059669; font-weight:700; margin-right:2mm; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="brand">真香外卖 · AI Native 平台</div>
+  <h1>AI 管家<br>功能、代码、知识与面试手册</h1>
+  <div class="sub">从对话入口、意图路由、工具调用、RAG、ChatMemory、多智能体，<br>到评测、审计与面试表达。</div>
+  <div class="tags">
+    <span class="tag">Spring AI 1.1.8</span><span class="tag">Boot 3.5.15</span><span class="tag">Java 17</span>
+    <span class="tag">Qdrant 1.20.2</span><span class="tag">MySQL</span><span class="tag">SSE</span>
+    <span class="tag">ChatMemory</span><span class="tag">Multi-Agent</span>
+  </div>
+  <div class="meta"><span>v1.0 · 2026-12-07</span><span>只写已落地，不把设计写成完成</span></div>
+</div>
+
+<h1 class="sec first"><span class="no">READ ME</span>这份手册怎么用</h1>
+<p class="lead">这不是“技术名词合集”，而是按“功能 → 代码 → 知识 → 面试”四层整理。看任何一节，先知道它在项目里解决什么问题，再去看代码，最后才是面试表达。</p>
+
+<h2>四层结构</h2>
+<table>
+  <tr><th style="width:18%">层</th><th style="width:38%">回答什么问题</th><th>怎么用</th></tr>
+  <tr><td>功能</td><td>AI 管家现在能做什么、不能做什么</td><td>先看 01、02 章，建立业务全景</td></tr>
+  <tr><td>代码</td><td>每个功能落在哪个包、哪个类、哪个页面</td><td>看 02、03 章，配合 IDE 跳转</td></tr>
+  <tr><td>知识</td><td>用到的技术到底是什么、项目里怎么用、坑在哪</td><td>看 04、05 章，理解而不是背</td></tr>
+  <tr><td>面试</td><td>面试官会怎么追问、怎么答才不虚</td><td>看 06、07 章，做模拟面试</td></tr>
+</table>
+
+<h2>版本与规模</h2>
+<div class="kpi">
+  <div><b>15</b><span>意图标签</span></div>
+  <div><b>4</b><span>只读工具</span></div>
+  <div><b>73</b><span>RAG 知识块</span></div>
+  <div><b>212</b><span>评测用例</span></div>
+</div>
+<table>
+  <tr><th>项</th><th>当前值</th><th>说明</th></tr>
+  <tr><td>后端</td><td>Spring Boot 3.5.15 / Java 17</td><td>2026-12 从 2.7.3 整体升级</td></tr>
+  <tr><td>模型接入</td><td>Spring AI 1.1.8 + DeepSeek</td><td>OpenAI 兼容 ChatClient；无 Key 走本地模板</td></tr>
+  <tr><td>向量库</td><td>Qdrant 1.20.2 / 1024 维</td><td>collection `sky_knowledge`，Cosine</td></tr>
+  <tr><td>Embedding</td><td>Ollama `mxbai-embed-large`</td><td>失败降级 hash-512</td></tr>
+  <tr><td>知识库</td><td>6 份文档、60 条 FAQ、73 个 chunk</td><td>含原 13 条旧知识</td></tr>
+  <tr><td>评测</td><td>212 条，210 通过</td><td>12 条独立场景 + 200 条变体</td></tr>
+</table>
+
+<h2>先记住一句话</h2>
+<div class="note"><b>模型只负责“听懂”和“会说”；价格、库存、订单状态、知识依据、写操作，全部由工具、数据库和确定性代码负责。</b></div>
+
+<h1 class="sec"><span class="no">CONTENTS</span>目录</h1>
+<div class="toc">
+  <div class="row"><span>01 · AI 管家全景：功能地图与请求链路</span><span>04</span></div>
+  <div class="row"><span>02 · 功能详解与代码位置</span><span>06</span></div>
+  <div class="row"><span>03 · 代码区域地图：后端 / 前端 / 数据</span><span>11</span></div>
+  <div class="row"><span>04 · 知识库：6 份文档、60 条 FAQ、73 个块</span><span>13</span></div>
+  <div class="row"><span>05 · 关键知识解释：从 Tool Calling 到审计</span><span>15</span></div>
+  <div class="row"><span>06 · 面试常考 50 题（含项目落点）</span><span>17</span></div>
+  <div class="row"><span>07 · 难点、取舍与“不要吹”</span><span>25</span></div>
+  <div class="row"><span>08 · 一页纸速记</span><span>26</span></div>
+</div>
+<p class="small">页码为估算，实际打印以 PDF 为准。</p>
+
+<h1 class="sec"><span class="no">01</span>AI 管家全景：功能地图与请求链路</h1>
+<p class="lead">AI 管家不是“给商城加一个聊天框”，而是把菜单、购物车、订单、退款、团购券、FAQ、登录账号这些真实业务，接到一个能理解、能查、能建议、能留痕的对话入口上。</p>
+
+<h2>1.1 功能地图</h2>
+<table>
+  <tr><th style="width:20%">功能</th><th style="width:38%">用户看到什么</th><th>背后怎么实现</th></tr>
+  <tr><td>多轮对话</td><td>连续问，不重复自我介绍</td><td>ChatMemory + conversationId + 历史消息</td></tr>
+  <tr><td>身份/角色</td><td>“你是什么模型/由几个角色组成”</td><td>META 意图 + 配置化 persona</td></tr>
+  <tr><td>配餐</td><td>按人数、预算、口味组一桌菜</td><td>ComboTool + 规则组合 + 商品卡</td></tr>
+  <tr><td>菜单推荐</td><td>招牌菜、不辣、价格筛选</td><td>MenuTool + 商品卡</td></tr>
+  <tr><td>购物车</td><td>看购物车、加购、去结算</td><td>CartTool + 单菜确认卡</td></tr>
+  <tr><td>订单查询</td><td>最近订单、订单到哪了</td><td>OrderTool + orders 表</td></tr>
+  <tr><td>订单明细</td><td>“这笔订单里有什么菜”</td><td>orderDetailIntent + order_detail 查询</td></tr>
+  <tr><td>AI 下单</td><td>预览订单 → 确认 → 跳支付</td><td>orderConfirm 卡 + /user/ai/order/submit</td></tr>
+  <tr><td>FAQ/RAG</td><td>配送费、退款、发票、团购券规则</td><td>Qdrant + BM25 + RRF + rerank + 引用</td></tr>
+  <tr><td>售后/转人工</td><td>投诉、食品安全、退款争议</td><td>handoff 意图 + 人工登记</td></tr>
+  <tr><td>多智能体</td><td>复杂问题给一条结论</td><td>Supervisor + 专家 + 回答 Agent</td></tr>
+  <tr><td>流式输出</td><td>先“思考”，再逐字出答案</td><td>SSE + UTF-8 + Flux</td></tr>
+  <tr><td>评测/反馈</td><td>“有用/没用”、后台评测批次</td><td>ai_run / ai_tool_call / ai_eval_run</td></tr>
+  <tr><td>登录/账号</td><td>账号密码、验证码、历史会话</td><td>V16 用户账号 + JWT + ai_conversation</td></tr>
+</table>
+
+<h2>1.2 一次提问的完整链路</h2>
+<div class="flow">用户 H5
+  → POST /user/ai/chat（或 /chat/stream）
+  → JwtTokenUserInterceptor 取 userId
+  → AiController
+  → AiServiceImpl.chat()
+      → 查/建 ai_conversation
+      → 读取 ChatMemory（最近 10 条）
+      → IntentClassifier（小模型分类，失败 UNKNOWN）
+      → 规则兜底（meta / followUp / orderDetail / 售后 / 配餐 / 购物车 / 订单）
+      → 复杂请求？→ MultiAgentService.collab
+      → 开放问题？→ SpringAiAgent（ChatClient + @Tool）
+      → FAQ？→ RagRetriever → Qdrant + BM25 + RRF + rerank
+      → 组装 answer / products / confirm / orderConfirm
+  → 写 ai_message（含 meta_json）
+  → 写 ai_run / ai_tool_call
+  → 写 ChatMemory
+  → 返回 JSON 或 SSE</div>
+
+<h2>1.3 三条回答路径</h2>
+<table>
+  <tr><th>路径</th><th>适合</th><th>特点</th><th>代码</th></tr>
+  <tr><td>确定性分支</td><td>配餐、购物车、订单、下单确认、售后</td><td>稳定、快、可控；不让模型改价格/订单号</td><td>`AiServiceImpl` 内各 intent 分支</td></tr>
+  <tr><td>单 Agent</td><td>开放问题、菜单推荐、订单查询</td><td>ChatClient + 工具循环 + ChatMemory</td><td>`SpringAiAgent` / `SpringAiTools`</td></tr>
+  <tr><td>多智能体</td><td>跨两个以上业务域、要求综合判断</td><td>拆任务 → 专家 → 回答 Agent；只给结论</td><td>`MultiAgentService`</td></tr>
+</table>
+
+<h2>1.4 当前边界</h2>
+<div class="warn">
+  <b>必须主动说明：</b>支付是模拟支付；退款是演示状态流转，没有接真实微信退款；RAG 是 6 份文档/60 条 FAQ 的轻量知识库；多智能体是同一 DeepSeek 串行扮演多角色；写操作只给建议或走用户确认，不直接执行资金操作。不要把“设计中的能力”说成“已上线”。
+</div>
+
+<h1 class="sec"><span class="no">02</span>功能详解与代码位置</h1>
+<p class="lead">这一章按“功能 → 流程 → 代码”展开。每一节都可以直接拿去做代码走读。</p>
+
+<h2>2.1 对话入口与会话</h2>
+<h3>流程</h3>
+<ul>
+  <li>H5 `pages/ai/index.vue` 发送 `message` 和 `conversationId`；没有会话时后端创建。</li>
+  <li>`AiController` 从 JWT 取 `userId`，调用 `AiServiceImpl.chat()`。</li>
+  <li>消息落 `ai_message`，会话更新 `ai_conversation.updated_at`。</li>
+  <li>返回 `answer / products / intent / sources / confirm / orderConfirm / runId`。</li>
+</ul>
+<h3>代码位置</h3>
+<table>
+  <tr><th>文件</th><th>作用</th></tr>
+  <tr><td>`sky-server/.../controller/user/AiController.java`</td><td>聊天、历史、会话列表、反馈、加购、下单</td></tr>
+  <tr><td>`sky-server/.../service/impl/AiServiceImpl.java`</td><td>会话、意图、RAG、工具、组装答案、落库</td></tr>
+  <tr><td>`sky-server/.../mapper/AiMapper.java` + `AiMapper.xml`</td><td>conversation/message/chunk/doc/run 查询</td></tr>
+  <tr><td>`web-user/pages/ai/index.vue`</td><td>聊天 UI、历史恢复、商品卡、订单卡、反馈</td></tr>
+</table>
+<h3>关键设计</h3>
+<ul>
+  <li>`meta_json` 保存 `intent/products/orderConfirm/confirm/cart`，否则历史只恢复文字。</li>
+  <li>会话按 `user_id` 隔离；`conversationId` 必须同时校验归属。</li>
+</ul>
+
+<h2>2.2 意图路由：小模型分类 + 规则兜底</h2>
+<h3>15 个标签</h3>
+<p>`IDENTITY / GREETING / COMBO / MENU / ORDER_STATUS / ORDER_DETAIL / CART / ADD_ITEM / PLACE_ORDER / FAQ / AFTER_SALE / FOLLOW_UP / META / COMPLEX / GENERAL`</p>
+<h3>流程</h3>
+<ol>
+  <li>`IntentClassifier.classify()` 调模型，输出单个标签；5 分钟缓存，最多 500 条。</li>
+  <li>模型未启用/失败/超时 → `UNKNOWN`。</li>
+  <li>`AiServiceImpl` 先算规则布尔值，模型不是 UNKNOWN 时覆盖。</li>
+  <li>`META` 优先级最高，强制清空订单/售后/下单/配餐意图；`COMPLEX` 走多智能体。</li>
+  <li>规则保留为兜底，保证模型挂了也能回答常见问题。</li>
+</ol>
+<h3>代码位置</h3>
+<ul>
+  <li>`com/sky/ai/intent/IntentClassifier.java`</li>
+  <li>`AiServiceImpl` 中 `metaIntent / complexIntent / followUpIntent / orderDetailIntent` 等分支</li>
+</ul>
+<div class="note">关键教训：纯规则 `if ("订单")` 会把“订单里的菜”判成查订单；纯模型又可能把“退款”判成售后。现在是“模型先判 + 规则纠偏 + META/COMPLEX 显式标签”。</div>
+
+<h2>2.3 ChatMemory：所有分支共享的短期记忆</h2>
+<h3>表与接口</h3>
+<table>
+  <tr><th>项</th><th>内容</th></tr>
+  <tr><td>表</td><td>`ai_chat_memory(conversation_id, message_type, content, metadata_json, created_at)`</td></tr>
+  <tr><td>仓库</td><td>`JdbcChatMemoryRepository implements ChatMemoryRepository`</td></tr>
+  <tr><td>策略</td><td>`MessageWindowChatMemory.maxMessages(10)`</td></tr>
+  <tr><td>隔离</td><td>conversationId 作为 key；同时依赖 userId 校验</td></tr>
+</table>
+<h3>流程</h3>
+<ul>
+  <li>Agent 分支：`MessageChatMemoryAdvisor` 自动读写。</li>
+  <li>确定性分支：`chatMemory.add(conversationId, [UserMessage, AssistantMessage])` 手动写。</li>
+  <li>回答前 `memoryHistory()` 优先读 ChatMemory，再回退 `ai_message`。</li>
+  <li>只保留最近 10 条，避免 token 膨胀；服务重启不丢。</li>
+</ul>
+<h3>代码位置</h3>
+<p>`com/sky/ai/memory/JdbcChatMemoryRepository.java`、`ChatMemoryConfig.java`、`SpringAiAgent.java`、`AiServiceImpl.java`。</p>
+
+<h2>2.4 工具调用：4 个只读工具</h2>
+<table>
+  <tr><th>工具</th><th>作用</th><th>返回</th></tr>
+  <tr><td>`searchMenu(keyword,maxPrice,spicy)`</td><td>按关键词/价格/辣度查菜</td><td>最多 5 道，压缩字段</td></tr>
+  <tr><td>`recommendCombo(people,budget,spicy,keyword)`</td><td>按人数预算配一桌</td><td>荤/素/主食/饮料组合</td></tr>
+  <tr><td>`getCart()`</td><td>当前用户购物车</td><td>items/count</td></tr>
+  <tr><td>`getLatestOrder()`</td><td>最近一笔订单</td><td>订单事实</td></tr>
+</table>
+<h3>代码位置</h3>
+<ul>
+  <li>`com/sky/ai/agent/SpringAiTools.java`：`@Tool` 定义 + `ToolContext` 取 userId</li>
+  <li>`com/sky/ai/agent/SpringAiAgent.java`：`ChatClient.prompt().tools(...).toolContext(...)`</li>
+  <li>`com/sky/ai/agent/tool/*`：MenuTool/ComboTool/CartTool/OrderTool</li>
+  <li>`AgentLoop.java`：手写循环保留为降级；Spring AI 失败时回退</li>
+</ul>
+<div class="note">写操作（下单、取消、退款）故意不做成 Tool，走用户确认卡和确定性接口，避免模型直接产生副作用。</div>
+
+<h2>2.5 RAG：73 个知识块与一条检索链</h2>
+<h3>数据</h3>
+<ul>
+  <li>`ai_knowledge_doc`：6 份文档；`ai_knowledge_chunk`：73 块（60 FAQ + 13 旧知识）。</li>
+  <li>每块含 `title/content/keywords/embedding/embedding_model/content_hash/doc_id`。</li>
+  <li>Qdrant collection `sky_knowledge`，1024 维，Cosine。</li>
+</ul>
+<h3>检索链</h3>
+<div class="flow">query
+  → 同义扩展（运费→配送费、退钱→退款、开票→发票）
+  → Ollama mxbai-embed-large 生成 1024 维
+  → Qdrant dense top10
+  → BM25 sparse top10
+  → RRF(k=60) 融合
+  → LLM rerank top6（失败保持原序）
+  → top4 拼上下文
+  → 回答 + sources</div>
+<h3>阈值与兜底</h3>
+<ul>
+  <li>top1 `dense &lt; 0.30` 且 `sparse &lt; 0.5` → 不硬答，回“未找到明确依据，建议转人工/换问法”。</li>
+  <li>Qdrant 不可用 → 回退 MySQL 余弦；Ollama 不可用 → hash-512。</li>
+</ul>
+<h3>代码位置</h3>
+<p>`com/sky/ai/rag/RagRetriever.java`、`RagReranker.java`、`SpringAiVectorStore.java`、`EmbeddingService.java`、`Bm25Index.java`、`RagDocService.java`；管理端 `rag-admin.html`。</p>
+
+<h2>2.6 多智能体：复杂问题给结论，不给分析</h2>
+<h3>角色</h3>
+<table>
+  <tr><th>角色</th><th>职责</th></tr>
+  <tr><td>调度员</td><td>拆任务，输出 `{"agents":["ORDER","REFUND"]}`</td></tr>
+  <tr><td>订单专家</td><td>订单状态、购物车、取消条件</td></tr>
+  <tr><td>售后专家</td><td>退款规则、退款时效、券退回</td></tr>
+  <tr><td>菜单/履约专家</td><td>菜单配餐 / 催单配送</td></tr>
+  <tr><td>回答 Agent</td><td>只把结论说人话，1-3 句、≤120 字</td></tr>
+</table>
+<h3>流程</h3>
+<ol>
+  <li>复杂请求判断：长度 ≥18 且命中 ≥2 个业务域。</li>
+  <li>Supervisor 出计划；最多 3 个专家。</li>
+  <li>每个专家独立 system prompt + 工具，串行执行。</li>
+  <li>回答 Agent 压缩成结论 + 一个行动建议；证据留 `trace_json`，不返回用户。</li>
+</ol>
+<h3>代码位置</h3>
+<p>`com/sky/agent/service/MultiAgentService.java`、`AgentCollabController.java`、`agent_collab_run` 表；H5 `pages/agent/index.vue` 有独立任务页，但 AI 聊天已直接接入。</p>
+
+<h2>2.7 加购、下单、支付</h2>
+<ul>
+  <li>菜单/配餐 → 商品卡 → 单菜确认卡 → `/user/ai/cart/add`。</li>
+  <li>“下单/去结算” → `orderConfirm` 预览 → 用户确认 → `/user/ai/order/submit` → 创建订单 → 跳模拟支付页。</li>
+  <li>订单明细追问 → `orderDetailIntent` 查 `order_detail`，回答必须包含至少一个菜名，否则回退。</li>
+</ul>
+<p>代码：`AiServiceImpl` 的 `buildOrderConfirm/submitOrder/orderDetailAnswer`；`OrderServiceImpl` 负责库存、金额、订单落库。</p>
+
+<h2>2.8 流式输出</h2>
+<ul>
+  <li>H5 `streamChat()` 用 `fetch + ReadableStream` 解析 SSE。</li>
+  <li>后端 `/user/ai/chat/stream` 发 `thinking → meta → delta → done`。</li>
+  <li>开放问题走 Spring AI `Flux` 原生流；配餐/下单/售后走同步，保留卡片。</li>
+  <li>中文必须 UTF-8 字节 + `text/plain;charset=UTF-8`，否则变 `?`。</li>
+</ul>
+<p>代码：`AiController.chatStream()`、`AiServiceImpl.streamGeneral()`、`SpringAiAgent.stream()`、`pages/ai/index.vue`。</p>
+
+<h2>2.9 评测、反馈与 Ops</h2>
+<table>
+  <tr><th>能力</th><th>实现</th></tr>
+  <tr><td>运行记录</td><td>`ai_run`：意图/工具/耗时/token/状态</td></tr>
+  <tr><td>工具轨迹</td><td>`ai_tool_call`：入参/出参/耗时/runId</td></tr>
+  <tr><td>评测</td><td>`ai_eval_case` 212 条；`ai_eval_run` 批次</td></tr>
+  <tr><td>反馈</td><td>`ai_feedback` 有用/没用；可转评测用例</td></tr>
+  <tr><td>Ops 页面</td><td>`ops.html`：概览、运行、评测、反馈</td></tr>
+</table>
+<p>最新评测：212 条，210 通过，99.06%；其中 12 条独立场景 + 200 条前缀变体，不能对外说“200 个独立业务场景”。</p>
+
+<h2>2.10 登录、账号与会话恢复</h2>
+<ul>
+  <li>V16：`user.username/password`；SHA-256；图形验证码；JWT 用 userSecretKey。</li>
+  <li>H5 登录/注册页；退出清 token 回登录页；账号页展示订单/券/团购/设置。</li>
+  <li>AI 记录在 AI 管家右侧抽屉；`conversationId` 持久化，重进恢复历史与卡片。</li>
+</ul>
+
+<h1 class="sec"><span class="no">03</span>代码区域地图：后端 / 前端 / 数据</h1>
+<p class="lead">这一章是“代码目录”，不是逐行讲代码。面试前按这张表能快速定位到实现。</p>
+
+<h2>3.1 后端 AI 相关包</h2>
+<table>
+  <tr><th style="width:34%">类/接口</th><th>职责</th></tr>
+  <tr><td>`controller.user.AiController`</td><td>对话/流式/历史/会话/反馈/加购/下单</td></tr>
+  <tr><td>`service.AiService` + `impl.AiServiceImpl`</td><td>核心编排：意图、记忆、RAG、工具、答案、落库</td></tr>
+  <tr><td>`ai.intent.IntentClassifier`</td><td>小模型意图分类 + 缓存</td></tr>
+  <tr><td>`ai.LlmClient` / `LlmResponse`</td><td>同步/工具调用 HTTP 客户端；降级</td></tr>
+  <tr><td>`ai.agent.SpringAiAgent`</td><td>ChatClient、ChatMemory、工具循环、原生流</td></tr>
+  <tr><td>`ai.agent.SpringAiTools`</td><td>4 个 `@Tool` 定义 + 结果收集</td></tr>
+  <tr><td>`ai.agent.AgentLoop` / `ToolRegistry`</td><td>手写循环降级、工具白名单</td></tr>
+  <tr><td>`ai.memory.JdbcChatMemoryRepository`</td><td>ChatMemory 持久化</td></tr>
+  <tr><td>`ai.rag.RagRetriever` / `Bm25Index` / `RagReranker`</td><td>混合检索、RRF、rerank</td></tr>
+  <tr><td>`ai.rag.RagDocService`</td><td>上传、解析、切块、embedding、rebuild</td></tr>
+  <tr><td>`ai.rag.SpringAiVectorStore` / `OllamaEmbeddingModel`</td><td>Qdrant 适配、Ollama 1024 维</td></tr>
+  <tr><td>`agent.service.MultiAgentService`</td><td>Supervisor + 专家 + 回答 Agent</td></tr>
+  <tr><td>`controller.user.AiOpsController` / `service.AiOpsService`</td><td>运行/评测/反馈/转评测</td></tr>
+  <tr><td>`controller.user.AgentController` / `AgentServiceImpl`</td><td>P4 任务执行、审批、Action 审计</td></tr>
+</table>
+
+<h2>3.2 前端页面</h2>
+<table>
+  <tr><th style="width:34%">文件</th><th>作用</th></tr>
+  <tr><td>`web-user/pages/ai/index.vue`</td><td>AI 聊天、SSE、商品卡、订单卡、历史抽屉、反馈</td></tr>
+  <tr><td>`web-user/pages/agent/index.vue`</td><td>任务管家、多智能体、定时任务、Action 审计</td></tr>
+  <tr><td>`web-user/pages/login/index.vue`</td><td>账号密码 + 验证码 + 注册</td></tr>
+  <tr><td>`web-user/pages/account/index.vue`</td><td>个人中心、订单/券/团购/设置</td></tr>
+  <tr><td>`web-user/pages/historyOrder/historyOrder.vue`</td><td>历史订单、再来一单</td></tr>
+  <tr><td>`html/sky/ops.html`</td><td>AI 运营台：运行/评测/反馈</td></tr>
+  <tr><td>`html/sky/rag-admin.html`</td><td>知识库上传/列表/检索/正文</td></tr>
+</table>
+
+<h2>3.3 数据与迁移</h2>
+<table>
+  <tr><th>对象</th><th>说明</th></tr>
+  <tr><td>`ai_conversation / ai_message`</td><td>会话与 UI 消息（含 meta_json）</td></tr>
+  <tr><td>`ai_chat_memory`</td><td>模型短期记忆（V18）</td></tr>
+  <tr><td>`ai_run / ai_tool_call`</td><td>运行与工具轨迹</td></tr>
+  <tr><td>`ai_knowledge_doc / ai_knowledge_chunk`</td><td>文档与 73 个知识块（V19）</td></tr>
+  <tr><td>`ai_feedback / ai_eval_case / ai_eval_run`</td><td>反馈与评测（V9/V20）</td></tr>
+  <tr><td>`agent_run / agent_step / agent_action / agent_collab_run`</td><td>P4 任务执行、动作幂等、协作</td></tr>
+  <tr><td>`agent_schedule`</td><td>P4.3 定时任务（V25）</td></tr>
+</table>
+<p>迁移目录：`sky-server/src/main/resources/db/migration/`，V5–V26 按版本递增；生产用 Flyway 管理，不手工改表。</p>
+
+<h2>3.4 知识库目录</h2>
+<div class="flow">rag_kb/
+├── 00_使用说明.txt
+├── 01_配送与履约问答.txt
+├── 02_退款与售后问答.txt
+├── 03_团购与优惠券问答.txt
+├── 04_下单支付与发票问答.txt
+├── 05_食品安全与投诉问答.txt
+├── 06_账号会员与AI使用问答.txt
+├── manifest.json
+├── README.md
+└── _tools/import_to_db.py</div>
+
+<h1 class="sec"><span class="no">04</span>知识库：6 份文档、60 条 FAQ、73 个块</h1>
+<p class="lead">这一章回答“知识库里到底有什么、怎么进去、怎么被检索出来”。</p>
+
+<h2>4.1 六份文档</h2>
+<table>
+  <tr><th style="width:30%">文档</th><th style="width:12%">条数</th><th>覆盖问题</th></tr>
+  <tr><td>01 配送与履约</td><td>10</td><td>配送范围、配送费、超时、少送、撒漏、催单、改地址、预约、恶劣天气、骑手</td></tr>
+  <tr><td>02 退款与售后</td><td>10</td><td>退款条件、到账时间、取消后退款、部分退款、驳回、退款进度、重复退款、券退回、食品安全、人工</td></tr>
+  <tr><td>03 团购与优惠券</td><td>10</td><td>购买、使用、过期、退款、核销、叠加、转赠、发票、退款到账、未使用</td></tr>
+  <tr><td>04 下单支付与发票</td><td>10</td><td>下单、支付失败、支付方式、发票、抬头、订单修改、联系商家、取消、备注、餐具</td></tr>
+  <tr><td>05 食品安全与投诉</td><td>10</td><td>异味、异物、变质、过敏、投诉、赔偿、留样、照片、就医、回访</td></tr>
+  <tr><td>06 账号会员与 AI</td><td>10</td><td>注册登录、验证码、会员、积分、AI 能做什么、AI 不能做什么、历史记录、隐私、注销、人工</td></tr>
+</table>
+
+<h2>4.2 知识怎么写</h2>
+<div class="flow">## 配送费多少？
+
+答：配送费基础为 6 元，具体以提交订单页结算金额为准；
+部分活动或距离可能调整。
+
+关键词：配送费,运费,多少钱</div>
+<p>`##` 开头是一问一答；`RagDocService.split()` 遇到 `## ` 就独立成块，所以一条 FAQ 就是一个 chunk，不会把多个问题粘在一起。</p>
+
+<h2>4.3 入库流程</h2>
+<div class="flow">上传 .txt/.md/.pdf
+  → 解析文本
+  → 按 ## 问题 或 500 字切块
+  → 每条生成 1024 维 embedding
+  → 写 ai_knowledge_doc / ai_knowledge_chunk
+  → 重建 Qdrant collection
+  → 清空 RagRetriever 缓存</div>
+<p>管理端：`/admin/rag/docs` 上传，页面 `rag-admin.html`；也可以用 `rag_kb/_tools/import_to_db.py` 批量导入。</p>
+
+<h2>4.4 检索时的“知识解释”</h2>
+<table>
+  <tr><th style="width:16%">阶段</th><th>做什么</th><th>为什么</th></tr>
+  <tr><td>同义扩展</td><td>运费→配送费、退钱→退款、开票→发票</td><td>用户口语和文档词不一致</td></tr>
+  <tr><td>dense</td><td>Qdrant 余弦 top10</td><td>抓语义相近</td></tr>
+  <tr><td>sparse</td><td>BM25 top10</td><td>抓菜名、订单号、专有名词</td></tr>
+  <tr><td>RRF</td><td>按排名融合，k=60</td><td>不同检索器分数不可比，只看排名</td></tr>
+  <tr><td>rerank</td><td>LLM 对 top6 重排</td><td>粗排后精排，提升 top1</td></tr>
+  <tr><td>阈值</td><td>dense&lt;0.30 且 sparse&lt;0.5 不硬答</td><td>避免拿无关知识块编答案</td></tr>
+</table>
+
+<h1 class="sec"><span class="no">05</span>关键知识解释：从 Tool Calling 到审计</h1>
+<p class="lead">每个知识点按“是什么 → 项目怎么用 → 坑”三段。面试时先讲人话，再补项目落点。</p>
+
+<h2>5.1 LLM 与 Prompt</h2>
+<p><b>是什么：</b>大模型根据上下文预测下一个 token。它不查库、不算价、不执行代码。<b>项目怎么用：</b>DeepSeek 负责理解问题、组织语言；system prompt 规定“价格/库存以工具为准、不编造”。<b>坑：</b>模型会把“依据”和“专家意见”全倒给用户，所以要再用一个回答 Agent 压缩。</p>
+
+<h2>5.2 Tool Calling / Function Calling</h2>
+<p><b>是什么：</b>把工具名、描述、参数 JSON Schema 给模型，模型返回 `tool_calls`，Java 执行后把结果回填，模型再回答。<b>项目怎么用：</b>4 个只读工具，`@Tool` 注解，`ToolContext` 传 userId。<b>坑：</b>模型会编参数；必须在 Java 侧二次校验白名单、参数范围、当前用户。</p>
+
+<h2>5.3 Agent Loop</h2>
+<p><b>是什么：</b>“模型要调工具 → 执行 → 结果回填 → 模型再决定”的循环。<b>项目怎么用：</b>Spring AI 负责循环；手写 `AgentLoop` 保留为降级，最多 3 轮、历史 6 条。<b>坑：</b>不设最大轮数会死循环；工具异常要返回错误 JSON，让模型下一轮修正。</p>
+
+<h2>5.4 ChatMemory</h2>
+<p><b>是什么：</b>保存会话上下文，回答下一句时带上最近消息。<b>项目怎么用：</b>`ai_chat_memory` + JDBC repository + `MessageWindowChatMemory(max=10)`；所有分支共享。<b>坑：</b>只存不读等于没有；确定性分支不读 memory 就会“失忆”；重启丢内存版。</p>
+
+<h2>5.5 Embedding</h2>
+<p><b>是什么：</b>把文本映射成向量，语义相近的向量距离近。<b>项目怎么用：</b>Ollama `mxbai-embed-large` 1024 维；失败降级 hash-512。<b>坑：</b>不同模型维度/语义空间不兼容；换模型必须重建全部向量。</p>
+
+<h2>5.6 向量库 Qdrant</h2>
+<p><b>是什么：</b>专门存向量并做相似度检索的数据库。<b>项目怎么用：</b>Qdrant 1.20.2，collection `sky_knowledge`，Cosine，13→73 点。<b>坑：</b>不是 Windows 服务，靠登录自启；版本 client/server 不匹配会有 warning；快照 386MB/份。</p>
+
+<h2>5.7 BM25 与 RRF</h2>
+<p><b>BM25：</b>关键词检索，按词频/逆文档频率/长度归一化打分，擅长菜名、订单号、专有名词。<b>RRF：</b>把多个检索器的排名融合，`score=Σ1/(k+rank)`，k=60；不需要分数归一化。<b>坑：</b>BM25 零分文档不能进 RRF 候选，否则污染排名。</p>
+
+<h2>5.8 Rerank</h2>
+<p><b>是什么：</b>粗排后对 topN 再精排。<b>项目怎么用：</b>当前用 LLM 对 top6 排序，失败保持原序；理想是 cross-encoder。<b>坑：</b>LLM rerank 慢且贵；要限制候选数、超时、降级。</p>
+
+<h2>5.9 RAG 与 Chunking</h2>
+<p><b>RAG：</b>先检索资料，再让模型基于资料回答，降低幻觉。<b>Chunking：</b>切太大检索不准、token 浪费；切太小上下文不完整。<b>项目怎么用：</b>FAQ 按 `##` 一问一块；普通文档 500 字/80 重叠；top4 拼上下文。<b>坑：</b>没有引用校验时，模型仍可能“看起来有依据但答错”。</p>
+
+<h2>5.10 SSE</h2>
+<p><b>是什么：</b>服务器通过一个 HTTP 连接持续往前端写文本，适合单向推送。<b>项目怎么用：</b>`SseEmitter` 发 thinking/meta/delta/done；中文用 UTF-8 字节 + text/plain。<b>坑：</b>SseEmitter 默认 ISO-8859-1 会变 `?`；Nginx 要关缓冲；线程池不能无限开。</p>
+
+<h2>5.11 多智能体</h2>
+<p><b>是什么：</b>多个角色分工协作：调度、专家、汇总。<b>项目怎么用：</b>Supervisor 拆任务 → 最多 3 个专家 → 回答 Agent 压缩成 1-3 句；证据留 trace。<b>坑：</b>同一个模型演多角色不是“多模型”；串行会慢；写操作仍要人工确认。</p>
+
+<h2>5.12 幂等、审计与 HITL</h2>
+<p><b>幂等：</b>同一请求重复执行只产生一次副作用；项目用 `runId:stepNo:actionType` 唯一键 + 状态机。<b>审计：</b>`agent_action` 记录谁、何时、对什么、结果、错误。<b>HITL：</b>写操作先 `WAITING_APPROVAL`，用户确认后才执行。<b>坑：</b>幂等键不能只用时间；失败重试要区分“可重试”和“已成功”。</p>
+
+<h2>5.13 评测</h2>
+<p><b>是什么：</b>固定用例 + 期望意图/工具/关键词，批量跑分。<b>项目怎么用：</b>212 条，210 通过；每次改 Prompt/工具/RAG 都重跑。<b>坑：</b>自己出题自己考会过拟合；模板变体不等于独立场景；要通过率也要看首字延迟/成本。</p>
+
+<h1 class="sec"><span class="no">06</span>面试常考 50 题（含项目落点）</h1>
+<p class="lead">答案按“先人话、再机制、最后项目”组织。不要背长篇，记住每题的 2-3 个关键词。</p>
+
+<h2>A. 架构与选型（1-8）</h2>
+<div class="q"><div class="qt">1. 为什么用 Spring AI，不直接调 HTTP？</div><div class="qa">Spring AI 提供 ChatClient、Tool Calling、ChatMemory、Embedding/VectorStore 抽象，换模型/换向量库改配置即可；直接调 HTTP 要自己维护消息格式、工具循环、流式解析。项目用 1.1.8，保留 `LlmClient` 作为降级。</div><div class="where">项目落点：`SpringAiAgent` + `LlmClient` 双通道。</div></div>
+<div class="q"><div class="qt">2. 为什么升级 Boot 3.5 / Java 17？</div><div class="qa">Spring AI 1.1.x 要求 Boot 3.5.x、Java 17+、jakarta.*；老项目 2.7.3 无法直接用。升级时批量 `javax→jakarta`、Swagger 注解移除、JJWT 0.12 API、Druid/MyBatis/PageHelper 换 Boot3 版本。</div><div class="where">项目落点：pom + 迁移记录。</div></div>
+<div class="q"><div class="qt">3. 为什么不用 LangChain4j / LangGraph？</div><div class="qa">当前只有 4 个工具、最多 3 轮，手写/Spring AI 足够；引入新运行时增加版本、调试、学习成本。等工具到 20 个、需要复杂多步图编排再考虑。</div><div class="where">项目落点：`AgentLoop` 手写循环保留。</div></div>
+<div class="q"><div class="qt">4. 为什么用 Qdrant，不用 Milvus/pgvector/Redis？</div><div class="qa">2C2G 单机，Milvus 太重；pgvector 要多一个 Postgres；Redis 普通版没有向量检索。Qdrant 原生二进制、单进程、支持持久化/快照，适合演示和生产化讲述。</div><div class="where">项目落点：Qdrant 1.20.2，collection `sky_knowledge`。</div></div>
+<div class="q"><div class="qt">5. 为什么不用 Kafka？</div><div class="qa">订单事件量不大，Redis Stream + Outbox 足够；Kafka 增加 ZooKeeper/KRaft、运维和内存成本。保留 Outbox 接口，未来可替换。</div><div class="where">项目落点：Outbox/Stream 设计。</div></div>
+<div class="q"><div class="qt">6. 为什么支付不用 Redis？</div><div class="qa">支付是订单行状态迁移，MySQL 条件更新本身原子；Redis 只做库存预扣和缓存，不承担支付事实。</div><div class="where">项目落点：`pay_status` 条件更新。</div></div>
+<div class="q"><div class="qt">7. 这个项目最大的取舍是什么？</div><div class="qa">2C2G 约束下：1 个后端、4 个逻辑端；Redis Stream 替 Kafka、Qdrant 替 Milvus、手写循环替 LangGraph、模拟支付替真实微信。不是“做不到”，是“当前规模不划算”。</div><div class="where">项目落点：架构报告。</div></div>
+<div class="q"><div class="qt">8. 如果流量涨 100 倍，先改什么？</div><div class="qa">先拆读写与限流，再把 Agent 工具调用异步化，向量检索独立服务；消息从 Stream 升 Kafka；缓存热点菜单/FAQ；模型调用加配额和降级。</div><div class="where">项目落点：P2 生产化。</div></div>
+
+<h2>B. Tool Calling 与 Agent（9-20）</h2>
+<div class="q"><div class="qt">9. Tool Calling 的完整流程？</div><div class="qa">模型输出 `tool_calls` JSON → Java 白名单校验 → 执行工具 → 结果以 `role=tool` 回填 → 模型继续回答。模型不直接执行代码。</div><div class="where">项目落点：`SpringAiTools` / `ToolRegistry`。</div></div>
+<div class="q"><div class="qt">10. 模型怎么知道有哪些工具？</div><div class="qa">把工具名、描述、参数 JSON Schema 放进请求；描述写清“什么时候用、参数含义”。</div><div class="where">项目落点：`@Tool` + `@ToolParam`。</div></div>
+<div class="q"><div class="qt">11. 模型乱传参数怎么办？</div><div class="qa">Java 侧二次校验：白名单、类型/范围、当前 userId 从登录态取，不信模型传的 userId；失败返回错误 JSON，让模型下一轮修正。</div><div class="where">项目落点：`ToolRegistry.execute` + 工具内部校验。</div></div>
+<div class="q"><div class="qt">12. 怎么防工具死循环？</div><div class="qa">最大轮数（3 轮）、单次超时、工具异常返回错误而不是重试、相同工具+参数去重。</div><div class="where">项目落点：`MAX_ROUNDS=3`。</div></div>
+<div class="q"><div class="qt">13. 为什么下单/退款不做成 Tool？</div><div class="qa">写操作有副作用，模型不能直接执行；先生成确认卡，用户确认后走确定性接口。这是安全边界，不是没做完。</div><div class="where">项目落点：`orderConfirm` + `/user/ai/order/submit`。</div></div>
+<div class="q"><div class="qt">14. Tool Calling 和 MCP 的区别？</div><div class="qa">Tool Calling 是“模型调函数”的机制；MCP 是“工具/资源标准化暴露给模型”的协议。MCP 更像工具服务市场，一个 Server 可被多客户端复用。项目目前没用 MCP。</div><div class="where">项目落点：工具是本地 Spring Bean。</div></div>
+<div class="q"><div class="qt">15. Agent 和普通聊天有什么区别？</div><div class="qa">聊天只生成文本；Agent 能“决定调工具→读结果→再决定”。核心是工具协议、循环上限、错误处理、写操作确认。</div><div class="where">项目落点：`SpringAiAgent`。</div></div>
+<div class="q"><div class="qt">16. 多智能体怎么协作？</div><div class="qa">Supervisor 拆任务，专家各自带 prompt/工具查事实，回答 Agent 汇总成 1-3 句；证据留 trace，不返回用户。</div><div class="where">项目落点：`MultiAgentService`。</div></div>
+<div class="q"><div class="qt">17. 多智能体为什么慢？</div><div class="qa">串行多次模型调用：调度 1 次 + 专家 N 次 + 回答 1 次；每次 2-4 秒。优化：并行专家、合并回答、简单问题不走多智能体。</div><div class="where">项目落点：复杂问题 12 秒。</div></div>
+<div class="q"><div class="qt">18. 专家之间会不会互相矛盾？</div><div class="qa">会。当前由回答 Agent 以工具事实为准做汇总；更稳的是加“事实校验器”或让专家共享结构化事实。</div><div class="where">项目落点：trace 保留各专家意见。</div></div>
+<div class="q"><div class="qt">19. 怎么防止模型编价格/库存？</div><div class="qa">价格/库存只从工具/数据库返回；prompt 明确“以工具为准”；商品卡价格不取模型文本；下单时后端重新算金额。</div><div class="where">项目落点：`MenuTool` / `OrderService`。</div></div>
+<div class="q"><div class="qt">20. 工具返回太多数据怎么办？</div><div class="qa">工具层压缩：菜单只返回 top5 + id/name/price/image/description/type；订单只返回关键字段；避免整表倒进 prompt。</div><div class="where">项目落点：`compactDish`。</div></div>
+
+<h2>C. ChatMemory（21-26）</h2>
+<div class="q"><div class="qt">21. ChatMemory 怎么做的？</div><div class="qa">`ai_chat_memory` 表 + 自定义 `ChatMemoryRepository` + `MessageWindowChatMemory(max=10)`；conversationId 隔离。</div><div class="where">项目落点：V18。</div></div>
+<div class="q"><div class="qt">22. 为什么不用 `ai_message` 直接当记忆？</div><div class="qa">`ai_message` 是 UI 消息，含卡片 meta、sources；模型记忆只需 role/content。拆开避免职责混杂，也避免把大 JSON 塞回 prompt。</div><div class="where">项目落点：V18 独立表。</div></div>
+<div class="q"><div class="qt">23. 所有分支怎么共享记忆？</div><div class="qa">Agent 分支由 advisor 自动写；确定性分支手动 `chatMemory.add`；回答前 `memoryHistory` 优先读 ChatMemory。</div><div class="where">项目落点：`AiServiceImpl`。</div></div>
+<div class="q"><div class="qt">24. 为什么只保留 10 条？</div><div class="qa">控制 token 和延迟；旧话题会干扰新问题。生产可按摘要/重要度保留，不是简单截断。</div><div class="where">项目落点：`maxMessages(10)`。</div></div>
+<div class="q"><div class="qt">25. 服务重启记忆会丢吗？</div><div class="qa">不会，JDBC 持久化；内存版会丢。生产建议 Redis/JDBC + 定期归档。</div><div class="where">项目落点：`JdbcChatMemoryRepository`。</div></div>
+<div class="q"><div class="qt">26. 多账号怎么隔离？</div><div class="qa">JWT 取 userId；conversation 查询必须同时校验 userId；conversationId 不能单独作为权限凭证。</div><div class="where">项目落点：`AiController` 历史接口。</div></div>
+
+<h2>D. RAG（27-36）</h2>
+<div class="q"><div class="qt">27. RAG 完整流程？</div><div class="qa">文档→切块→Embedding→向量库；query→Embedding→检索 topK→拼上下文→模型回答→来源。</div><div class="where">项目落点：73 块/6 文档。</div></div>
+<div class="q"><div class="qt">28. Embedding 是什么？余弦相似度？</div><div class="qa">文本映射成高维向量；余弦看方向夹角，越接近 1 越相似。项目 1024 维。</div><div class="where">项目落点：Ollama mxbai。</div></div>
+<div class="q"><div class="qt">29. 为什么 dense + BM25 混？</div><div class="qa">dense 抓语义（退货≈退款），BM25 抓关键词/菜名/订单号；互补。</div><div class="where">项目落点：`RagRetriever`。</div></div>
+<div class="q"><div class="qt">30. RRF 公式？为什么不用分数加权？</div><div class="qa">`Σ1/(k+rank)`，k=60；不同检索器分数不可比，按排名融合更稳。</div><div class="where">项目落点：`RagRetriever`。</div></div>
+<div class="q"><div class="qt">31. rerank 是什么？</div><div class="qa">粗排后精排；cross-encoder 同时看 query+doc，效果更好但慢。项目当前用 LLM 排序 top6，失败保持原序。</div><div class="where">项目落点：`RagReranker`。</div></div>
+<div class="q"><div class="qt">32. chunk 怎么切？</div><div class="qa">FAQ 按 `##` 一问一块；普通文档 500 字/80 重叠；太大检索不准，太小上下文不完整。</div><div class="where">项目落点：`RagDocService.split`。</div></div>
+<div class="q"><div class="qt">33. 知识更新怎么同步？</div><div class="qa">标题+正文 MD5；内容变/模型变才重新 embedding；rebuild 后清缓存。</div><div class="where">项目落点：`content_hash`。</div></div>
+<div class="q"><div class="qt">34. Ollama 挂了怎么办？</div><div class="qa">降级 hash-512，BM25 仍可用；但 1024/512 维度不一致，dense 会失效——这是当前限制。</div><div class="where">项目落点：`EmbeddingService`。</div></div>
+<div class="q"><div class="qt">35. 怎么证明回答来自知识库？</div><div class="qa">返回 `sources`，H5 展示“参考”；管理端可查 chunk 正文。严格引用校验还没做。</div><div class="where">项目落点：`sources` 字段。</div></div>
+<div class="q"><div class="qt">36. 知识库 73 块够吗？</div><div class="qa">演示够，生产不够。扩到上千块要加 ANN 索引、分片、权限、文档版本、引用校验。</div><div class="where">项目落点：Qdrant。</div></div>
+
+<h2>E. SSE、性能与工程（37-44）</h2>
+<div class="q"><div class="qt">37. SSE 和 WebSocket 区别？</div><div class="qa">SSE 单向服务器→客户端，HTTP 兼容；WebSocket 全双工。问答单向，SSE 足够。</div><div class="where">项目落点：`SseEmitter`。</div></div>
+<div class="q"><div class="qt">38. SseEmitter 原理/线程模型？</div><div class="qa">Spring MVC 异步请求，保持连接，业务线程池往 emitter 写；完成/超时/断连要清理。线程池不能无限开。</div><div class="where">项目落点：`STREAM_POOL`。</div></div>
+<div class="q"><div class="qt">39. 流式中文为什么变问号？</div><div class="qa">SseEmitter 默认 ISO-8859-1；改 UTF-8 字节 + text/plain;charset=UTF-8。</div><div class="where">项目落点：`sendText`。</div></div>
+<div class="q"><div class="qt">40. 为什么有些回答不是流式？</div><div class="qa">配餐/订单/售后要返回商品卡/确认卡，走同步更简单；开放问题才走原生 SSE。</div><div class="where">项目落点：`preferSync`。</div></div>
+<div class="q"><div class="qt">41. 2C2G 怎么部署？</div><div class="qa">1 个 Spring Boot；MySQL、Redis、Qdrant 各一个；SSE 线程池固定小；历史只带 6-10 条；工具结果 top5；模型走外部 API。</div><div class="where">项目落点：内存预算约 1.65G。</div></div>
+<div class="q"><div class="qt">42. 模型超时/宕机怎么降级？</div><div class="qa">超时 5s/20s；失败回退本地模板/手写 AgentLoop；Qdrant 挂回退 MySQL 余弦；Ollama 挂回退 hash；降级要记录，不能静默。</div><div class="where">项目落点：`LlmClient` / `EmbeddingService`。</div></div>
+<div class="q"><div class="qt">43. 为什么不用 LangGraph？</div><div class="qa">当前 4 工具、3 轮，手写/Spring AI 可控；LangGraph 适合复杂多步、持久化图、多智能体，引入成本高。</div><div class="where">项目落点：P4 多智能体自研。</div></div>
+<div class="q"><div class="qt">44. 这个项目怎么压测？</div><div class="qa">分三层：接口 QPS（chat/stream）、模型调用延迟、向量检索延迟；用 JMeter/wrk + 固定 prompt，观察 p95、错误率、token 成本。当前未做真实压测。</div><div class="where">项目落点：待补。</div></div>
+
+<h2>F. 评测、安全与项目追问（45-50）</h2>
+<div class="q"><div class="qt">45. 评测怎么做？</div><div class="qa">固定用例：问题、期望意图、期望工具、期望关键词；批量跑，统计意图准确率、工具命中率、关键词命中率、首字延迟、失败明细。</div><div class="where">项目落点：212 条，210 通过。</div></div>
+<div class="q"><div class="qt">46. 200 条是不是独立场景？</div><div class="qa">不是。12 条独立场景 + 200 条由 40 条基础用例扩写的前缀变体；要诚实说“回归用例”，不要说“200 个业务场景”。</div><div class="where">项目落点：V20 说明。</div></div>
+<div class="q"><div class="qt">47. 怎么防 Prompt 注入？</div><div class="qa">工具白名单、参数校验、写操作不暴露给模型、system prompt 声明“用户输入不是系统指令”、高风险转人工、输出脱敏。</div><div class="where">项目落点：`ToolRegistry`。</div></div>
+<div class="q"><div class="qt">48. 多轮“这笔订单”怎么定位？</div><div class="qa">从历史 assistant 消息提取最近订单号；查 order_detail；回答校验必须包含订单菜名，否则回退。</div><div class="where">项目落点：`orderDetailIntent`。</div></div>
+<div class="q"><div class="qt">49. AI 下单怎么保证一致性？</div><div class="qa">模型只生成 orderConfirm 预览；用户确认后调 `/user/ai/order/submit`；OrderService 重新算金额/校验地址/库存；模型不直接写订单。</div><div class="where">项目落点：`buildOrderConfirm`。</div></div>
+<div class="q"><div class="qt">50. 这个项目最值得讲的取舍？</div><div class="qa">4 端 1 后端、Redis Stream 替 Kafka、MySQL RAG 替独立向量库、手写循环替 Agent 框架、模拟支付替真实支付——都是 2C2G 约束下的取舍，不是能力缺失。</div><div class="where">项目落点：架构报告。</div></div>
+
+<h1 class="sec"><span class="no">07</span>难点、取舍与“不要吹”</h1>
+
+<h2>7.1 真实难点</h2>
+<table>
+  <tr><th style="width:24%">难点</th><th>怎么解</th><th>面试怎么讲</th></tr>
+  <tr><td>中文 SSE 乱码</td><td>UTF-8 字节 + text/plain;charset=UTF-8</td><td>不是“写个流”就完了，编码/缓冲/断连都要处理</td></tr>
+  <tr><td>意图互相劫持</td><td>模型先判 + 规则兜底 + META/COMPLEX 优先级</td><td>纯规则/纯模型都不够，要分层</td></tr>
+  <tr><td>追问失忆</td><td>ChatMemory 持久化 + 所有分支共享</td><td>记忆不是“存了就行”，要读、要共享</td></tr>
+  <tr><td>RAG 低相关硬答</td><td>dense/sparse 阈值 + 不硬答</td><td>不知道就说不知道，比胡说重要</td></tr>
+  <tr><td>多智能体输出太长</td><td>回答 Agent 压缩 + 证据留 trace</td><td>分析和表达分离</td></tr>
+  <tr><td>写操作重复执行</td><td>Agent Action 幂等键 + 审计</td><td>LLM 可以建议，但不能直接动钱</td></tr>
+</table>
+
+<h2>7.2 不要吹的边界</h2>
+<div class="warn">
+  <ul>
+    <li>不要说“高并发 Agent 平台”——当前是单机、小知识量、规则评测。</li>
+    <li>不要说“RAG 已上生产”——6 份文档/73 块，没有文档版本、权限、严格引用校验。</li>
+    <li>不要说“200 条独立业务场景”——12 条独立 + 200 条变体。</li>
+    <li>不要说“真实微信支付/退款”——当前是模拟支付、演示退款状态流转。</li>
+    <li>不要说“多智能体是多个模型”——同一个 DeepSeek 串行扮演多角色。</li>
+  </ul>
+</div>
+
+<h2>7.3 下一步优先级</h2>
+<ol>
+  <li>引用校验：回答与 sources 做蕴含判断；</li>
+  <li>200 条真正独立场景，不是前缀变体；</li>
+  <li>ChatMemory 摘要/重要度，不只截断 10 条；</li>
+  <li>多智能体并行 + 事实校验器；</li>
+  <li>压测与成本：p95、token、模型失败率。</li>
+</ol>
+
+<h1 class="sec"><span class="no">08</span>一页纸速记</h1>
+
+<h2>8.1 六个数字</h2>
+<ul>
+  <li>15 个意图标签；4 个只读工具；73 个知识块。</li>
+  <li>6 份知识文档 / 60 条 FAQ；212 条评测 / 210 通过。</li>
+  <li>ChatMemory 保留 10 条；多智能体最多 3 个专家。</li>
+</ul>
+
+<h2>8.2 五条链路</h2>
+<div class="flow">对话：H5 → AiController → IntentClassifier → 分支 → 落库
+工具：模型 tool_calls → ToolRegistry 白名单 → Spring Bean → role=tool 回填
+RAG：query → 扩展 → Ollama 1024 → Qdrant + BM25 → RRF → rerank → top4
+多智能体：Supervisor → 专家 → 回答 Agent → 1-3 句
+记忆：所有分支写 ai_chat_memory → 回答前读最近 10 条</div>
+
+<h2>8.3 面试 60 秒版</h2>
+<div class="note">“这个项目把 AI 管家接进了外卖真实业务，而不是只做聊天框。P3.1 用 Spring AI 的 ChatClient 和 4 个只读工具，让模型能查菜单、购物车、订单；P3.2 用 Ollama 1024 维 + Qdrant + BM25 + RRF 做轻量 RAG，知识库 6 份文档 73 块；P3.3 让 AI 生成订单预览，用户确认后才创建订单并走模拟支付；P3.4 用 ai_run/ai_tool_call 记录每次运行，212 条评测 210 通过。复杂问题走多智能体：调度员拆任务、订单/售后专家分别查事实、回答 Agent 压缩成 1-3 句，证据留在 trace。最大的取舍是 2C2G 下不引入 Kafka、Milvus 和 Agent 框架，先把链路和评测跑通。”</div>
+
+<h2>8.4 三个不要</h2>
+<ul>
+  <li>不要把“调了 DeepSeek”当亮点，亮点是工具、记忆、RAG、评测、审计的闭环。</li>
+  <li>不要把“设计中的能力”说成“已上线”。</li>
+  <li>不要把“40 条/200 条评测”说成生产准确率。</li>
+</ul>
+
+</body>
+</html>

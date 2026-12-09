@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sky.mapper.VoucherMapper">
+
+    <sql id="voucherColumns">
+        v.id, v.code, v.setmeal_id, s.name AS setmeal_name, s.image, s.description,
+        s.price AS amount, v.order_id, o.number AS order_number, v.status,
+        v.valid_start, v.valid_end, v.used_at
+    </sql>
+
+    <select id="getVOByCode" resultType="com.sky.vo.VoucherVO">
+        select
+        <include refid="voucherColumns"/>
+        from voucher v
+        left join setmeal s on v.setmeal_id = s.id
+        left join orders o on v.order_id = o.id
+        where v.code = #{code}
+    </select>
+
+    <select id="pageQuery" resultType="com.sky.vo.VoucherVO">
+        select
+        <include refid="voucherColumns"/>
+        from voucher v
+        left join setmeal s on v.setmeal_id = s.id
+        left join orders o on v.order_id = o.id
+        where v.user_id = #{userId}
+        <if test="status != null and status != ''">
+            and v.status = #{status}
+        </if>
+        order by v.created_at desc
+    </select>
+
+    <select id="pageVerifyLogs" resultType="com.sky.vo.VoucherVerifyLogVO">
+        select l.id,
+               l.voucher_id,
+               l.code,
+               v.setmeal_id,
+               s.name  as setmeal_name,
+               o.number as order_number,
+               l.result,
+               l.message,
+               e.name  as operator_name,
+               l.created_at as verify_time
+        from voucher_verify_log l
+                 left join voucher v on l.voucher_id = v.id
+                 left join setmeal s on v.setmeal_id = s.id
+                 left join orders o on v.order_id = o.id
+                 left join employee e on l.operator_id = e.id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                (l.code like concat('%', #{keyword}, '%') or o.number like concat('%', #{keyword}, '%'))
+            </if>
+        </where>
+        order by l.created_at desc, l.id desc
+    </select>
+
+    <select id="adminPage" resultType="com.sky.vo.VoucherVO">
+        select
+        <include refid="voucherColumns"/>
+        from voucher v
+        left join setmeal s on v.setmeal_id = s.id
+        left join orders o on v.order_id = o.id
+        <where>
+            <if test="status != null and status != ''">
+                v.status = #{status}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                and (v.code like concat('%', #{keyword}, '%') or o.number like concat('%', #{keyword}, '%'))
+            </if>
+        </where>
+        order by v.created_at desc
+    </select>
+</mapper>

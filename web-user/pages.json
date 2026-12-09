@@ -1,0 +1,254 @@
+{
+  "pages": [
+    {
+      "path": "pages/home/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "真香外卖"
+      }
+    },
+    {
+      "path": "pages/home/soon",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "真香外卖"
+      }
+    },
+    {
+      "path": "pages/login/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "登录"
+      }
+    },
+    {
+      "path": "pages/group/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "\u56e2\u8d2d"
+      }
+    },
+    {
+      "path": "pages/store/list",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "\u9009\u62e9\u95e8\u5e97"
+      }
+    },
+    {
+      "path": "pages/ai/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "\u771f\u9999 AI \u7ba1\u5bb6"
+      }
+    },
+    {
+      "path": "pages/account/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "\u6211\u7684"
+      }
+    },
+    {
+      "path": "pages/review/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "\u8bc4\u4ef7"
+      }
+    },
+    {
+      "path": "pages/review/feed",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "\u70b9\u8bc4"
+      }
+    },
+    {
+      "path": "pages/review/selectOrder",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "\u9009\u62e9\u8ba2\u5355"
+      }
+    },
+    {
+      "path": "pages/settings/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "\u8bbe\u7f6e"
+      }
+    },
+    {
+      "path": "pages/settings/password",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "\u4fee\u6539\u5bc6\u7801"
+      }
+    },
+    {
+      "path": "pages/membership/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "\u4f1a\u5458\u4e2d\u5fc3"
+      }
+    },
+    {
+      "path": "pages/coupon/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "\u4f18\u60e0\u5238"
+      }
+    },
+    {
+      "path": "pages/coupon/mine",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "\u6211\u7684\u5238"
+      }
+    },
+    {
+      "path": "pages/browse/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "\u6d4f\u89c8\u8bb0\u5f55"
+      }
+    },
+    {
+      "path": "pages/index/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "真香外卖"
+      }
+    },
+    {
+      "path": "pages/order/index",
+      "style": {
+				"navigationStyle": "custom",
+        "navigationBarTitleText": "提交订单",
+        "enablePullDownRefresh": false,
+        "navigationBarBackgroundColor": "#333333"
+
+      }
+    },
+	{
+	  "path": "pages/details/index",
+	  "style": {
+			"navigationStyle": "custom",
+	    "navigationBarTitleText": "订单详情",
+	    "enablePullDownRefresh": false,
+	    "navigationBarBackgroundColor": "#333333"
+	
+	  }
+	},
+	{
+	  "path": "pages/pay/index",
+	  "style": {
+	    "navigationBarTitleText": "支付订单",
+	    "enablePullDownRefresh": false,
+	    "navigationBarBackgroundColor": "#333333"
+	  }
+	},
+    {
+      "path": "pages/success/index",
+      "style": {
+        "navigationBarTitleText": "提交成功",
+        "enablePullDownRefresh": false,
+        "navigationBarBackgroundColor": "#333333"
+      }
+    },
+    {
+      "path": "pages/nonet/index",
+      "style": {
+        "navigationBarTitleText": "无网络"
+      }
+    }, {
+      "path": "pages/address/address",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "地址管理",
+        "enablePullDownRefresh": false,
+        "navigationBarBackgroundColor": "#333333"
+      }
+    },{
+      "path": "pages/remark/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "订单备注",
+        "enablePullDownRefresh": false,
+        "navigationBarBackgroundColor": "#333333"
+      }
+    },
+    {
+      "path": "pages/my/my",
+      "style": {
+				"navigationStyle": "custom",
+        "navigationBarTitleText": "个人中心",
+        "enablePullDownRefresh": false,
+        "navigationBarBackgroundColor": "#ffc200"
+        // "navigationBarTextStyle": "black"
+      }
+    },
+    {
+      "path": "pages/addOrEditAddress/addOrEditAddress",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "新增收获地址",
+        "enablePullDownRefresh": false,
+        "navigationBarBackgroundColor": "#333333"
+      }
+
+    },
+    {
+      "path": "pages/historyOrder/historyOrder",
+      "style": {
+				"navigationStyle": "custom",
+        "navigationBarTitleText": "历史订单",
+        "enablePullDownRefresh": false,
+        "navigationBarBackgroundColor": "#333333"
+
+      }
+    },
+    {
+      "path": "pages/login/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "登录"
+      }
+    },
+    {
+      "path": "pages/account/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "我的"
+      }
+    },
+    {
+      "path": "pages/agent/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTitleText": "任务管家"
+      }
+    }
+    ],
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "真香外卖",
+    "navigationBarBackgroundColor": "#E95F3C",
+    // "navigationBarBackground": "#E95F3C",
+    "backgroundColor": "#F8F8F8"
+  },
+  "condition": { // 模式配置，仅开发期间生效
+    "current": 0, // 当前激活的模式(list 的索引项)
+    "list": [{
+      "name": "历史订单", // 模式名称
+      "path": "pages/historyOrder/historyOrder", // 启动页面，必选
+      "query": "" // 启动参数，在页面的onLoad函数里面得到
+    }]
+  }
+  // "easycom": {
+  // 		"autoscan": true,
+  // 		"custom": {
+  // 			// uni-ui 规则如下配置
+  // 			"^uni-(.*)": "@dcloudio/uni-ui/lib/uni-$1/uni-$1.vue"
+  // 		}
+  // 	}
+}

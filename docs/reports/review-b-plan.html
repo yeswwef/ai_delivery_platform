@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>真香外卖 · 点评功能 B 方案实施报告</title>
+<style>
+  @page { size: A4; margin: 14mm 14mm 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: #1f2937;
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+    font-size: 9.2pt; line-height: 1.7;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  h1 { font-size: 15pt; margin: 0 0 4mm; padding-bottom: 2.5mm; border-bottom: 2px solid #f5a623; break-after: avoid; }
+  h2 { font-size: 11.5pt; margin: 5mm 0 2mm; color: #111827; break-after: avoid; }
+  h3 { font-size: 9.8pt; margin: 3mm 0 1.5mm; color: #374151; break-after: avoid; }
+  p { margin: 0 0 2mm; }
+  ul, ol { margin: 0 0 2mm 5mm; padding: 0; }
+  li { margin-bottom: 1mm; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 3mm; font-size: 8.3pt; }
+  th { background: #1f2937; color: #fff; text-align: left; padding: 1.8mm; font-weight: 600; }
+  td { border: 1px solid #e5e7eb; padding: 1.7mm; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafafa; }
+  .cover {
+    height: 260mm; border-radius: 8mm; padding: 26mm 24mm; color: #fff;
+    background: radial-gradient(circle at 82% 18%, rgba(245,166,35,.35), transparent 34%),
+                linear-gradient(150deg, #111827 0%, #1b1b2f 58%, #2a1d0e 100%);
+    display: flex; flex-direction: column; justify-content: space-between;
+    break-after: page;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 10pt; color: #f7d27a; letter-spacing: 1px; }
+  .mark { width: 34px; height: 34px; border-radius: 9px; background: #ffc200; color: #1f2937; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 17px; }
+  .cover h1 { border: none; color: #fff; font-size: 32pt; line-height: 1.2; margin: 0 0 7mm; padding: 0; }
+  .cover .sub { color: #d7dbe7; font-size: 11.5pt; line-height: 1.8; }
+  .cover .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12mm; }
+  .tag { border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 5px 12px; font-size: 8.4pt; color: #e5e7eb; }
+  .meta { color: #9ca3af; font-size: 8pt; }
+  .kpi { display: flex; gap: 4mm; margin: 3mm 0 4mm; }
+  .kpi div { flex: 1; background: #fff8e6; border-radius: 3mm; padding: 3mm; border-left: 3px solid #f5a623; }
+  .kpi b { display: block; font-size: 16pt; color: #b45309; line-height: 1.3; }
+  .kpi span { font-size: 7.6pt; color: #6b7280; }
+  .note { background: #fff8e6; border-left: 4px solid #f5a623; border-radius: 2mm; padding: 2.5mm 3mm; margin: 2mm 0 3mm; color: #4b5563; }
+  .warn { background: #fef2f2; border-left: 4px solid #ef4444; border-radius: 2mm; padding: 2.5mm 3mm; margin: 2mm 0 3mm; color: #7f1d1d; }
+  .step { border: 1px solid #ece7dc; border-radius: 3mm; padding: 2.5mm 3mm; margin-bottom: 2mm; break-inside: avoid; }
+  .step .top { display: flex; align-items: center; gap: 6px; margin-bottom: 1mm; }
+  .pri { font-size: 7pt; font-weight: 700; padding: 2px 6px; border-radius: 999px; color: #fff; background: #b45309; }
+  .pri.p0 { background: #dc2626; }
+  .pri.p1 { background: #d97706; }
+  .pri.p2 { background: #2563eb; }
+  .step .name { font-size: 9.8pt; font-weight: 800; }
+  .step .time { margin-left: auto; color: #9ca3af; font-size: 7.5pt; }
+  .step p { margin: 0.8mm 0; }
+  .do { color: #1f2937; }
+  .done { color: #047857; font-weight: 600; }
+  .sec { page-break-before: always; }
+  .two { display: flex; gap: 4mm; }
+  .two > div { flex: 1; }
+  .code { background: #111827; color: #e5e7eb; border-radius: 2mm; padding: 2.5mm 3mm; font-family: Consolas, monospace; font-size: 7.6pt; line-height: 1.55; white-space: pre-wrap; }
+  .small { font-size: 8pt; color: #6b7280; }
+  .footer-note { margin-top: 4mm; color: #9ca3af; font-size: 7.6pt; }
+  .check li { list-style: none; margin-left: -4mm; }
+  .check li:before { content: "□ "; color: #b45309; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="brand"><div class="mark">真</div> 真香外卖 · AI Native 平台</div>
+  <div>
+    <div style="color:#f5a623;font-size:10pt;letter-spacing:3px;margin-bottom:6mm;">REVIEW SYSTEM · PLAN B</div>
+    <h1>点评功能<br>B 方案实施报告</h1>
+    <div class="sub">图片评价 · 匿名保护 · 审核/申诉 · 商家回复<br>AI 只读“脱敏摘要 + 精选引用”，不读全量原文</div>
+    <div class="tags">
+      <span class="tag">P0 可演示闭环</span>
+      <span class="tag">P1 审核与申诉</span>
+      <span class="tag">P2 AI 摘要反哺</span>
+      <span class="tag">5 天计划</span>
+    </div>
+  </div>
+  <div class="meta">v1.0 · 2026-12-08 · 先定方案，不把设计写成已完成</div>
+</div>
+
+<div>
+  <h1>01 结论与范围</h1>
+  <p>本报告只回答三件事：<b>做成什么样、按什么顺序做、每一步怎么验收</b>。当前代码尚未开始点评功能；P0 完成后即可演示，P1/P2 可在不推翻 P0 的前提下增量上线。</p>
+
+  <div class="kpi">
+    <div><b>3 张</b><span>每条评价最多图片</span></div>
+    <div><b>1 次</b><span>每个订单只能评价一次</span></div>
+    <div><b>5 天</b><span>P0 + P1 + P2 预计</span></div>
+    <div><b>0 原文</b><span>AI 不直接读全量评价</span></div>
+  </div>
+
+  <h2>1.1 已确认的产品决策</h2>
+  <table>
+    <tr><th style="width:22%">决策</th><th>落地方式</th></tr>
+    <tr><td>要图片评价</td><td>每条最多 3 张，JPG/PNG/WebP，单张 ≤5MB；服务端压缩到最长边 1600px；本地存 <code>/upload/review/yyyyMM/</code>，后续可换 OSS。</td></tr>
+    <tr><td>要匿名</td><td>用户可勾选匿名；前台显示“匿名用户 + 默认头像”；商家看到脱敏昵称与订单号后 4 位；平台管理员可见真实用户，用于申诉与风控。</td></tr>
+    <tr><td>AI 不读全量</td><td>只读 <code>review_summary</code>（聚合摘要 + 精选引用）；引用只存 approved 评价的短句，去除手机号、地址、姓名；AI 回答必须带摘要/引用来源。</td></tr>
+  </table>
+
+  <h2>1.2 本期做什么 / 不做什么</h2>
+  <div class="two">
+    <div>
+      <h3>做</h3>
+      <ul>
+        <li>已完成订单评价（星级、标签、文字、图片、匿名）</li>
+        <li>我的评价、店铺评价列表、评价详情</li>
+        <li>商家回复、商家评价管理</li>
+        <li>审核、申诉、有用</li>
+        <li>商家评价统计</li>
+        <li>AI 评价摘要 + 精选引用 + RAG 工具</li>
+      </ul>
+    </div>
+    <div>
+      <h3>不做（后续）</h3>
+      <ul>
+        <li>图片内容审核（先人工）</li>
+        <li>反刷评/设备指纹</li>
+        <li>多维评分（口味/包装/配送）</li>
+        <li>评价返券、积分</li>
+        <li>多商户 SaaS 隔离</li>
+        <li>真实第三方图片存储/CDN</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="sec">
+  <h1>02 数据模型</h1>
+  <p>新增 6 张表，全部围绕“一条评价的生命周期”。金额、订单快照仍以 <code>orders</code> 为准，评价表只存评价本身。</p>
+
+  <table>
+    <tr><th style="width:18%">表</th><th>关键字段</th><th style="width:30%">作用</th></tr>
+    <tr><td><code>review</code></td><td>id, order_id(unique), user_id, store_id, star, tags_json, content, anonymous, status, audit_reason, helpful_count, created_at</td><td>评价主表；order_id 唯一防重复</td></tr>
+    <tr><td><code>review_image</code></td><td>id, review_id, url, sort</td><td>最多 3 张，按 sort 展示</td></tr>
+    <tr><td><code>review_reply</code></td><td>id, review_id(unique), merchant_id, content, created_at</td><td>商家回复，一条评价一次回复</td></tr>
+    <tr><td><code>review_appeal</code></td><td>id, review_id, applicant_type, applicant_id, reason, status, result, created_at</td><td>商家申诉 / 用户申诉复核</td></tr>
+    <tr><td><code>review_helpful</code></td><td>review_id, user_id, created_at（联合唯一）</td><td>“有用”去重</td></tr>
+    <tr><td><code>review_summary</code></td><td>id, target_type(STORE/DISH), target_id, summary, positive_json, negative_json, quote_review_ids_json, review_count, avg_star, version, updated_at</td><td>AI 唯一可读的评价数据</td></tr>
+  </table>
+
+  <h2>2.1 状态机</h2>
+  <div class="code">评价：PENDING → APPROVED / REJECTED
+申诉：NONE → PENDING → ACCEPTED / REJECTED
+回复：无 → 已回复（仅一次，可编辑？本期不开放编辑）</div>
+
+  <h2>2.2 关键约束</h2>
+  <ul>
+    <li>只有 <code>orders.status = 5（已完成）</code> 的本人订单可评价；</li>
+    <li>一个订单只能一条评价，数据库唯一键 + 服务端二次校验；</li>
+    <li>评价提交后 30 天内可申诉一次；</li>
+    <li>匿名只影响展示，<code>review.user_id</code> 永远保留；</li>
+    <li>AI 摘要只读 approved 评价，且只读摘要表，不直连 <code>review.content</code>。</li>
+  </ul>
+</div>
+
+<div class="sec">
+  <h1>03 分阶段计划：P0 先跑通</h1>
+  <p>P0 的目标是“能提交、能展示、能回复”，不追求审核和 AI。P0 结束即可给用户演示完整评价闭环。</p>
+
+  <div class="step">
+    <div class="top"><span class="pri p0">P0-1</span><span class="name">建表与迁移</span><span class="time">约 2h</span></div>
+    <p class="do"><b>做什么：</b>新增 V30 迁移，创建 6 张表与索引；补 <code>Review</code>、<code>ReviewImage</code>、<code>ReviewReply</code> 实体与 Mapper。</p>
+    <p class="done"><b>完成标志：</b>Flyway 启动成功；<code>show tables</code> 可见 6 张表；重复 order_id 插入报唯一键冲突。</p>
+  </div>
+
+  <div class="step">
+    <div class="top"><span class="pri p0">P0-2</span><span class="name">评价图片上传</span><span class="time">约 2h</span></div>
+    <p class="do"><b>做什么：</b><code>POST /user/review/upload</code>，multipart；校验类型/大小；压缩到 1600px；存 <code>D:/ai_delivery_platform/upload/review/yyyyMM/</code>；返回可访问 URL。</p>
+    <p class="done"><b>完成标志：</b>上传 jpg/png/webp 均成功；>5MB 或非图片被拒；返回 URL 浏览器可打开。</p>
+  </div>
+
+  <div class="step">
+    <div class="top"><span class="pri p0">P0-3</span><span class="name">用户提交评价</span><span class="time">约 4h</span></div>
+    <p class="do"><b>做什么：</b>校验订单归属/状态/是否已评；保存星级、标签、文字、图片、匿名；默认 <code>PENDING</code>，无敏感词自动 <code>APPROVED</code>；返回评价 id。</p>
+    <p class="done"><b>完成标志：</b>完成订单可评；重复评被拒；非本人订单被拒；匿名开关生效；图片顺序正确。</p>
+  </div>
+
+  <div class="step">
+    <div class="top"><span class="pri p0">P0-4</span><span class="name">评价展示</span><span class="time">约 4h</span></div>
+    <p class="do"><b>做什么：</b>我的评价列表；店铺评价列表（星级/标签筛选、分页）；评价详情（图片、标签、回复、有用）。</p>
+    <p class="done"><b>完成标志：</b>列表只显示 approved；匿名显示“匿名用户”；回复可见；分页正常。</p>
+  </div>
+
+  <div class="step">
+    <div class="top"><span class="pri p0">P0-5</span><span class="name">商家回复</span><span class="time">约 3h</span></div>
+    <p class="do"><b>做什么：</b>商家评价列表、回复接口、回复后用户端展示；回复长度限制 200 字。</p>
+    <p class="done"><b>完成标志：</b>商家回复后用户详情立即显示；一条评价只能回复一次；空回复被拒。</p>
+  </div>
+
+  <div class="note"><b>P0 验收口径：</b>用 demo 账号完成一笔订单 → 提交 3 图匿名评价 → 商家回复 → 用户端看到回复。全程不需要审核和 AI。</div>
+</div>
+
+<div class="sec">
+  <h1>04 P1：审核、申诉、统计</h1>
+  <p>P1 解决“评价可不可信、商家服不服、运营看不看得懂”。所有功能都建立在 P0 的表上，不改主流程。</p>
+
+  <div class="step">
+    <div class="top"><span class="pri p1">P1-1</span><span class="name">审核与敏感词</span><span class="time">约 3h</span></div>
+    <p class="do"><b>做什么：</b>敏感词库（本地 txt/表）；命中转人工；管理端审核通过/驳回；驳回原因展示给用户。</p>
+    <p class="done"><b>完成标志：</b>含敏感词评价进入 PENDING；管理员可通过/驳回；用户看到状态与原因。</p>
+  </div>
+
+  <div class="step">
+    <div class="top"><span class="pri p1">P1-2</span><span class="name">申诉与“有用”</span><span class="time">约 3h</span></div>
+    <p class="do"><b>做什么：</b>商家对差评申诉一次；平台受理/驳回；用户“有用”去重；申诉中评价标记。</p>
+    <p class="done"><b>完成标志：</b>商家只能申诉一次；申诉状态可见；重复点“有用”不累加。</p>
+  </div>
+
+  <div class="step">
+    <div class="top"><span class="pri p1">P1-3</span><span class="name">商家评价统计</span><span class="time">约 2h</span></div>
+    <p class="do"><b>做什么：</b>平均分、评价数、好评率、差评数、标签 Top5、回复率、平均回复时长。</p>
+    <p class="done"><b>完成标志：</b>统计与列表数据一致；按时间范围筛选正确。</p>
+  </div>
+
+  <div class="step">
+    <div class="top"><span class="pri p1">P1-4</span><span class="name">筛选、分页、空态</span><span class="time">约 2h</span></div>
+    <p class="do"><b>做什么：</b>星级/标签/关键词筛选；分页；空态、加载态、错误态；移动端适配。</p>
+    <p class="done"><b>完成标志：</b>筛选组合正确；无数据有提示；弱网不白屏。</p>
+  </div>
+
+  <h2>4.1 P1 验收口径</h2>
+  <ul class="check">
+    <li>含敏感词评价不会直接展示；</li>
+    <li>商家申诉后，评价详情显示“申诉处理中”；</li>
+    <li>商家统计与数据库 count/avg 一致；</li>
+    <li>用户端、商家端、管理端三处状态一致。</li>
+  </ul>
+</div>
+
+<div class="sec">
+  <h1>05 P2：AI 摘要与 RAG</h1>
+  <p>这一阶段才让评价“反哺 AI”。核心原则：<b>AI 只读摘要，不读原文</b>；引用必须脱敏、可追溯。</p>
+
+  <div class="step">
+    <div class="top"><span class="pri p2">P2-1</span><span class="name">摘要生成</span><span class="time">约 3h</span></div>
+    <p class="do"><b>做什么：</b><code>ReviewSummaryService</code> 按门店/菜品聚合最近 90 天 approved 评价；清洗手机号、地址、姓名；生成摘要、正负标签、精选引用（≤80 字）；写 <code>review_summary</code>。</p>
+    <p class="done"><b>完成标志：</b>门店/菜品各生成一条摘要；摘要无手机号/地址；引用只来自 approved 评价；可手动重建。</p>
+  </div>
+
+  <div class="step">
+    <div class="top"><span class="pri p2">P2-2</span><span class="name">AI 工具与 RAG</span><span class="time">约 3h</span></div>
+    <p class="do"><b>做什么：</b>新增只读工具 <code>getReviewSummary(storeId/dishId)</code>；只查摘要表；AI 回答带“依据：评价摘要/精选引用 #id”；无摘要时明确说“暂无足够评价”。</p>
+    <p class="done"><b>完成标志：</b>问“这家店差评多吗/招牌菜评价”能引用摘要；不出现用户昵称/手机号；引用 id 可点开摘要。</p>
+  </div>
+
+  <div class="step">
+    <div class="top"><span class="pri p2">P2-3</span><span class="name">Ops 与评测</span><span class="time">约 2h</span></div>
+    <p class="do"><b>做什么：</b>Ops 增加评价摘要卡、差评关键词、摘要更新时间；评测集增加 10 条评价问答，检查引用命中与隐私泄漏。</p>
+    <p class="done"><b>完成标志：</b>Ops 可看摘要；10 条评测通过；无 PII 泄漏；引用校验不通过时回答“暂无依据”。</p>
+  </div>
+
+  <div class="warn"><b>隐私红线：</b>AI 侧禁止直连 <code>review.content</code>；禁止把用户 id、手机号、地址、订单完整号拼进 prompt；摘要和引用必须经过脱敏函数；日志不打印原文。</div>
+</div>
+
+<div class="sec">
+  <h1>06 接口与页面清单</h1>
+
+  <h2>6.1 用户端</h2>
+  <table>
+    <tr><th style="width:32%">接口</th><th>用途</th></tr>
+    <tr><td>GET <code>/user/review/eligible/{orderId}</code></td><td>是否可评、是否已评、剩余天数</td></tr>
+    <tr><td>POST <code>/user/review/upload</code></td><td>上传评价图片，返回 URL</td></tr>
+    <tr><td>POST <code>/user/review</code></td><td>提交评价（星级/标签/文字/图片/匿名）</td></tr>
+    <tr><td>GET <code>/user/review/my</code></td><td>我的评价分页</td></tr>
+    <tr><td>GET <code>/user/review/store/{storeId}</code></td><td>店铺评价列表，支持 star/tag/page</td></tr>
+    <tr><td>GET <code>/user/review/{id}</code></td><td>评价详情 + 回复</td></tr>
+    <tr><td>POST <code>/user/review/{id}/helpful</code></td><td>有用</td></tr>
+    <tr><td>POST <code>/user/review/{id}/appeal</code></td><td>用户申诉</td></tr>
+  </table>
+
+  <h2>6.2 商家端 / 平台端</h2>
+  <table>
+    <tr><th style="width:32%">接口</th><th>用途</th></tr>
+    <tr><td>GET <code>/admin/review/page</code></td><td>商家评价列表</td></tr>
+    <tr><td>POST <code>/admin/review/{id}/reply</code></td><td>回复评价</td></tr>
+    <tr><td>POST <code>/admin/review/{id}/appeal</code></td><td>商家申诉</td></tr>
+    <tr><td>GET <code>/admin/review/stats</code></td><td>平均分/好评率/标签 Top5</td></tr>
+    <tr><td>GET <code>/admin/review/pending</code></td><td>待审核列表</td></tr>
+    <tr><td>POST <code>/admin/review/{id}/audit</code></td><td>审核通过/驳回</td></tr>
+  </table>
+
+  <h2>6.3 页面</h2>
+  <table>
+    <tr><th style="width:34%">页面</th><th>内容</th></tr>
+    <tr><td><code>pages/review/edit.vue</code></td><td>星级、标签、文字、3 图、匿名开关</td></tr>
+    <tr><td><code>pages/review/my.vue</code></td><td>我的评价、状态、申诉入口</td></tr>
+    <tr><td><code>pages/review/detail.vue</code></td><td>图片、回复、有用、申诉</td></tr>
+    <tr><td><code>pages/review/store.vue</code></td><td>店铺评价列表 + 筛选</td></tr>
+    <tr><td><code>html/sky/review-admin.html</code></td><td>商家评价管理/回复/统计</td></tr>
+    <tr><td>Ops 评价卡</td><td>摘要、差评关键词、更新时间</td></tr>
+  </table>
+
+  <h2>6.4 与现有订单页的接入</h2>
+  <p>订单详情页（<code>pages/details/index.vue</code>）在 <code>status=5</code> 时显示“评价”按钮；已评价显示“查看评价”。不新建订单入口，避免用户找不到。</p>
+</div>
+
+<div class="sec">
+  <h1>07 验收、风险与时间表</h1>
+
+  <h2>7.1 总验收清单</h2>
+  <ul class="check">
+    <li>已完成订单可评价，非完成/非本人/重复评价被拒；</li>
+    <li>最多 3 图，类型/大小校验，图片可访问；</li>
+    <li>匿名评价前台不暴露真实昵称/头像；</li>
+    <li>商家可回复，用户端可见；</li>
+    <li>敏感词进入待审核，管理员可通过/驳回；</li>
+    <li>商家可申诉一次，状态可追踪；</li>
+    <li>商家统计与列表一致；</li>
+    <li>AI 只读摘要，引用可追溯，无 PII；</li>
+    <li>10 条评价问答评测通过；</li>
+    <li>原有订单、支付、优惠券、AI 对话回归通过。</li>
+  </ul>
+
+  <h2>7.2 主要风险</h2>
+  <table>
+    <tr><th style="width:24%">风险</th><th>应对</th></tr>
+    <tr><td>图片存储/磁盘</td><td>本地先跑通，接口抽象成 <code>FileStorage</code>，后续换 OSS 不改业务。</td></tr>
+    <tr><td>审核工作量大</td><td>敏感词先过滤，人工只处理命中项；图片先人工。</td></tr>
+    <tr><td>AI 摘要幻觉</td><td>只基于 approved 评价；摘要必须带 review_count；引用必须带 id；无摘要说“暂无”。</td></tr>
+    <tr><td>匿名与申诉冲突</td><td>前台匿名，平台后台可见真实用户；申诉只在平台处理。</td></tr>
+    <tr><td>与现有订单状态耦合</td><td>只读 orders，不改订单状态机；评价状态独立。</td></tr>
+  </table>
+
+  <h2>7.3 时间表</h2>
+  <table>
+    <tr><th>阶段</th><th>内容</th><th>工期</th><th>可演示结果</th></tr>
+    <tr><td>P0</td><td>建表、图片、提交、展示、回复</td><td>2 天</td><td>完整评价闭环</td></tr>
+    <tr><td>P1</td><td>审核、申诉、统计、筛选</td><td>1.5 天</td><td>可信评价与商家管理</td></tr>
+    <tr><td>P2</td><td>AI 摘要、RAG、Ops、评测</td><td>1.5 天</td><td>评价反哺 AI</td></tr>
+    <tr><td>合计</td><td>—</td><td><b>5 天</b></td><td>可演示、可讲、可扩展</td></tr>
+  </table>
+
+  <div class="note"><b>DoD（完成定义）：</b>不是“接口写完了”，而是“用户能提交、商家能回复、平台能审核、AI 能引用、数据能统计、失败有提示、原有功能不回归”。</div>
+
+  <h2>7.4 建议的第一步</h2>
+  <p>先做 <b>P0-1 + P0-2</b>：建表 + 图片上传。这两步不依赖前端，完成后可以先验证数据与文件链路，再并行写用户提交页和商家回复页。</p>
+
+  <div class="footer-note">真香外卖 · 点评功能 B 方案 · 本报告只写规划与验收口径；代码落地后另出实施记录。</div>
+</div>
+
+</body>
+</html>

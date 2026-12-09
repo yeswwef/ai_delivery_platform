@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>多门店需求变更说明 v1.1</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm; }
+* { box-sizing: border-box; }
+body { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; font-size: 10pt; line-height: 1.75; color: #1f2937; margin: 0; }
+.cover { height: 255mm; background: linear-gradient(145deg,#101827 0%,#182338 55%,#2b2114 100%); color:#fff; border-radius: 4mm; padding: 28mm 24mm; position: relative; overflow: hidden; page-break-after: always; }
+.cover:after { content:""; position:absolute; width:90mm; height:90mm; border-radius:50%; right:-20mm; top:-15mm; background: radial-gradient(circle,rgba(245,166,35,.55),rgba(245,166,35,0) 68%); }
+.brand { font-size:10pt; letter-spacing:2px; color:#f5a623; }
+.cover h1 { font-size:30pt; line-height:1.25; margin:48mm 0 8mm; color:#fff; }
+.cover .sub { font-size:13pt; color:#d1d5db; line-height:1.7; }
+.cover .meta { position:absolute; bottom:22mm; left:24mm; right:24mm; font-size:9pt; color:#9ca3af; display:flex; justify-content:space-between; }
+.content { padding-top: 2mm; }
+h1 { font-size:18pt; color:#111827; border-bottom:2px solid #f5a623; padding-bottom:2mm; margin:8mm 0 4mm; break-after: avoid; }
+h2 { font-size:14pt; color:#111827; margin:7mm 0 3mm; padding-left:3mm; border-left:4px solid #f5a623; break-after: avoid; }
+h3 { font-size:11pt; color:#374151; margin:4mm 0 2mm; break-after: avoid; }
+p { margin: 2mm 0; }
+ul, ol { margin: 2mm 0 3mm 5mm; padding-left: 4mm; }
+li { margin: 1mm 0; }
+table { width:100%; border-collapse:collapse; margin:3mm 0 4mm; font-size:8.6pt; page-break-inside:avoid; }
+th { background:#111827; color:#fff; text-align:left; padding:2mm; font-weight:600; }
+td { border:1px solid #e5e7eb; padding:1.8mm; vertical-align:top; }
+tr:nth-child(even) td { background:#fafafa; }
+code { font-family: Consolas, "Cascadia Code", monospace; background:#f3f4f6; color:#b45309; padding:0.4mm 1mm; border-radius:2px; font-size:8.6pt; }
+pre { background:#0f172a; color:#e5e7eb; border-radius:3mm; padding:3mm; font-size:8.2pt; line-height:1.55; white-space:pre-wrap; page-break-inside:avoid; }
+pre code { background:transparent; color:inherit; padding:0; }
+blockquote { margin:3mm 0; padding:3mm 4mm; background:#fffbeb; border-left:4px solid #f5a623; color:#4b5563; }
+hr { border:none; border-top:1px solid #e5e7eb; margin:6mm 0; }
+.toc { background:#f9fafb; border:1px solid #e5e7eb; border-radius:3mm; padding:4mm 6mm; margin:0 0 6mm; font-size:9pt; }
+.toc ul { list-style:none; margin:0; padding-left:0; }
+.toc ul ul { padding-left:5mm; }
+.toc a { color:#374151; text-decoration:none; }
+.toc > ul > li { margin:1.5mm 0; font-weight:600; }
+.footer-note { color:#9ca3af; font-size:8pt; margin-top:6mm; }
+</style></head>
+<body>
+<div class="cover">
+  <div class="brand">真香外卖 · AI Native 平台</div>
+  <h1>多门店需求<br>变更说明 v1.1</h1>
+  <div class="sub">取消定位 · 取消地图 · 取消距离<br>虚拟门店手动选择</div>
+  <div class="meta"><span>v1.1 · 2026-12-08</span><span>替代 v1.0 定位/地图/距离章节</span></div>
+</div>
+<div class="content">
+<div class="toc"><strong>目录</strong><div class="toc">
+<ul>
+<li><a href="#v11">多门店需求变更说明 v1.1</a><ul>
+<li><a href="#1">1. 变更结论</a></li>
+<li><a href="#2-v10">2. 对 v1.0 的替代范围</a></li>
+<li><a href="#3">3. 修订后的角色与流程</a><ul>
+<li><a href="#31">3.1 用户选店</a></li>
+<li><a href="#32">3.2 门店为空/全部休息</a></li>
+<li><a href="#33">3.3 切换门店</a></li>
+<li><a href="#34">3.4 配送方式</a></li>
+</ul>
+</li>
+<li><a href="#4">4. 修订后的功能需求</a><ul>
+<li><a href="#fr-01-p0">FR-01 商户与门店（P0）</a></li>
+<li><a href="#fr-02-p0">FR-02 门店菜品（P0）</a></li>
+<li><a href="#fr-03-p0">FR-03 用户门店列表（P0，已修订）</a></li>
+<li><a href="#fr-04-p0">FR-04 收货地址（P0，已修订）</a></li>
+<li><a href="#fr-05-p0">FR-05 配送展示（P0，已修订）</a></li>
+<li><a href="#fr-06-p0">FR-06 菜单与购物车按店隔离（P0）</a></li>
+<li><a href="#fr-07-p0">FR-07 商户端数据隔离（P0）</a></li>
+<li><a href="#fr-08-p0">FR-08 订单/退款/评价按店（P0）</a></li>
+<li><a href="#fr-09-p1">FR-09 门店营业状态/时间（P1）</a></li>
+<li><a href="#fr-10-p2">FR-10 门店搜索/排序（P2）</a></li>
+</ul>
+</li>
+<li><a href="#5">5. 数据模型调整</a></li>
+<li><a href="#6">6. 阶段计划（修订）</a><ul>
+<li><a href="#1_1">阶段 1：商户/门店 + 数据隔离（已完成）</a></li>
+<li><a href="#2">阶段 2：商户端数据隔离（已完成）</a></li>
+<li><a href="#3_1">阶段 3：用户端门店列表 + 手动选店（已完成）</a></li>
+<li><a href="#4_1">阶段 4：菜单/购物车按店（下一步）</a></li>
+<li><a href="#5_1">阶段 5：订单/退款/评价按店（待做）</a></li>
+<li><a href="#6ai">阶段 6：AI/运营按店（待做）</a></li>
+<li><a href="#7">阶段 7：收尾（待做）</a></li>
+</ul>
+</li>
+<li><a href="#7_1">7. 验收标准（修订）</a></li>
+<li><a href="#8">8. 当前代码落地状态</a></li>
+<li><a href="#9">9. 结论</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+<h1 id="v11">多门店需求变更说明 v1.1</h1>
+<blockquote>
+<p>版本：v1.1<br />
+日期：2026-12-08<br />
+变更主题：取消定位/地图/距离/配送范围，门店改为虚拟门店手动选择<br />
+关系：本文件替代 v1.0 中所有定位、地图、距离、配送范围相关内容</p>
+</blockquote>
+<hr />
+<h2 id="1">1. 变更结论</h2>
+<p>当前项目使用虚拟门店、虚拟地址、虚拟配送数据，不需要真实定位能力。</p>
+<p>因此决定：</p>
+<ol>
+<li>不做用户定位；</li>
+<li>不接高德地图 JS API；</li>
+<li>不计算用户与门店距离；</li>
+<li>不做配送半径/电子围栏；</li>
+<li>不做“超出范围不可配送”的判断；</li>
+<li>门店列表直接展示全部营业门店，用户手动选择；</li>
+<li>高德 Key 暂不使用，保留到未来接入真实门店时再启用。</li>
+</ol>
+<p>一句话：</p>
+<blockquote>
+<p><strong>从“按定位找附近门店”改为“从门店列表手动选店”。</strong></p>
+</blockquote>
+<hr />
+<h2 id="2-v10">2. 对 v1.0 的替代范围</h2>
+<p>以下 v1.0 内容不再执行：</p>
+<table>
+<thead>
+<tr>
+<th>v1.0 内容</th>
+<th>v1.1 处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.2 目标第 4 条：定位、地图选点、距离计算、配送/自取判断</td>
+<td>删除，改为手动选店</td>
+</tr>
+<tr>
+<td>3.1 请求定位、按距离排序</td>
+<td>删除定位与距离</td>
+</tr>
+<tr>
+<td>3.2 定位失败/拒绝授权</td>
+<td>删除</td>
+</tr>
+<tr>
+<td>3.4 配送/自取判断</td>
+<td>简化为固定商家配送</td>
+</tr>
+<tr>
+<td>FR-03 定位/距离/配送范围</td>
+<td>改为门店列表手动选择</td>
+</tr>
+<tr>
+<td>FR-04 地图选点与地址</td>
+<td>改为手工填写地址，不取经纬度</td>
+</tr>
+<tr>
+<td>FR-05 配送/自取判断</td>
+<td>删除距离判断，固定展示配送费/起送价</td>
+</tr>
+<tr>
+<td>FR-10 配送范围扩展</td>
+<td>删除</td>
+</tr>
+<tr>
+<td>第 7 章 高德地图设计</td>
+<td>标记为“暂不启用”</td>
+</tr>
+<tr>
+<td>阶段 3 定位选店</td>
+<td>改为“门店列表手动选店”</td>
+</tr>
+<tr>
+<td>阶段 6 地图选点</td>
+<td>删除，改为“AI/运营完善”</td>
+</tr>
+<tr>
+<td>验收中的定位、距离、地图场景</td>
+<td>删除</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="3">3. 修订后的角色与流程</h2>
+<h3 id="31">3.1 用户选店</h3>
+<pre><code class="language-text">打开外卖
+→ 请求全部营业门店
+→ 展示门店列表（名称、地址、营业状态、起送价、配送费、营业时间）
+→ 用户手动选择门店
+→ 进入该门店菜单
+→ 加购
+→ 结算
+→ 下单
+→ 支付
+</code></pre>
+<h3 id="32">3.2 门店为空/全部休息</h3>
+<pre><code class="language-text">门店列表为空
+→ 提示“暂无营业门店”
+→ 用户返回首页
+</code></pre>
+<p>不再出现“定位失败”“重新定位”。</p>
+<h3 id="33">3.3 切换门店</h3>
+<pre><code class="language-text">门店列表/首页顶部切换
+→ 选择新门店
+→ 菜单、价格、起送价、配送费重新加载
+→ 购物车按 storeId 隔离
+</code></pre>
+<h3 id="34">3.4 配送方式</h3>
+<p>虚拟演示统一为“商家配送”：</p>
+<ul>
+<li>展示配送费、起送价；</li>
+<li>不计算距离；</li>
+<li>不判断配送范围；</li>
+<li>不做自提/配送切换；</li>
+<li>地址只作为订单文本，不做经纬度校验。</li>
+</ul>
+<hr />
+<h2 id="4">4. 修订后的功能需求</h2>
+<h3 id="fr-01-p0">FR-01 商户与门店（P0）</h3>
+<p>不变：</p>
+<ul>
+<li>一个商户多个门店；</li>
+<li>一个账号绑定一个门店；</li>
+<li>商户端按 storeId 隔离订单、菜单、退款、评价、核销。</li>
+</ul>
+<h3 id="fr-02-p0">FR-02 门店菜品（P0）</h3>
+<p>不变：</p>
+<ul>
+<li>菜品、套餐、分类、库存按 storeId 独立；</li>
+<li>不使用总部统一菜单 + store_dish 覆盖模式；</li>
+<li>每个门店维护自己的 dish/setmeal/category。</li>
+</ul>
+<h3 id="fr-03-p0">FR-03 用户门店列表（P0，已修订）</h3>
+<ul>
+<li>不传经纬度；</li>
+<li>不返回距离、配送范围；</li>
+<li>返回全部 <code>status=1</code> 的门店；</li>
+<li>展示名称、地址、区县、营业状态、营业时间、起送价、配送费；</li>
+<li>用户手动点击选择。</li>
+</ul>
+<p>接口：</p>
+<pre><code class="language-text">GET /user/store/list
+</code></pre>
+<p>响应不再依赖 <code>lat/lng</code>。</p>
+<h3 id="fr-04-p0">FR-04 收货地址（P0，已修订）</h3>
+<ul>
+<li>地址改为手工填写/选择已有地址；</li>
+<li>不调用地图选点；</li>
+<li>不保存/使用经纬度做业务判断；</li>
+<li>地址仅用于订单展示与配送联系。</li>
+</ul>
+<h3 id="fr-05-p0">FR-05 配送展示（P0，已修订）</h3>
+<ul>
+<li>固定展示门店配送费、起送价；</li>
+<li>不按距离阶梯计价；</li>
+<li>不判断是否超出配送范围；</li>
+<li>不计算 ETA 距离部分。</li>
+</ul>
+<h3 id="fr-06-p0">FR-06 菜单与购物车按店隔离（P0）</h3>
+<p>不变：</p>
+<ul>
+<li>菜单接口必须带 storeId；</li>
+<li>购物车 key/表带 storeId；</li>
+<li>切换门店不串购物车。</li>
+</ul>
+<h3 id="fr-07-p0">FR-07 商户端数据隔离（P0）</h3>
+<p>不变。</p>
+<h3 id="fr-08-p0">FR-08 订单/退款/评价按店（P0）</h3>
+<p>不变。</p>
+<h3 id="fr-09-p1">FR-09 门店营业状态/时间（P1）</h3>
+<p>不变；营业时间仅展示，不做配送时效计算。</p>
+<h3 id="fr-10-p2">FR-10 门店搜索/排序（P2）</h3>
+<p>可选：</p>
+<ul>
+<li>按名称/地址关键词搜索；</li>
+<li>按营业状态筛选；</li>
+<li>按门店排序字段排序；</li>
+<li>不按距离排序。</li>
+</ul>
+<hr />
+<h2 id="5">5. 数据模型调整</h2>
+<p>保留：</p>
+<pre><code class="language-text">merchant
+store
+employee.store_id
+category.store_id
+dish.store_id
+setmeal.store_id
+orders.store_id
+shopping_cart.store_id
+review.store_id
+voucher.store_id
+ai_knowledge_chunk.store_id
+</code></pre>
+<p>可选保留但不再参与业务：</p>
+<pre><code class="language-text">store.lat
+store.lng
+store.delivery_radius_m
+address_book.lat / lng
+</code></pre>
+<p>说明：</p>
+<ul>
+<li>字段不删除，避免迁移风险；</li>
+<li>只作为未来接真实地图的预留；</li>
+<li>当前代码不读取、不计算、不展示距离。</li>
+</ul>
+<hr />
+<h2 id="6">6. 阶段计划（修订）</h2>
+<h3 id="1_1">阶段 1：商户/门店 + 数据隔离（已完成）</h3>
+<ul>
+<li>merchant/store 表；</li>
+<li>store_id 字段；</li>
+<li>商户端 JWT 门店上下文。</li>
+</ul>
+<h3 id="2">阶段 2：商户端数据隔离（已完成）</h3>
+<ul>
+<li>订单、退款、评价、菜单、员工按 storeId 过滤。</li>
+</ul>
+<h3 id="3_1">阶段 3：用户端门店列表 + 手动选店（已完成）</h3>
+<ul>
+<li>全部营业门店列表；</li>
+<li>无定位、无距离；</li>
+<li>选择门店写 currentStoreId；</li>
+<li>进店。</li>
+</ul>
+<h3 id="4_1">阶段 4：菜单/购物车按店（下一步）</h3>
+<ul>
+<li>分类、菜品、套餐接口带 storeId；</li>
+<li>购物车按 storeId 隔离；</li>
+<li>切换门店提示。</li>
+</ul>
+<h3 id="5_1">阶段 5：订单/退款/评价按店（待做）</h3>
+<ul>
+<li>下单写 storeId；</li>
+<li>用户订单按店展示；</li>
+<li>退款/评价/团购券按店。</li>
+</ul>
+<h3 id="6ai">阶段 6：AI/运营按店（待做）</h3>
+<ul>
+<li>AI 菜单/知识库按 storeId；</li>
+<li>不跨店回答；</li>
+<li>不把定位/距离写入 Prompt。</li>
+</ul>
+<h3 id="7">阶段 7：收尾（待做）</h3>
+<ul>
+<li>菜单/购物车/订单回归；</li>
+<li>商家端与用户端联调；</li>
+<li>文档与演示数据。</li>
+</ul>
+<hr />
+<h2 id="7_1">7. 验收标准（修订）</h2>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>门店列表</td>
+<td>不定位也能看到全部营业门店</td>
+</tr>
+<tr>
+<td>选择门店</td>
+<td>选中后进对应门店菜单</td>
+</tr>
+<tr>
+<td>门店上下文</td>
+<td>currentStoreId 正确写入</td>
+</tr>
+<tr>
+<td>无门店</td>
+<td>显示“暂无营业门店”，不出现定位失败</td>
+</tr>
+<tr>
+<td>菜单隔离</td>
+<td>A 店菜单不出现 B 店菜品</td>
+</tr>
+<tr>
+<td>购物车隔离</td>
+<td>A 店购物车切到 B 店不串</td>
+</tr>
+<tr>
+<td>下单</td>
+<td>订单 storeId 为当前门店</td>
+</tr>
+<tr>
+<td>商户端</td>
+<td>只能看本店数据</td>
+</tr>
+<tr>
+<td>AI</td>
+<td>只回答当前门店范围</td>
+</tr>
+</tbody>
+</table>
+<p>明确不验收：</p>
+<ul>
+<li>定位精度；</li>
+<li>距离误差；</li>
+<li>地图选点；</li>
+<li>配送范围；</li>
+<li>ETA 距离计算。</li>
+</ul>
+<hr />
+<h2 id="8">8. 当前代码落地状态</h2>
+<p>已完成：</p>
+<ul>
+<li><code>/user/store/list</code> 已去掉 <code>lat/lng</code>；</li>
+<li>后端不再计算 Haversine 距离；</li>
+<li>H5 选店页已移除定位卡片、重新定位、距离、配送范围；</li>
+<li>选店页只展示门店名称、地址、营业状态、起送价、配送费、营业时间；</li>
+<li>无 token 时回登录页，不再显示“门店加载失败”。</li>
+</ul>
+<p>待做：</p>
+<ul>
+<li>阶段 4 菜单/购物车 storeId；</li>
+<li>阶段 5 订单/退款/评价 storeId；</li>
+<li>阶段 6 AI 门店隔离。</li>
+</ul>
+<hr />
+<h2 id="9">9. 结论</h2>
+<blockquote>
+<p>多门店能力保留，定位能力删除。<br />
+用户从“附近门店”改为“全部门店手动选择”，代码与验收都以本 v1.1 为准。</p>
+</blockquote>
+<div class="footer-note">本文件为 v1.1 需求变更说明，和 v1.0 冲突时以本文件为准。</div>
+</div>
+</body></html>

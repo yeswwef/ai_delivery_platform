@@ -1,0 +1,245 @@
+package com.sky.controller.user;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.sky.ai.agent.SpringAiAgent;
+import com.sky.context.BaseContext;
+import com.sky.dto.AiCartAddDTO;
+import com.sky.dto.AiChatDTO;
+import com.sky.entity.AiMessage;
+import com.sky.result.Result;
+import com.sky.service.AiService;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import jakarta.servlet.http.HttpServletResponse;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+@Slf4j
+@RestController
+@RequestMapping("/user/ai")
+public class AiController {
+
+    private static final ExecutorService STREAM_POOL = Executors.newFixedThreadPool(4);
+    private final ObjectMapper objectMapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule())
+            .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+
+    @Autowired
+    private AiService aiService;
+
+    @Autowired(required = false)
+    private SpringAiAgent springAiAgent;
+
+    @Autowired
+    private com.sky.service.StoreQueryService storeQueryService;
+
+    @PostMapping("/chat")
+    public Result<Map<String, Object>> chat(@RequestBody AiChatDTO dto) {
+        if (dto.getStoreId() != null) BaseContext.setStoreId(dto.getStoreId());
+        Long userId = BaseContext.getCurrentId();
+        log.info("AI chat userId={}, conversationId={}", userId, dto.getConversationId());
+        return Result.success(aiService.chat(userId, dto));
+    }
+
+    /**
+     * SSE 包装：先回 thinking，再把完整回答按块推给浏览器。
+     * 说明：工具循环阶段仍需等待工具结果，delta 主要在最终回答阶段流式展示。
+     */
+    @PostMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter chatStream(@RequestBody AiChatDTO dto, HttpServletResponse response) {
+        Long userId = BaseContext.getCurrentId();
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("text/event-stream;charset=UTF-8");
+        SseEmitter emitter = new SseEmitter(120000L);
+        STREAM_POOL.submit(() -> {
+            try {
+                if (dto.getStoreId() != null) BaseContext.setStoreId(dto.getStoreId());
+                sendText(emitter, "thinking", "正在思考");
+                if (preferSync(dto.getMessage())) {
+                    Map<String, Object> result = aiService.chat(userId, dto);
+                    Map<String, Object> meta = new LinkedHashMap<>();
+                    meta.put("conversationId", result.get("conversationId"));
+                    meta.put("intent", result.get("intent"));
+                    meta.put("products", result.get("products"));
+                    meta.put("sources", result.get("sources"));
+                    meta.put("confirm", result.get("confirm"));
+                    meta.put("orderConfirm", result.get("orderConfirm"));
+                    meta.put("runId", result.get("runId"));
+                    meta.put("cart", result.get("cart"));
+                    meta.put("order", result.get("order"));
+                    meta.put("toolCalls", result.get("toolCalls"));
+                    meta.put("mode", result.get("mode"));
+                    sendText(emitter, "meta", objectMapper.writeValueAsString(meta));
+
+                    String answer = result.get("answer") == null ? "" : String.valueOf(result.get("answer"));
+                    int step = 2;
+                    for (int i = 0; i < answer.length(); i += step) {
+                        String chunk = answer.substring(i, Math.min(answer.length(), i + step));
+                        sendText(emitter, "delta", chunk);
+                        Thread.sleep(18L);
+                    }
+                } else {
+                    Map<String, Object> result = aiService.streamGeneral(userId, dto, chunk -> {
+                        try {
+                            sendText(emitter, "delta", chunk);
+                        } catch (Exception e) {
+                            throw new RuntimeException(e);
+                        }
+                    });
+                    Map<String, Object> meta = new LinkedHashMap<>();
+                    meta.put("conversationId", result.get("conversationId"));
+                    meta.put("intent", result.get("intent"));
+                    meta.put("products", result.get("products"));
+                    meta.put("sources", result.get("sources"));
+                    meta.put("runId", result.get("runId"));
+                    meta.put("toolCalls", result.get("traces"));
+                    if (meta.get("toolCalls") == null) {
+                        meta.put("toolCalls", result.get("toolCalls"));
+                    }
+                    meta.put("mode", result.get("mode"));
+                    sendText(emitter, "meta", objectMapper.writeValueAsString(meta));
+                }
+                sendText(emitter, "done", "DONE");
+                emitter.complete();
+            } catch (Exception e) {
+                log.warn("AI stream failed: {}", e.getMessage());
+                try {
+                    sendText(emitter, "error", "流式响应失败");
+                } catch (Exception ignored) {
+                }
+                emitter.completeWithError(e);
+            }
+        });
+        return emitter;
+    }
+
+    /**
+     * 确定性/需要卡片或知识库的分支仍走同步 chat，保证 confirm/cart/order/RAG 字段。
+     * 其余问题交给 Spring AI 原生流式。
+     */
+    private boolean preferSync(String message) {
+        if (message == null || message.trim().isEmpty()) {
+            return true;
+        }
+        // 点名门店的公开查询走确定性分支，保证门店/菜品来自数据库
+        try {
+            if (storeQueryService.tryAnswer(message) != null) {
+                return true;
+            }
+        } catch (Exception ignored) {
+        }
+        String[] keys = {"购物车", "订单", "下单", "售后", "退款", "投诉", "什么模型", "你是谁",
+                "加购", "加入购物车", "来一份", "再来一份", "配送费", "运费", "发票", "营业时间",
+                "优惠", "团购券", "取消", "催单", "地址"};
+        for (String key : keys) {
+            if (message.contains(key)) {
+                return true;
+            }
+        }
+        return message.matches(".*\\d+\\s*人.*") || message.contains("预算")
+                || message.matches(".*\\d+\\s*(元|块).*");
+    }
+
+    private void sendText(SseEmitter emitter, String event, String text) throws Exception {
+        emitter.send(SseEmitter.event().name(event)
+                .data(text.getBytes(StandardCharsets.UTF_8), MediaType.TEXT_PLAIN));
+    }
+
+    /**
+     * 仅供联调：验证 Spring AI 原生 stream() 是否支持工具调用。
+     * 稳定后再替换正式 /chat/stream。
+     */
+    @PostMapping(value = "/chat/spring-stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter springStream(@RequestBody AiChatDTO dto, HttpServletResponse response) {
+        Long userId = BaseContext.getCurrentId();
+        response.setCharacterEncoding("UTF-8");
+        response.setContentType("text/event-stream;charset=UTF-8");
+        SseEmitter emitter = new SseEmitter(120000L);
+        STREAM_POOL.submit(() -> {
+            try {
+                springAiAgent.stream(userId,
+                                dto.getConversationId() == null ? 0L : dto.getConversationId(),
+                                dto.getMessage())
+                        .subscribe(
+                                delta -> {
+                                    try {
+                                        sendText(emitter, "delta", delta);
+                                    } catch (Exception e) {
+                                        emitter.completeWithError(e);
+                                    }
+                                },
+                                error -> {
+                                    log.warn("spring stream failed: {}", error.getMessage());
+                                    try {
+                                        sendText(emitter, "error", "stream failed");
+                                    } catch (Exception ignored) {
+                                    }
+                                    emitter.completeWithError(error);
+                                },
+                                () -> {
+                                    try {
+                                        sendText(emitter, "done", "DONE");
+                                    } catch (Exception ignored) {
+                                    }
+                                    emitter.complete();
+                                });
+            } catch (Exception e) {
+                emitter.completeWithError(e);
+            }
+        });
+        return emitter;
+    }
+
+    @PostMapping("/cart/add")
+    public Result<Map<String, Object>> addCart(@RequestBody AiCartAddDTO dto) {
+        Long userId = BaseContext.getCurrentId();
+        return Result.success(aiService.addCart(userId, dto));
+    }
+
+    @PostMapping("/order/submit")
+    public Result<Map<String, Object>> submitOrder(@RequestBody(required = false) Map<String, String> body) {
+        Long userId = BaseContext.getCurrentId();
+        String remark = body == null ? null : body.get("remark");
+        return Result.success(aiService.submitOrder(userId, remark));
+    }
+
+    @PostMapping("/feedback")
+    public Result<String> feedback(@RequestBody Map<String, Object> body) {
+        aiService.feedback(
+                BaseContext.getCurrentId(),
+                body.get("runId") == null ? null : Long.valueOf(String.valueOf(body.get("runId"))),
+                body.get("conversationId") == null ? null : Long.valueOf(String.valueOf(body.get("conversationId"))),
+                body.get("rating") == null ? "UNKNOWN" : String.valueOf(body.get("rating")),
+                body.get("comment") == null ? null : String.valueOf(body.get("comment")));
+        return Result.success("ok");
+    }
+
+    @GetMapping("/conversations")
+    public Result<List<Map<String, Object>>> conversations(@RequestParam(defaultValue = "1") Long storeId) {
+        Long userId = BaseContext.getCurrentId();
+        return Result.success(aiService.conversations(userId, storeId));
+    }
+
+    @GetMapping("/history/{conversationId}")
+    public Result<List<AiMessage>> history(@PathVariable Long conversationId,
+                                           @RequestParam(defaultValue = "1") Long storeId) {
+        Long userId = BaseContext.getCurrentId();
+        return Result.success(aiService.history(userId, conversationId, storeId));
+    }
+}

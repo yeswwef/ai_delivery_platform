@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sky.mapper.AiMapper">
+
+    <select id="getConversation" resultType="com.sky.entity.AiConversation">
+        select id, user_id as userId, store_id as storeId, title, created_at as createdAt, updated_at as updatedAt
+        from ai_conversation
+        where id = #{id} and user_id = #{userId} and store_id = #{storeId}
+    </select>
+
+    <select id="listConversations" resultType="map">
+        select c.id,
+               c.title,
+               c.created_at as createdAt,
+               c.updated_at as updatedAt,
+               (select count(*) from ai_message m where m.conversation_id = c.id) as messageCount,
+               (select m.content from ai_message m where m.conversation_id = c.id order by m.id desc limit 1) as lastMessage
+        from ai_conversation c
+        where c.user_id = #{userId} and c.store_id = #{storeId}
+        order by c.updated_at desc
+        limit 50
+    </select>
+
+    <insert id="insertConversation" parameterType="com.sky.entity.AiConversation"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into ai_conversation (user_id, store_id, title, created_at, updated_at)
+        values (#{userId}, #{storeId}, #{title}, now(), now())
+    </insert>
+
+    <update id="touchConversation">
+        update ai_conversation set updated_at = now() where id = #{id}
+    </update>
+
+    <insert id="insertMessage" parameterType="com.sky.entity.AiMessage"
+            useGeneratedKeys="true" keyProperty="id">
+        insert into ai_message (conversation_id, role, content, sources_json, meta_json, created_at)
+        values (#{conversationId}, #{role}, #{content}, #{sourcesJson}, #{metaJson}, now())
+    </insert>
+
+    <select id="listMessages" resultType="com.sky.entity.AiMessage">
+        select id, conversation_id as conversationId, role, content,
+               sources_json as sourcesJson, meta_json as metaJson, created_at as createdAt
+        from ai_message
+        where conversation_id = #{conversationId}
+        order by id asc
+        limit 50
+    </select>
+
+    <insert id="saveSlot">
+        insert into ai_chat_slot (conversation_id, slot_key, slot_value, updated_at)
+        values (#{conversationId}, #{slotKey}, #{slotValue}, now())
+        on duplicate key update slot_value = values(slot_value), updated_at = now()
+    </insert>
+
+    <select id="listSlots" resultType="map">
+        select slot_key as slotKey, slot_value as slotValue
+        from ai_chat_slot where conversation_id = #{conversationId}
+    </select>
+
+    <select id="listChunks" resultType="com.sky.entity.AiKnowledgeChunk">
+        select id, doc_id as docId, title, content, keywords, created_at as createdAt,
+               embedding, embedding_model as embeddingModel, content_hash as contentHash,
+               embedded_at as embeddedAt
+        from ai_knowledge_chunk
+        order by id asc
+    </select>
+
+    <insert id="insertDoc" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_knowledge_doc (title, filename, content_type, status, chunk_count, created_at, updated_at)
+        values (#{title}, #{filename}, #{contentType}, #{status}, #{chunkCount}, now(), now())
+    </insert>
+
+    <select id="listDocs" resultType="com.sky.entity.AiKnowledgeDoc">
+        select id, title, filename, content_type as contentType, status, chunk_count as chunkCount,
+               created_at as createdAt, updated_at as updatedAt
+        from ai_knowledge_doc order by id desc
+    </select>
+
+    <delete id="deleteDoc">
+        delete from ai_knowledge_doc where id = #{id}
+    </delete>
+
+    <delete id="deleteChunksByDoc">
+        delete from ai_knowledge_chunk where doc_id = #{docId}
+    </delete>
+
+    <insert id="insertChunk" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_knowledge_chunk
+        (doc_id, title, content, keywords, created_at, embedding, embedding_model, content_hash, embedded_at)
+        values (#{docId}, #{title}, #{content}, #{keywords}, now(), #{embedding}, #{embeddingModel},
+                #{contentHash}, #{embeddedAt})
+    </insert>
+
+    <select id="listChunksByDoc" resultType="com.sky.entity.AiKnowledgeChunk">
+        select id, doc_id as docId, title, content, keywords, created_at as createdAt,
+               embedding, embedding_model as embeddingModel, content_hash as contentHash,
+               embedded_at as embeddedAt
+        from ai_knowledge_chunk where doc_id = #{docId} order by id asc
+    </select>
+
+    <select id="topDishes" resultType="map">
+        select id, name, description, image, price
+        from dish
+        where status = 1
+        <if test="storeId != null"> and store_id = #{storeId}</if>
+        order by id desc
+        limit #{limit}
+    </select>
+
+    <select id="searchDishes" resultType="map">
+        select id, name, description, image, price
+        from dish
+        where status = 1
+        <if test="storeId != null"> and store_id = #{storeId}</if>
+          and (name like concat('%', #{keyword}, '%')
+               or description like concat('%', #{keyword}, '%'))
+        order by id desc
+        limit 5
+    </select>
+
+    <select id="topSetmeals" resultType="map">
+        select id, name, description, image, price, original_price as originalPrice,
+               channel, stock
+        from setmeal
+        where status = 1 and channel = 'GROUP'
+        <if test="storeId != null"> and store_id = #{storeId}</if>
+        order by sold desc, id desc
+        limit #{limit}
+    </select>
+
+    <select id="cartItems" resultType="map">
+        select id, name, image, number, amount, dish_id as dishId, setmeal_id as setmealId
+        from shopping_cart
+        where user_id = #{userId}
+        order by id asc
+    </select>
+
+    <select id="latestOrder" resultType="map">
+        select id, number, status, pay_status as payStatus, amount,
+               order_time as orderTime, estimated_delivery_time as estimatedDeliveryTime
+        from orders
+        where user_id = #{userId}
+        order by id desc
+        limit 1
+    </select>
+
+    <select id="orderItems" resultType="map">
+        select name, image, number, amount, dish_flavor as dishFlavor
+        from order_detail
+        where order_id = #{orderId}
+        order by id asc
+    </select>
+
+    <insert id="insertToolCall">
+        insert into ai_tool_call
+            (conversation_id, message_id, run_id, tool_name, request_json, response_json, status, latency_ms, created_at)
+        values
+            (#{conversationId}, #{messageId}, #{runId}, #{toolName}, #{requestJson}, #{responseJson},
+             #{status}, #{latencyMs}, now())
+    </insert>
+</mapper>

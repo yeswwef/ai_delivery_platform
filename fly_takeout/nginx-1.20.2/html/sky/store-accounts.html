@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>门店账号管理 · 真香外卖</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;background:#f5f6f8;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#111827}
+  header{background:#ffc200;padding:18px 32px;display:flex;align-items:center;justify-content:space-between}
+  header h1{font-size:20px;margin:0} header a{color:#111827;text-decoration:none;font-size:13px;margin-left:16px}
+  main{max-width:1080px;margin:24px auto;padding:0 20px}
+  .card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 4px 16px rgba(0,0,0,.05);margin-bottom:18px}
+  .row{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  select,input,button{font:inherit;border-radius:8px;border:1px solid #e5e7eb;padding:8px 12px;background:#fff}
+  button.primary{background:#ffc200;border-color:#ffc200;font-weight:700;cursor:pointer}
+  button.mini{padding:5px 10px;font-size:12px;cursor:pointer}
+  button.danger{color:#dc2626;border-color:#fecaca;background:#fff}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:12px 10px;border-bottom:1px solid #f0f1f3;text-align:left}
+  th{background:#fafafa;color:#6b7280;font-size:12px}
+  .tag{display:inline-block;padding:3px 8px;border-radius:10px;font-size:12px;background:#e8f8ef;color:#047857}
+  .tag.off{background:#fef2f2;color:#b91c1c}
+  .hint{color:#6b7280;font-size:13px;line-height:1.6}
+  .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-20px);background:#111827;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.2s;font-size:13px;z-index:9}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <h1>门店账号管理</h1>
+  <div><a href="/review-admin.html">评价管理</a><a href="/ops.html">AgentOps</a><a href="/">工作台</a></div>
+</header>
+<main>
+  <div class="card">
+    <div class="hint" style="margin-bottom:14px">总部账号可为每个门店创建独立商户端账号。门店账号登录后只能管理自己门店的菜品、订单、退款和评价。</div>
+    <div class="row">
+      <select id="store"></select>
+      <input id="name" placeholder="姓名，如：台江店长" style="width:170px">
+      <input id="username" placeholder="登录账号" style="width:150px">
+      <input id="password" placeholder="初始密码" style="width:130px">
+      <input id="phone" placeholder="手机号（可选）" style="width:150px">
+      <button class="primary" onclick="createAccount()">新增门店账号</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row"><strong>账号列表</strong><span class="hint" id="count"></span></div>
+    <table>
+      <thead><tr><th>门店</th><th>姓名</th><th>账号</th><th>手机号</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function cookie(n){const m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):''}
+function toast(t){const x=document.getElementById('toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),1800)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function api(path,opt={}){
+  const r=await fetch('/api'+path,{...opt,headers:{'Content-Type':'application/json','token':cookie('token'),...opt.headers}})
+  return r.json()
+}
+async function loadStores(){
+  const res=await api('/store/list')
+  const stores=res.data||[]
+  document.getElementById('store').innerHTML=stores.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')
+}
+async function loadAccounts(){
+  const res=await api('/store/accounts')
+  if(res.code!==1){toast(res.msg||'加载失败');return}
+  const rows=res.data||[]
+  document.getElementById('count').textContent=`共 ${rows.length} 个账号`
+  document.getElementById('rows').innerHTML=rows.length?rows.map(x=>`<tr>
+    <td>${esc(x.storeName)}</td><td>${esc(x.name)}</td><td>${esc(x.username)}</td><td>${esc(x.phone||'-')}</td>
+    <td><span class="tag ${x.status===1?'':'off'}">${x.status===1?'启用':'停用'}</span></td>
+    <td>
+      <button class="mini" onclick="resetPwd(${x.id},'${esc(x.username)}')">重置密码</button>
+      <button class="mini danger" onclick="toggleStatus(${x.id},${x.status===1?0:1})">${x.status===1?'停用':'启用'}</button>
+    </td>
+  </tr>`).join(''):'<tr><td colspan="6" class="hint">暂无账号</td></tr>'
+}
+async function createAccount(){
+  const body={
+    storeId:Number(document.getElementById('store').value),
+    name:document.getElementById('name').value.trim(),
+    username:document.getElementById('username').value.trim(),
+    password:document.getElementById('password').value.trim(),
+    phone:document.getElementById('phone').value.trim()
+  }
+  if(!body.username||!body.password){toast('账号和密码不能为空');return}
+  const res=await api('/store/accounts',{method:'POST',body:JSON.stringify(body)})
+  if(res.code===1){toast('账号已创建');document.getElementById('username').value='';document.getElementById('password').value='';loadAccounts()}else toast(res.msg||'创建失败')
+}
+async function resetPwd(id,username){
+  const p=prompt(`给 ${username} 设置新密码（至少 3 位）`)
+  if(!p)return
+  const res=await api(`/store/accounts/${id}/reset`,{method:'POST',body:JSON.stringify({password:p})})
+  toast(res.code===1?'密码已重置':(res.msg||'重置失败'))
+}
+async function toggleStatus(id,status){
+  const res=await api(`/store/accounts/${id}/status?status=${status}`,{method:'PUT'})
+  if(res.code===1){toast(status===1?'已启用':'已停用');loadAccounts()}else toast(res.msg||'操作失败')
+}
+loadStores().then(loadAccounts)
+</script>
+</body>
+</html>

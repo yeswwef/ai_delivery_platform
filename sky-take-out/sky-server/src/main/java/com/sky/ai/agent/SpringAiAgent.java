@@ -1,0 +1,166 @@
+package com.sky.ai.agent;
+
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import lombok.extern.slf4j.Slf4j;
+import reactor.core.publisher.Flux;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Spring AI 版的 Agent 循环。
+ * 不再手写 tool_calls 轮询：由 ChatClient 调模型，模型选择工具，
+ * Spring AI 执行并回填，最多由框架完成内部循环。
+ */
+@Slf4j
+@Component
+public class SpringAiAgent {
+
+    @Autowired(required = false)
+    private ChatModel chatModel;
+
+    @Autowired
+    private SpringAiTools tools;
+
+    /**
+     * 会话记忆交给 Spring AI：同一 conversationId 自动带上最近 10 条消息。
+     * 注意：当前使用内存仓库，重启后由 ai_message 展示历史，模型上下文会重新开始。
+     */
+    private final ChatMemory chatMemory;
+
+    public SpringAiAgent(ChatMemory chatMemory) {
+        this.chatMemory = chatMemory;
+    }
+
+    public Result run(Long userId, Long conversationId, String message) {
+        return runWithPrompt(userId, conversationId, systemPrompt(), message);
+    }
+
+    /**
+     * 多智能体协作用：同一个模型/工具，但用专家自己的 system prompt。
+     */
+    public Result runWithPrompt(Long userId, Long conversationId, String systemPrompt, String message) {
+        if (chatModel == null) {
+            return null;
+        }
+        SpringAiTools.reset();
+        try {
+            String answer = ChatClient.create(chatModel)
+                    .prompt()
+                    .advisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
+                    .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID,
+                            conversationId == null ? 0L : conversationId))
+                    .system(systemPrompt)
+                    .user(message)
+                    .tools(tools)
+                    .toolContext(Map.of("userId", userId == null ? 0L : userId))
+                    .call()
+                    .content();
+
+            SpringAiTools.Collected collected = SpringAiTools.collected();
+            log.info("SpringAiAgent answerLength={}, tools={}", answer.length(), collected.traces.size());
+            if (answer == null || answer.trim().isEmpty()) {
+                return null;
+            }
+            return new Result(answer, collected.products, collected.traces, collected.cart, collected.order);
+        } catch (Exception e) {
+            // 失败时让上层回退到原来的手写 AgentLoop/本地模板
+            return null;
+        } finally {
+            SpringAiTools.clear();
+        }
+    }
+
+    /**
+     * 真流式：由 Spring AI 直接返回 token 流。
+     * 工具调用是否在流式模式下执行取决于模型/框架；调用方需要处理空流回退。
+     */
+    public Flux<String> stream(Long userId, Long conversationId, String message) {
+        return stream(userId, conversationId, message, SpringAiTools.collected());
+    }
+
+    public Flux<String> stream(Long userId, Long conversationId, String message,
+                               SpringAiTools.Collected collected) {
+        if (chatModel == null) {
+            return Flux.empty();
+        }
+        return ChatClient.create(chatModel)
+                .prompt()
+                .advisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
+                .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID,
+                        conversationId == null ? 0L : conversationId))
+                .system(systemPrompt())
+                .user(message)
+                .tools(tools)
+                .toolContext(Map.of("userId", userId == null ? 0L : userId, "collector", collected))
+                .stream()
+                .content()
+                .doOnComplete(() -> log.info("SpringAiAgent stream done, tools={}", collected.traces.size()));
+    }
+
+    private String systemPrompt() {
+        return "你是真香外卖的 AI 管家，语气简洁、友好。"
+                + "需要菜单、购物车、订单信息时必须调用提供的工具，不能凭记忆编造。"
+                + "价格、库存、订单状态以工具返回为准。"
+                + "下单、取消、退款等写操作不直接执行，只引导用户在前端确认。"
+                + "如果问题与外卖无关，可以简短回答，但不要编造订单或价格。";
+    }
+
+    private String buildUserMessage(String message, List<Map<String, Object>> history) {
+        if (history == null || history.isEmpty()) {
+            return message;
+        }
+        StringBuilder sb = new StringBuilder("最近对话：\n");
+        int start = Math.max(0, history.size() - 6);
+        for (int i = start; i < history.size(); i++) {
+            Map<String, Object> item = history.get(i);
+            sb.append(item.get("role")).append(": ").append(item.get("content")).append('\n');
+        }
+        sb.append("\n当前问题：").append(message);
+        return sb.toString();
+    }
+
+    public static class Result {
+        private final String answer;
+        private final List<Map<String, Object>> products;
+        private final List<Map<String, Object>> traces;
+        private final Map<String, Object> cart;
+        private final Map<String, Object> order;
+
+        public Result(String answer, List<Map<String, Object>> products,
+                      List<Map<String, Object>> traces,
+                      Map<String, Object> cart, Map<String, Object> order) {
+            this.answer = answer;
+            this.products = products == null ? new ArrayList<>() : products;
+            this.traces = traces == null ? new ArrayList<>() : traces;
+            this.cart = cart;
+            this.order = order;
+        }
+
+        public String getAnswer() {
+            return answer;
+        }
+
+        public List<Map<String, Object>> getProducts() {
+            return products;
+        }
+
+        public List<Map<String, Object>> getTraces() {
+            return traces;
+        }
+
+        public Map<String, Object> getCart() {
+            return cart;
+        }
+
+        public Map<String, Object> getOrder() {
+            return order;
+        }
+    }
+}

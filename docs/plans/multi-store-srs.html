@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>多门店需求规格与开发步骤说明书</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 18mm; }
+* { box-sizing: border-box; }
+body { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; font-size: 10pt; line-height: 1.75; color: #1f2937; margin: 0; }
+.cover { height: 255mm; background: linear-gradient(145deg,#101827 0%,#182338 55%,#2b2114 100%); color:#fff; border-radius: 4mm; padding: 28mm 24mm; position: relative; overflow: hidden; page-break-after: always; }
+.cover:after { content:""; position:absolute; width:90mm; height:90mm; border-radius:50%; right:-20mm; top:-15mm; background: radial-gradient(circle,rgba(245,166,35,.55),rgba(245,166,35,0) 68%); }
+.brand { font-size:10pt; letter-spacing:2px; color:#f5a623; }
+.cover h1 { font-size:30pt; line-height:1.25; margin:52mm 0 8mm; color:#fff; }
+.cover .sub { font-size:13pt; color:#d1d5db; }
+.cover .meta { position:absolute; bottom:22mm; left:24mm; right:24mm; font-size:9pt; color:#9ca3af; display:flex; justify-content:space-between; }
+.content { padding-top: 2mm; }
+h1 { font-size:18pt; color:#111827; border-bottom:2px solid #f5a623; padding-bottom:2mm; margin:8mm 0 4mm; break-after: avoid; }
+h2 { font-size:14pt; color:#111827; margin:7mm 0 3mm; padding-left:3mm; border-left:4px solid #f5a623; break-after: avoid; }
+h3 { font-size:11pt; color:#374151; margin:4mm 0 2mm; break-after: avoid; }
+p { margin: 2mm 0; }
+ul, ol { margin: 2mm 0 3mm 5mm; padding-left: 4mm; }
+li { margin: 1mm 0; }
+table { width:100%; border-collapse:collapse; margin:3mm 0 4mm; font-size:8.6pt; page-break-inside:avoid; }
+th { background:#111827; color:#fff; text-align:left; padding:2mm; font-weight:600; }
+td { border:1px solid #e5e7eb; padding:1.8mm; vertical-align:top; }
+tr:nth-child(even) td { background:#fafafa; }
+code { font-family: Consolas, "Cascadia Code", monospace; background:#f3f4f6; color:#b45309; padding:0.4mm 1mm; border-radius:2px; font-size:8.6pt; }
+pre { background:#0f172a; color:#e5e7eb; border-radius:3mm; padding:3mm; font-size:8.2pt; line-height:1.55; white-space:pre-wrap; page-break-inside:avoid; }
+pre code { background:transparent; color:inherit; padding:0; }
+blockquote { margin:3mm 0; padding:3mm 4mm; background:#fffbeb; border-left:4px solid #f5a623; color:#4b5563; }
+hr { border:none; border-top:1px solid #e5e7eb; margin:6mm 0; }
+.toc { background:#f9fafb; border:1px solid #e5e7eb; border-radius:3mm; padding:4mm 6mm; margin:0 0 6mm; font-size:9pt; }
+.toc ul { list-style:none; margin:0; padding-left:0; }
+.toc ul ul { padding-left:5mm; }
+.toc a { color:#374151; text-decoration:none; }
+.toc > ul > li { margin:1.5mm 0; font-weight:600; }
+.footer-note { color:#9ca3af; font-size:8pt; margin-top:6mm; }
+</style></head>
+<body>
+<div class="cover">
+  <div class="brand">真香外卖 · AI Native 平台</div>
+  <h1>多门店需求规格<br>与开发步骤说明书</h1>
+  <div class="sub">商户-门店两层 · 一账号一店 · 用户定位选店 · 高德距离 · AI 门店隔离</div>
+  <div class="meta"><span>v1.0 · 2026-12-08</span><span>方案 B · 先跑通，不做多租户 SaaS</span></div>
+</div>
+<div class="content">
+<div class="toc"><strong>目录</strong><div class="toc">
+<ul>
+<li><a href="#_1">多门店需求规格与开发步骤说明书</a><ul>
+<li><a href="#1">1. 背景与目标</a><ul>
+<li><a href="#11">1.1 背景</a></li>
+<li><a href="#12">1.2 目标</a></li>
+<li><a href="#13">1.3 不在本期范围</a></li>
+</ul>
+</li>
+<li><a href="#2">2. 角色与权限</a></li>
+<li><a href="#3">3. 业务流程</a><ul>
+<li><a href="#31">3.1 用户选店 → 点餐</a></li>
+<li><a href="#32">3.2 定位失败/拒绝授权</a></li>
+<li><a href="#33">3.3 切换门店</a></li>
+<li><a href="#34">3.4 配送/自取判断</a></li>
+<li><a href="#35">3.5 商户接单/退款/评价</a></li>
+</ul>
+</li>
+<li><a href="#4">4. 功能需求</a><ul>
+<li><a href="#fr-01-p0">FR-01 商户与门店（P0）</a></li>
+<li><a href="#fr-02-p0">FR-02 门店菜品（P0）</a></li>
+<li><a href="#fr-03-p0">FR-03 用户门店列表（P0）</a></li>
+<li><a href="#fr-04-p0">FR-04 地图选点与地址（P0）</a></li>
+<li><a href="#fr-05-p0">FR-05 配送/自取判断（P0）</a></li>
+<li><a href="#fr-06-p0">FR-06 菜单与购物车按店隔离（P0）</a></li>
+<li><a href="#fr-07-p0">FR-07 商户端数据隔离（P0）</a></li>
+<li><a href="#fr-08-p0">FR-08 订单/退款/评价带店（P0）</a></li>
+<li><a href="#fr-09-p1">FR-09 门店营业状态/时间（P1）</a></li>
+<li><a href="#fr-10-p1">FR-10 门店配送范围扩展（P1）</a></li>
+<li><a href="#fr-11-airag-p1">FR-11 AI/RAG 门店隔离（P1）</a></li>
+<li><a href="#fr-12-p2">FR-12 门店搜索/推荐（P2）</a></li>
+</ul>
+</li>
+<li><a href="#5">5. 数据模型</a><ul>
+<li><a href="#51">5.1 新增表</a></li>
+<li><a href="#52">5.2 修改表</a></li>
+<li><a href="#53">5.3 索引</a></li>
+</ul>
+</li>
+<li><a href="#6">6. 接口清单</a><ul>
+<li><a href="#_2">用户端</a></li>
+<li><a href="#_3">商户端</a></li>
+<li><a href="#_4">平台后台</a></li>
+</ul>
+</li>
+<li><a href="#7">7. 高德地图设计</a><ul>
+<li><a href="#71">7.1 能力</a></li>
+<li><a href="#72-key">7.2 Key 管理</a></li>
+<li><a href="#73">7.3 坐标系统</a></li>
+<li><a href="#74">7.4 降级</a></li>
+</ul>
+</li>
+<li><a href="#8-airag">8. AI/RAG 设计要点</a><ul>
+<li><a href="#81">8.1 门店上下文</a></li>
+<li><a href="#82-rag">8.2 RAG 过滤</a></li>
+<li><a href="#83">8.3 工具设计</a></li>
+<li><a href="#84">8.4 安全边界</a></li>
+<li><a href="#85">8.5 评测</a></li>
+</ul>
+</li>
+<li><a href="#9">9. 非功能需求</a></li>
+<li><a href="#10">10. 开发步骤</a><ul>
+<li><a href="#005">阶段 0：准备（0.5 天）</a></li>
+<li><a href="#11_1">阶段 1：数据库与迁移（1 天）</a></li>
+<li><a href="#21">阶段 2：商户端隔离（1 天）</a></li>
+<li><a href="#3-2">阶段 3：门店列表 + 定位（2 天）</a></li>
+<li><a href="#42">阶段 4：菜单/购物车按店（2 天）</a></li>
+<li><a href="#515">阶段 5：配送/自取（1.5 天）</a></li>
+<li><a href="#61">阶段 6：地址地图选点（1 天）</a></li>
+<li><a href="#7airag-15">阶段 7：AI/RAG 门店隔离（1.5 天）</a></li>
+<li><a href="#815">阶段 8：联调/验收（1.5 天）</a></li>
+</ul>
+</li>
+<li><a href="#11_2">11. 验收场景</a></li>
+<li><a href="#12_1">12. 风险与应对</a></li>
+<li><a href="#13_1">13. 开放问题</a></li>
+<li><a href="#14">14. 一句话总结</a></li>
+</ul>
+</li>
+</ul>
+</div>
+</div>
+<h1 id="_1">多门店需求规格与开发步骤说明书</h1>
+<blockquote>
+<p>版本：v1.0<br />
+日期：2026-12-08<br />
+对应方案：商户-门店两层模型（方案 B）<br />
+当前阶段：用户端 MVP 已有单店链路，准备升级为多门店</p>
+</blockquote>
+<hr />
+<h2 id="1">1. 背景与目标</h2>
+<h3 id="11">1.1 背景</h3>
+<p>当前系统用户端只能访问单门店（<code>storeId=1</code> 写死），存在以下问题：</p>
+<ul>
+<li>用户无法选择附近门店；</li>
+<li>不同门店无法独立维护菜单、价格、库存、营业状态；</li>
+<li>商户账号无法按门店隔离订单、退款、评价、核销；</li>
+<li>地址与配送范围没有距离判断；</li>
+<li>AI 知识库无法按门店隔离，容易跨店答错活动/配送规则。</li>
+</ul>
+<h3 id="12">1.2 目标</h3>
+<p>建立“商户-门店两层、账号绑门店、用户按定位选店”的多门店能力：</p>
+<ol>
+<li>一个商户可有多个门店；</li>
+<li>一个商户账号当前绑定一个门店；</li>
+<li>用户端先选门店，再看菜单；</li>
+<li>用户端支持定位、地图选点、距离计算、配送/自取判断；</li>
+<li>订单、购物车、评价、退款、知识库全部带 <code>store_id</code>；</li>
+<li>AI 只在当前门店范围内回答，不跨店泄露。</li>
+</ol>
+<h3 id="13">1.3 不在本期范围</h3>
+<ul>
+<li>多租户 SaaS、按租户计费；</li>
+<li>一个账号管理多门店；</li>
+<li>复杂配送多边形/电子围栏（先半径，后续扩展）；</li>
+<li>智能派单/骑手调度；</li>
+<li>真实微信支付（仍用模拟支付）。</li>
+</ul>
+<hr />
+<h2 id="2">2. 角色与权限</h2>
+<table>
+<thead>
+<tr>
+<th>角色</th>
+<th>权限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用户</td>
+<td>定位、选店、看菜单、下单、支付、退款、评价、AI 问答</td>
+</tr>
+<tr>
+<td>商户店长/店员</td>
+<td>只能看/操作自己 <code>store_id</code> 的订单、退款、评价、核销、菜单、库存</td>
+</tr>
+<tr>
+<td>商户老板（后续）</td>
+<td>可看多个门店，当前先按单店账号</td>
+</tr>
+<tr>
+<td>平台管理员</td>
+<td>管理商户、门店、类目、账号、审计</td>
+</tr>
+<tr>
+<td>AI 运营</td>
+<td>看会话/trace/评测/知识库，按门店过滤</td>
+</tr>
+</tbody>
+</table>
+<p><strong>硬规则：</strong></p>
+<ul>
+<li>商户端 <code>storeId</code> 只能从 JWT/服务端上下文取，不能信前端传参；</li>
+<li>用户端 <code>storeId</code> 由用户选择产生，但下单时必须服务端校验门店营业状态、配送范围、库存；</li>
+<li>平台管理员跨店查询必须显式授权并记录审计日志。</li>
+</ul>
+<hr />
+<h2 id="3">3. 业务流程</h2>
+<h3 id="31">3.1 用户选店 → 点餐</h3>
+<pre><code class="language-text">打开外卖
+→ 请求定位（高德/浏览器/小程序）
+→ 拉附近门店列表
+→ 按距离/营业状态/配送范围排序
+→ 用户选择门店
+→ 进入门店首页/菜单
+→ 加购
+→ 结算（配送或自取）
+→ 下单
+→ 支付
+</code></pre>
+<h3 id="32">3.2 定位失败/拒绝授权</h3>
+<pre><code class="language-text">定位失败
+→ 提示“手动选择地址”
+→ 打开地图选点/地址搜索
+→ 保存地址经纬度
+→ 重新拉门店列表
+</code></pre>
+<h3 id="33">3.3 切换门店</h3>
+<pre><code class="language-text">门店列表/首页顶部切换
+→ 选中新门店
+→ 菜单、价格、配送费、起送价、库存重新加载
+→ 购物车按 storeId 隔离
+</code></pre>
+<p>规则：</p>
+<ul>
+<li>同门店购物车保留；</li>
+<li>切店时有购物车，提示“切换门店将保留原门店购物车，是否继续”；</li>
+<li>下单只结算当前门店购物车。</li>
+</ul>
+<h3 id="34">3.4 配送/自取判断</h3>
+<pre><code class="language-text">选门店 + 选地址
+→ 计算距离
+→ 判断是否在配送半径
+→ 在范围：可选配送，计算配送费/ETA
+→ 不在范围：配送置灰；若门店支持自取，可自取
+→ 自取：不需要地址，选择自取时间
+</code></pre>
+<h3 id="35">3.5 商户接单/退款/评价</h3>
+<pre><code class="language-text">商户登录
+→ JWT 带 storeId
+→ 只看本店订单/退款/评价/核销
+→ 接单/拒单/回复/审核
+</code></pre>
+<hr />
+<h2 id="4">4. 功能需求</h2>
+<h3 id="fr-01-p0">FR-01 商户与门店（P0）</h3>
+<ul>
+<li>新增 <code>merchant</code>、<code>store</code> 表；</li>
+<li><code>employee</code> 增加 <code>merchant_id</code>、<code>store_id</code>；</li>
+<li>一个账号一个门店；</li>
+<li>平台后台可新增/编辑/停用门店；</li>
+<li>门店字段：名称、电话、省市区、地址、经纬度、配送半径、起送价、配送费、打包费、营业时间、营业状态、是否支持自取。</li>
+</ul>
+<p><strong>验收：</strong></p>
+<ul>
+<li>新建门店后商户账号可绑定；</li>
+<li>商户登录返回 <code>storeId</code>；</li>
+<li>商户只能看到本店数据。</li>
+</ul>
+<h3 id="fr-02-p0">FR-02 门店菜品（P0）</h3>
+<ul>
+<li>保留 <code>dish</code> 作为 SPU；</li>
+<li>新增 <code>store_dish</code>：<code>store_id + dish_id + price + status + stock + sort</code>；</li>
+<li>门店可独立改价、沽清、设置库存；</li>
+<li>用户端菜单只返回当前门店 <code>store_dish</code> 可售项。</li>
+</ul>
+<p><strong>验收：</strong></p>
+<ul>
+<li>A 店沽清，B 店仍可售；</li>
+<li>A/B 店价格可不同；</li>
+<li>下架菜品不出现在菜单。</li>
+</ul>
+<h3 id="fr-03-p0">FR-03 用户门店列表（P0）</h3>
+<ul>
+<li>新增门店列表页；</li>
+<li>支持定位、地址、关键词；</li>
+<li>返回距离、配送费、起送价、营业状态、ETA、是否在配送范围；</li>
+<li>按距离/营业状态排序。</li>
+</ul>
+<p><strong>验收：</strong></p>
+<ul>
+<li>定位后展示多家门店；</li>
+<li>距离误差可接受；</li>
+<li>超出配送范围置灰/提示；</li>
+<li>无定位时可手动选地址。</li>
+</ul>
+<h3 id="fr-04-p0">FR-04 地图选点与地址（P0）</h3>
+<ul>
+<li>首页左上角地址可点击；</li>
+<li>打开地图选点/地址搜索；</li>
+<li>反查地址、保存经纬度、POI；</li>
+<li>地址簿字段增加 <code>lat</code>、<code>lng</code>、<code>poi_id</code>、<code>adcode</code>。</li>
+</ul>
+<p><strong>验收：</strong></p>
+<ul>
+<li>地图选点后地址、经纬度正确；</li>
+<li>地址可用于距离计算；</li>
+<li>修改地址后门店列表/配送判断刷新。</li>
+</ul>
+<h3 id="fr-05-p0">FR-05 配送/自取判断（P0）</h3>
+<ul>
+<li>根据用户地址与门店坐标计算直线距离；</li>
+<li>配送半径内可选配送；</li>
+<li>超出半径可自取（若门店支持）；</li>
+<li>配送费按距离阶梯；</li>
+<li>ETA = 出餐时间 + 距离/速度 + 排队。</li>
+</ul>
+<p><strong>验收：</strong></p>
+<ul>
+<li>范围内显示配送费/ETA；</li>
+<li>范围外配送不可选；</li>
+<li>自取不计算配送费；</li>
+<li>订单记录 <code>delivery_type</code>、<code>distance_m</code>、<code>delivery_fee</code>。</li>
+</ul>
+<h3 id="fr-06-p0">FR-06 菜单与购物车按店隔离（P0）</h3>
+<ul>
+<li>菜单接口必须带 <code>storeId</code>；</li>
+<li>购物车 key/表带 <code>storeId</code>；</li>
+<li>订单带 <code>storeId</code>；</li>
+<li>切换门店不串购物车。</li>
+</ul>
+<p><strong>验收：</strong></p>
+<ul>
+<li>A 店加购后切 B 店，购物车不出现 A 店商品；</li>
+<li>下单落当前门店。</li>
+</ul>
+<h3 id="fr-07-p0">FR-07 商户端数据隔离（P0）</h3>
+<ul>
+<li>商户订单、退款、评价、核销、菜单、报表全部按 <code>store_id</code> 过滤；</li>
+<li>拦截器写入 <code>BaseContext.storeId</code>；</li>
+<li>禁止前端传 <code>storeId</code> 越权。</li>
+</ul>
+<p><strong>验收：</strong></p>
+<ul>
+<li>A 店账号查不到 B 店订单；</li>
+<li>直接改 URL 参数也无效。</li>
+</ul>
+<h3 id="fr-08-p0">FR-08 订单/退款/评价带店（P0）</h3>
+<ul>
+<li><code>orders.store_id</code>、<code>review.store_id</code>、<code>voucher.store_id</code>；</li>
+<li>退款审批按门店；</li>
+<li>评价按门店展示；</li>
+<li>订单详情显示门店名。</li>
+</ul>
+<h3 id="fr-09-p1">FR-09 门店营业状态/时间（P1）</h3>
+<ul>
+<li>营业中/休息中/已打烊；</li>
+<li>营业时间外不可下单；</li>
+<li>商户可手动切换。</li>
+</ul>
+<h3 id="fr-10-p1">FR-10 门店配送范围扩展（P1）</h3>
+<ul>
+<li>先半径；</li>
+<li>后续支持多边形/电子围栏；</li>
+<li>支持不同区域不同配送费。</li>
+</ul>
+<h3 id="fr-11-airag-p1">FR-11 AI/RAG 门店隔离（P1）</h3>
+<ul>
+<li><code>ai_knowledge_chunk.store_id</code>，0 表示全局；</li>
+<li>RAG 检索过滤 <code>store_id in (current, 0)</code>；</li>
+<li>门店活动、配送规则、菜单回答不能跨店；</li>
+<li>工具参数由服务端注入 <code>storeId</code>，不让模型自由传。</li>
+</ul>
+<h3 id="fr-12-p2">FR-12 门店搜索/推荐（P2）</h3>
+<ul>
+<li>按距离、评分、品类、营业状态筛选；</li>
+<li>AI 可调用 <code>searchStores</code> 工具；</li>
+<li>用户确认后跳转，不自动切店。</li>
+</ul>
+<hr />
+<h2 id="5">5. 数据模型</h2>
+<h3 id="51">5.1 新增表</h3>
+<pre><code class="language-sql">merchant
+- id, name, contact, phone, status, created_at
+
+store
+- id, merchant_id, name, phone
+- province, city, district, address
+- lat, lng, geohash
+- delivery_radius, min_order_amount
+- delivery_fee, packing_fee
+- business_hours, status
+- pickup_enabled, delivery_enabled
+- created_at, updated_at
+
+store_dish
+- id, store_id, dish_id
+- price, status, stock, sort
+- created_at, updated_at
+- unique(store_id, dish_id)
+
+store_setmeal
+- id, store_id, setmeal_id
+- price, status, stock, sort
+- unique(store_id, setmeal_id)
+</code></pre>
+<h3 id="52">5.2 修改表</h3>
+<pre><code class="language-sql">employee
++ merchant_id, store_id
+
+orders
++ store_id, delivery_type, distance_m, delivery_fee
+
+shopping_cart
++ store_id
+
+review
++ store_id（已有则确认）
+
+voucher
++ store_id
+
+user_address
++ lat, lng, poi_id, adcode
+
+ai_knowledge_chunk
++ store_id  -- 0 全局
+</code></pre>
+<h3 id="53">5.3 索引</h3>
+<pre><code class="language-sql">store(merchant_id, status)
+store(lat, lng)
+store_dish(store_id, status)
+orders(store_id, status, create_time)
+review(store_id, status, created_at)
+shopping_cart(user_id, store_id)
+ai_knowledge_chunk(store_id, status)
+</code></pre>
+<hr />
+<h2 id="6">6. 接口清单</h2>
+<h3 id="_2">用户端</h3>
+<pre><code class="language-text">GET  /user/store/list?lat=&amp;lng=&amp;keyword=
+GET  /user/store/{id}
+GET  /user/store/{id}/menu
+GET  /user/store/{id}/delivery-check?addressId=
+GET  /user/address/list
+POST /user/address
+PUT  /user/address/{id}
+</code></pre>
+<h3 id="_3">商户端</h3>
+<pre><code class="language-text">GET  /merchant/store/profile
+PUT  /merchant/store/status
+GET  /merchant/store/dishes
+PUT  /merchant/store/dishes/{id}
+GET  /merchant/order/page
+GET  /merchant/refund/page
+</code></pre>
+<h3 id="_4">平台后台</h3>
+<pre><code class="language-text">GET/POST/PUT /admin/merchant
+GET/POST/PUT /admin/store
+</code></pre>
+<p>所有商户接口从 token 取 <code>storeId</code>，不接受前端传。</p>
+<hr />
+<h2 id="7">7. 高德地图设计</h2>
+<h3 id="71">7.1 能力</h3>
+<ul>
+<li>定位：<code>AMap.Geolocation</code> / <code>uni.getLocation</code>；</li>
+<li>地图选点：<code>AMap.PlaceSearch</code> / <code>uni.chooseLocation</code>；</li>
+<li>逆地理编码：<code>AMap.Geocoder</code>；</li>
+<li>距离/路线：高德 Web API 或本地 Haversine。</li>
+</ul>
+<h3 id="72-key">7.2 Key 管理</h3>
+<pre><code class="language-text">前端 JS Key：域名白名单，仅用于地图/定位；
+后端 Web Key：放环境变量，用于距离/逆地理；
+不把 Web Key 写进前端代码。
+</code></pre>
+<h3 id="73">7.3 坐标系统</h3>
+<p>统一使用 <strong>GCJ-02</strong>：</p>
+<ul>
+<li>高德返回 GCJ-02；</li>
+<li>门店坐标存 GCJ-02；</li>
+<li>用户地址存 GCJ-02；</li>
+<li>不要混用 WGS-84，否则距离偏移几百米。</li>
+</ul>
+<h3 id="74">7.4 降级</h3>
+<pre><code class="language-text">定位失败/拒绝 → 手动选地址；
+高德额度不足 → Haversine + 门店列表缓存；
+地图 JS 加载失败 → 地址搜索列表。
+</code></pre>
+<hr />
+<h2 id="8-airag">8. AI/RAG 设计要点</h2>
+<h3 id="81">8.1 门店上下文</h3>
+<ul>
+<li>请求头/会话保存 <code>currentStoreId</code>；</li>
+<li>AI 工具从服务端上下文取 <code>storeId</code>，不让模型自由填；</li>
+<li>订单、菜单、配送、退款工具都必须带 <code>storeId</code>。</li>
+</ul>
+<h3 id="82-rag">8.2 RAG 过滤</h3>
+<pre><code class="language-text">检索条件：
+store_id = currentStoreId OR store_id = 0（全局）
+</code></pre>
+<p>门店活动、配送范围、营业时间、菜单知识必须按店隔离。</p>
+<h3 id="83">8.3 工具设计</h3>
+<pre><code class="language-text">searchStores(lat,lng,keyword)   // 只返回距离/名称/状态
+checkDelivery(storeId,addressId) // 返回 canDeliver/fee/eta
+searchMenu(storeId,keyword)
+getStoreInfo(storeId)
+</code></pre>
+<h3 id="84">8.4 安全边界</h3>
+<ul>
+<li>不把用户精确经纬度拼进 Prompt，只传“距离/是否在范围”；</li>
+<li>不跨店泄露订单/评价/活动；</li>
+<li>AI 不能静默切换门店，必须用户确认；</li>
+<li>AI 下单必须带 <code>storeId</code> 并由服务端重新校验配送范围/库存。</li>
+</ul>
+<h3 id="85">8.5 评测</h3>
+<p>新增用例：</p>
+<pre><code class="language-text">A 店活动不能答成 B 店；
+超出配送范围必须说不能送；
+自取门店要能回答自取规则；
+跨店订单查询必须拒绝。
+</code></pre>
+<hr />
+<h2 id="9">9. 非功能需求</h2>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>门店列表 P95</td>
+<td>&lt; 500ms</td>
+</tr>
+<tr>
+<td>定位超时</td>
+<td>3s 降级手动选地址</td>
+</tr>
+<tr>
+<td>距离误差</td>
+<td>直线距离误差 &lt; 5%</td>
+</tr>
+<tr>
+<td>门店规模</td>
+<td>先支持 100 家</td>
+</tr>
+<tr>
+<td>数据隔离</td>
+<td>商户跨店访问 0 容忍</td>
+</tr>
+<tr>
+<td>可用性</td>
+<td>地图挂了不影响进店/点餐</td>
+</tr>
+<tr>
+<td>兼容</td>
+<td>H5/小程序定位权限差异</td>
+</tr>
+<tr>
+<td>审计</td>
+<td>平台跨店查询留痕</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="10">10. 开发步骤</h2>
+<h3 id="005">阶段 0：准备（0.5 天）</h3>
+<ul>
+<li>申请高德 JS Key / Web Key；</li>
+<li>确认 GCJ-02；</li>
+<li>定门店字段与接口；</li>
+<li>定 <code>storeId</code> 上下文方案。</li>
+</ul>
+<h3 id="11_1">阶段 1：数据库与迁移（1 天）</h3>
+<ul>
+<li>建 <code>merchant</code>、<code>store</code>、<code>store_dish</code>、<code>store_setmeal</code>；</li>
+<li><code>employee</code> 加 <code>store_id/merchant_id</code>；</li>
+<li><code>orders/shopping_cart/review/voucher/ai_knowledge_chunk</code> 加 <code>store_id</code>；</li>
+<li>存量数据回填 <code>store_id=1</code>；</li>
+<li>加索引/唯一约束。</li>
+</ul>
+<p><strong>验收：</strong> Flyway 成功；旧数据不丢。</p>
+<h3 id="21">阶段 2：商户端隔离（1 天）</h3>
+<ul>
+<li>登录返回 storeId；</li>
+<li>JWT 加 storeId；</li>
+<li><code>BaseContext</code> 加 storeId；</li>
+<li>商户查询全部加 <code>store_id</code>；</li>
+<li>测试 A/B 店越权。</li>
+</ul>
+<p><strong>验收：</strong> A 店账号看不到 B 店订单/退款/评价。</p>
+<h3 id="3-2">阶段 3：门店列表 + 定位（2 天）</h3>
+<ul>
+<li>新增 <code>pages/store/list</code>；</li>
+<li>高德定位/地址；</li>
+<li>门店列表/距离/营业状态/配送范围；</li>
+<li>首页外卖入口先进门店列表；</li>
+<li>选店后进菜单。</li>
+</ul>
+<p><strong>验收：</strong> 定位后多家门店按距离排序；无定位可手动选。</p>
+<h3 id="42">阶段 4：菜单/购物车按店（2 天）</h3>
+<ul>
+<li><code>store_dish</code> 菜单接口；</li>
+<li>购物车带 storeId；</li>
+<li>切店提示/隔离；</li>
+<li>下单带 storeId。</li>
+</ul>
+<p><strong>验收：</strong> A/B 店菜单、价格、库存、购物车不串。</p>
+<h3 id="515">阶段 5：配送/自取（1.5 天）</h3>
+<ul>
+<li>距离计算；</li>
+<li>配送费/起送价/ETA；</li>
+<li>配送范围判断；</li>
+<li>自取流程；</li>
+<li>订单记录 delivery_type/distance。</li>
+</ul>
+<p><strong>验收：</strong> 范围外不能配送；自取可下单。</p>
+<h3 id="61">阶段 6：地址地图选点（1 天）</h3>
+<ul>
+<li>首页地址点击；</li>
+<li>地图选点/搜索/逆地理；</li>
+<li>地址簿经纬度；</li>
+<li>切换地址刷新门店/配送。</li>
+</ul>
+<p><strong>验收：</strong> 地图选点后距离/配送判断正确。</p>
+<h3 id="7airag-15">阶段 7：AI/RAG 门店隔离（1.5 天）</h3>
+<ul>
+<li>知识库加 store_id；</li>
+<li>工具注入 storeId；</li>
+<li>检索过滤；</li>
+<li>评测用例。</li>
+</ul>
+<p><strong>验收：</strong> A 店活动不答成 B 店；跨店查询拒绝。</p>
+<h3 id="815">阶段 8：联调/验收（1.5 天）</h3>
+<ul>
+<li>用户选店→下单→支付→退款→评价；</li>
+<li>商户接单/退款/评价；</li>
+<li>平台看多店；</li>
+<li>回归旧功能。</li>
+</ul>
+<hr />
+<h2 id="11_2">11. 验收场景</h2>
+<ol>
+<li>用户定位到 A 区域，看到 3 家门店，按距离排序；</li>
+<li>选择 B 店，菜单/价格/配送费切换；</li>
+<li>A 店加购后切 B 店，购物车不串；</li>
+<li>地址超出 B 店配送范围，配送不可选，自取可选；</li>
+<li>下单后订单落 B 店；</li>
+<li>B 店商户登录只能看 B 店订单；</li>
+<li>A 店商户看不到 B 店退款/评价；</li>
+<li>AI 回答 B 店活动，不引用 A 店知识；</li>
+<li>地图选点后地址/距离正确；</li>
+<li>旧单店数据仍可查。</li>
+</ol>
+<hr />
+<h2 id="12_1">12. 风险与应对</h2>
+<table>
+<thead>
+<tr>
+<th>风险</th>
+<th>应对</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>高德 Key 额度/域名</td>
+<td>后端缓存 + Haversine 降级</td>
+</tr>
+<tr>
+<td>坐标混用</td>
+<td>全链路 GCJ-02，禁止 WGS-84</td>
+</tr>
+<tr>
+<td>定位权限拒绝</td>
+<td>手动地址/默认地址</td>
+</tr>
+<tr>
+<td>商户越权</td>
+<td>服务端强制 storeId + 审计</td>
+</tr>
+<tr>
+<td>购物车串店</td>
+<td>购物车 key 带 storeId</td>
+</tr>
+<tr>
+<td>存量数据迁移</td>
+<td>先可空、回填、再非空</td>
+</tr>
+<tr>
+<td>菜单复制过多</td>
+<td>先 <code>store_dish</code> 共享 SPU</td>
+</tr>
+<tr>
+<td>AI 跨店</td>
+<td>RAG/工具强制 storeId</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="13_1">13. 开放问题</h2>
+<ol>
+<li>一个商户账号是否永远一店？还是后续支持老板多店？</li>
+<li>菜单是总部统一还是每店独立？</li>
+<li>配送范围先半径还是直接多边形？</li>
+<li>高德配额是否够演示/生产？</li>
+<li>自取是否需要单独取餐码/核销？</li>
+<li>平台管理员跨店查询是否要审批？</li>
+</ol>
+<hr />
+<h2 id="14">14. 一句话总结</h2>
+<blockquote>
+<p>先做“商户-门店两层 + 账号绑店 + 用户定位选店 + 菜单/购物车/订单带 store_id”，再做配送范围、地图选点、AI 门店隔离。不要先做多租户 SaaS。</p>
+</blockquote>
+<div class="footer-note">本文档只定义方案与验收，不代表代码已完成；落地顺序按第 10 节执行。</div>
+</div>
+</body></html>

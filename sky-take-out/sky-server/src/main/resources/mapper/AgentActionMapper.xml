@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sky.agent.mapper.AgentActionMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into agent_action
+        (run_id, step_no, action_type, target_type, target_id, idempotency_key, status,
+         request_json, operator, created_at, updated_at)
+        values
+        (#{runId}, #{stepNo}, #{actionType}, #{targetType}, #{targetId}, #{idempotencyKey}, #{status},
+         #{requestJson}, #{operator}, now(), now())
+    </insert>
+
+    <select id="findByKey" resultType="com.sky.agent.entity.AgentAction">
+        select * from agent_action where idempotency_key = #{key}
+    </select>
+
+    <update id="finish">
+        update agent_action
+        set status = #{status}, response_json = #{responseJson}, error = #{error}, updated_at = now()
+        where id = #{id}
+    </update>
+
+    <select id="listByRun" resultType="com.sky.agent.entity.AgentAction">
+        select * from agent_action where run_id = #{runId} order by step_no, id
+    </select>
+</mapper>

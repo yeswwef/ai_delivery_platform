@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>真香外卖</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: radial-gradient(1200px 600px at 50% 0%, #1e293b 0%, #0f172a 60%, #020617 100%);
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .head {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+    .head h1 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: 1px;
+    }
+    .head p {
+      margin: 6px 0 0;
+      color: #94a3b8;
+      font-size: 12px;
+    }
+    .phone {
+      width: 390px;
+      height: min(844px, calc(100vh - 120px));
+      min-height: 640px;
+      padding: 10px;
+      border-radius: 46px;
+      background: linear-gradient(160deg, #334155, #0b1220);
+      box-shadow: 0 30px 80px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .08);
+    }
+    .screen {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      border-radius: 36px;
+      background: #f5f6f8;
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+      background: #f5f6f8;
+    }
+    .foot {
+      margin-top: 16px;
+      color: #64748b;
+      font-size: 12px;
+      text-align: center;
+      line-height: 1.8;
+    }
+    @media (max-width: 480px) {
+      body { padding: 0; display: block; background: #fff; }
+      .head, .phone, .foot { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <h1>真香外卖</h1>
+  </div>
+  <div class="phone">
+    <div class="screen">
+      <iframe src="/?embed=1" title="真香外卖"></iframe>
+    </div>
+  </div>
+  <div class="foot">
+    演示账号已内置 · 支付为模拟支付<br />
+    后端 API：http://localhost:8080
+  </div>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>真香外卖 · 团购核销</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #f5f6f8; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; color: #222; display: flex; justify-content: center; align-items: flex-start; padding: 32px 16px; }
+  .shell { width: 100%; max-width: 430px; }
+  .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .brand-logo { width: 44px; height: 44px; border-radius: 12px; background: #ffc200; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .brand h1 { font-size: 18px; margin: 0; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: #8b8f99; }
+  .card { background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 8px 30px rgba(17, 24, 39, .06); margin-bottom: 14px; }
+  .card h2 { font-size: 14px; margin: 0 0 12px; }
+  label { display: block; font-size: 12px; color: #6b7280; margin: 10px 0 5px; }
+  input { width: 100%; height: 42px; border: 1px solid #e5e7eb; border-radius: 10px; padding: 0 12px; font-size: 14px; outline: none; }
+  input:focus { border-color: #ffc200; box-shadow: 0 0 0 3px rgba(255, 194, 0, .18); }
+  button { width: 100%; height: 44px; border: 0; border-radius: 12px; background: #ffc200; font-size: 14px; font-weight: 700; margin-top: 14px; cursor: pointer; }
+  button:disabled { background: #e5e7eb; cursor: not-allowed; }
+  .muted { font-size: 11px; color: #9ca3af; line-height: 1.6; }
+  .result { display: none; }
+  .result.show { display: block; }
+  .result-ok { color: #16a34a; font-weight: 700; }
+  .result-err { color: #dc2626; font-weight: 700; }
+  .voucher { border: 1px dashed #e5e7eb; border-radius: 12px; padding: 12px; margin-top: 10px; }
+  .voucher b { font-size: 15px; }
+  .voucher div { font-size: 12px; color: #6b7280; margin-top: 5px; }
+  .qr { width: 160px; height: 160px; display: block; margin: 12px auto 0; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="brand">
+    <div class="brand-logo">真</div>
+    <div>
+      <h1>真香外卖 · 团购核销</h1>
+      <p>商家端演示 · Merchant Voucher Console</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>1. 员工登录</h2>
+    <label>账号</label>
+    <input id="username" value="admin" autocomplete="username" />
+    <label>密码</label>
+    <input id="password" type="password" value="123456" autocomplete="current-password" />
+    <button id="loginBtn">登录</button>
+    <div class="muted" style="margin-top:8px">演示账号：admin / 123456</div>
+  </div>
+
+  <div class="card">
+    <h2>2. 核销团购券</h2>
+    <label>券码</label>
+    <input id="code" placeholder="例如 GT2UG8L7ULX" />
+    <button id="verifyBtn">核销</button>
+    <div class="muted" style="margin-top:8px">同一张券只能核销一次；核销记录会写入 voucher_verify_log。</div>
+  </div>
+
+  <div id="result" class="card result"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let token = localStorage.getItem('merchant_token') || '';
+
+function show(html) {
+  const r = $('result');
+  r.innerHTML = html;
+  r.classList.add('show');
+}
+
+async function api(path, options = {}) {
+  const res = await fetch('/api' + path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}), ...(token ? { token } : {}) }
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.msg || data.message || ('HTTP ' + res.status));
+  if (data.code !== 1 && data.code !== 200) throw new Error(data.msg || '请求失败');
+  return data.data;
+}
+
+$('loginBtn').onclick = async () => {
+  const btn = $('loginBtn');
+  btn.disabled = true;
+  try {
+    const data = await api('/admin/employee/login', {
+      method: 'POST',
+      body: JSON.stringify({ username: $('username').value.trim(), password: $('password').value })
+    });
+    token = data.token;
+    localStorage.setItem('merchant_token', token);
+    show('<div class="result-ok">登录成功：' + (data.name || data.userName || 'admin') + '</div>');
+  } catch (e) {
+    show('<div class="result-err">登录失败：' + e.message + '</div>');
+  } finally { btn.disabled = false; }
+};
+
+$('verifyBtn').onclick = async () => {
+  const btn = $('verifyBtn');
+  const code = $('code').value.trim().toUpperCase();
+  if (!code) return show('<div class="result-err">请输入券码</div>');
+  btn.disabled = true;
+  try {
+    const v = await api('/admin/group/voucher/verify', { method: 'POST', body: JSON.stringify({ code }) });
+    show('<div class="result-ok">核销成功</div>' +
+      '<div class="voucher"><b>' + (v.setmealName || '团购套餐') + '</b>' +
+      '<div>券码：' + v.code + '</div>' +
+      '<div>订单号：' + (v.orderNumber || '-') + '</div>' +
+      '<div>金额：¥' + Number(v.amount || 0).toFixed(2) + '</div>' +
+      '<div>状态：' + (v.status === 'USED' ? '已核销' : v.status) + '</div>' +
+      '<div>核销时间：' + (v.usedAt || '-') + '</div></div>' +
+      (v.qrCode ? '<img class="qr" src="' + v.qrCode + '" alt="券码二维码" />' : ''));
+  } catch (e) {
+    show('<div class="result-err">核销失败：' + e.message + '</div>');
+  } finally { btn.disabled = false; }
+};
+</script>
+</body>
+</html>

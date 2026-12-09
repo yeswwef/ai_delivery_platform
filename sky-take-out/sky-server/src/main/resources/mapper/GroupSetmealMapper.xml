@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sky.mapper.GroupSetmealMapper">
+
+    <sql id="groupColumns">
+        s.id, s.category_id, s.name, s.price, s.original_price, s.status, s.description, s.image,
+        s.channel, s.valid_days, s.use_rules, s.stock, s.sold, c.name AS category_name
+    </sql>
+
+    <select id="pageQuery" resultType="com.sky.vo.GroupSetmealVO">
+        select
+        <include refid="groupColumns"/>
+        from setmeal s
+        left join category c on s.category_id = c.id
+        where s.channel = 'GROUP'
+        <if test="name != null and name != ''">
+            and s.name like concat('%', #{name}, '%')
+        </if>
+        <if test="status != null">
+            and s.status = #{status}
+        </if>
+        <if test="categoryId != null">
+            and s.category_id = #{categoryId}
+        </if>
+        order by s.status desc, s.create_time desc
+    </select>
+
+    <select id="getById" resultType="com.sky.vo.GroupSetmealVO">
+        select
+        <include refid="groupColumns"/>
+        from setmeal s
+        left join category c on s.category_id = c.id
+        where s.id = #{id} and s.channel = 'GROUP'
+    </select>
+</mapper>

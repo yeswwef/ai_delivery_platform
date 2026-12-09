@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>AI 管家优化修改报告</title>
+<style>
+  @page { size: A4; margin: 17mm 18mm 17mm 18mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; color: #111827; background: #fff; font-size: 9.6pt; line-height: 1.7; }
+  .cover { height: 262mm; background: linear-gradient(140deg, #0b1220 0%, #111827 55%, #1f2937 100%); color: #fff; padding: 22mm 20mm; position: relative; overflow: hidden; page-break-after: always; }
+  .cover:after { content: ""; position: absolute; right: -40mm; top: -40mm; width: 120mm; height: 120mm; border-radius: 50%; background: radial-gradient(circle, rgba(245,166,35,.28), transparent 65%); }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 11pt; letter-spacing: 1px; color: #f3f4f6; }
+  .logo { width: 13mm; height: 13mm; border-radius: 3mm; background: #f5a623; color: #111827; font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 14pt; }
+  .cover h1 { font-size: 32pt; line-height: 1.25; margin: 42mm 0 6mm; letter-spacing: 1px; color: #fff; }
+  .cover .sub { font-size: 13pt; color: #e5e7eb; line-height: 1.9; }
+  .cover .meta { position: absolute; left: 20mm; bottom: 18mm; font-size: 8.5pt; color: #9ca3af; }
+  .cover .tags { margin-top: 12mm; display: flex; flex-wrap: wrap; gap: 3mm; }
+  .cover .tag { border: 1px solid rgba(255,255,255,.28); color: #e5e7eb; border-radius: 10mm; padding: 2mm 4mm; font-size: 8.5pt; }
+
+  h1.sec { font-size: 17pt; margin: 0 0 5mm; padding-bottom: 2.5mm; border-bottom: 2px solid #f5a623; page-break-before: always; color: #111827; break-after: avoid; }
+  h1.sec.first { page-break-before: auto; }
+  h2 { font-size: 12pt; margin: 6mm 0 2mm; color: #111827; break-after: avoid; }
+  h3 { font-size: 10pt; margin: 4mm 0 1.5mm; color: #374151; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm 5mm; padding-left: 5mm; }
+  li { margin: 0 0 1.2mm; }
+  code { font-family: Consolas, "Courier New", monospace; background: #f3f4f6; padding: 0.3mm 1.2mm; border-radius: 1.2mm; font-size: 8.6pt; }
+  pre { background: #111827; color: #e5e7eb; border-radius: 2.5mm; padding: 4mm 4.5mm; font-family: Consolas, monospace; font-size: 8pt; line-height: 1.6; white-space: pre-wrap; word-break: break-all; margin: 2mm 0 4mm; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 8.8pt; }
+  th { background: #111827; color: #fff; text-align: left; padding: 2mm; }
+  td { border: 1px solid #e5e7eb; padding: 1.8mm; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafafa; }
+  .lead { background: #fff8e8; border-left: 4px solid #f5a623; padding: 3mm 4mm; margin: 3mm 0 4mm; font-size: 9.4pt; }
+  .ok { color: #047857; font-weight: 700; }
+  .warn { color: #b45309; font-weight: 700; }
+  .no { color: #b91c1c; font-weight: 700; }
+  .cards { display: flex; gap: 3mm; margin: 2mm 0 4mm; }
+  .card { flex: 1; border: 1px solid #e5e7eb; border-radius: 2.5mm; padding: 3mm; background: #fafafa; }
+  .card .n { font-size: 18pt; font-weight: 800; color: #b45309; line-height: 1.2; }
+  .card .l { font-size: 8pt; color: #6b7280; }
+  .note { font-size: 8.4pt; color: #6b7280; }
+  .two { display: flex; gap: 5mm; break-inside: avoid; }
+  .two > div { flex: 1; }
+  .callout { border: 1px solid #fde68a; background: #fffbeb; border-radius: 2mm; padding: 3mm 4mm; margin: 3mm 0; }
+  .callout.red { border-color: #fecaca; background: #fef2f2; }
+  .kv { width: 100%; font-size: 8.6pt; }
+  .kv th { width: 26%; background: #f3f4f6; color: #374151; }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="brand"><div class="logo">真</div><div>真香外卖 · AI Native 平台</div></div>
+  <h1>AI 管家<br>优化修改报告</h1>
+  <div class="sub">从“能聊天”到“能问清楚、能证明、能并行、能守住安全边界”<br>P0 / P1 / P2 优先级修复记录</div>
+  <div class="tags">
+    <span class="tag">澄清追问</span><span class="tag">引用校验</span><span class="tag">200/201 评测</span>
+    <span class="tag">记忆槽位</span><span class="tag">多智能体并行</span><span class="tag">Key 环境变量</span>
+  </div>
+  <div class="meta">v1.0 · 2026-12-07 · 仅记录已落地内容，不把设计写成已完成</div>
+</div>
+
+<h1 class="sec first">01 一页看懂：这次到底改了什么</h1>
+
+<div class="lead">
+这次不是“再加一个 AI 功能”，而是修 AI 管家的四个可靠性缺口：<b>先问清楚、答有依据、记得住、跑得快</b>。
+修完后，全量评测从上一轮的 86.57% 回到 <b>200/201、99.5%</b>，多智能体从 12 秒降到 8–9 秒。
+</div>
+
+<table>
+  <tr><th style="width:18%">优先级</th><th style="width:28%">问题</th><th style="width:27%">修之前</th><th style="width:27%">修之后</th></tr>
+  <tr><td>P0</td><td>用户说“帮我取消”，但没说哪一单</td><td>直接猜最近订单，容易取消错</td><td>先问“取消哪一笔”，并给出最近订单号</td></tr>
+  <tr><td>P0</td><td>RAG 回答后面硬拼“依据：xxx”</td><td>有引用，但没校验依据是否支持答案</td><td>按标题/正文重合校验；没依据就明确说“不敢硬答”</td></tr>
+  <tr><td>P0</td><td>加澄清后评测掉到 86.57%</td><td>退款被澄清劫持、售后被 FAQ 覆盖</td><td>澄清只覆盖“取消”，售后规则优先，评测回到 99.5%</td></tr>
+  <tr><td>P1</td><td>ChatMemory 只记对话，不记关键状态</td><td>“3人100元不吃辣”后追问容易丢约束</td><td>新增槽位表，抽人数/预算/辣度/订单号</td></tr>
+  <tr><td>P1</td><td>多智能体串行，12 秒</td><td>订单专家查完再查售后专家</td><td>专家并行，8–9 秒；冲突以订单事实为准</td></tr>
+  <tr><td>P2</td><td>DeepSeek Key 写在 yml 明文</td><td>代码库直接暴露 Key</td><td>改为 <code>${DEEPSEEK_API_KEY:}</code> 环境变量</td></tr>
+</table>
+
+<div class="cards">
+  <div class="card"><div class="n">99.5%</div><div class="l">全量评测 200/201</div></div>
+  <div class="card"><div class="n">8–9s</div><div class="l">多智能体跨域问题</div></div>
+  <div class="card"><div class="n">4 类</div><div class="l">记忆槽位（人数/预算/辣度/订单）</div></div>
+  <div class="card"><div class="n">1 条</div><div class="l">剩余失败：pay_how_v2</div></div>
+</div>
+
+<h1 class="sec">02 为什么要改：上一版的 7 个不足</h1>
+
+<p>上一版主链路是通的，但更像“高完成度 Demo”。这次先按影响面排序，挑最痛的修。</p>
+
+<table>
+  <tr><th style="width:5%">#</th><th style="width:30%">不足</th><th style="width:65%">具体表现</th></tr>
+  <tr><td>1</td><td>不会追问澄清</td><td>“帮我取消”直接猜最近订单；“这个能退吗”不确认是哪笔、什么状态。</td></tr>
+  <tr><td>2</td><td>记忆只有“最近 10 条”</td><td>没有结构化状态；人数、预算、辣度、订单号容易在多轮里丢。</td></tr>
+  <tr><td>3</td><td>RAG 引用弱</td><td>回答后拼“依据”，但不验证依据是否真的支持答案。</td></tr>
+  <tr><td>4</td><td>工具少，缺少超时/权限</td><td>只有 4 个只读工具；工具失败、越权、慢查询没有统一保护。</td></tr>
+  <tr><td>5</td><td>多智能体串行</td><td>订单专家查完，售后专家再查；一次复杂问题约 12 秒。</td></tr>
+  <tr><td>6</td><td>评测“自欺”</td><td>212 条里 200 条是 40×4 前缀变体，只有 12 条真正独立。</td></tr>
+  <tr><td>7</td><td>工程与安全缺口</td><td>Key 明文、无压测、无监控告警、无恢复演练、AiServiceImpl 过大。</td></tr>
+</table>
+
+<div class="callout">
+<b>这次的选择：</b>先修 1、2、3、5、7 的 Key 部分，因为这几项直接决定“答得对不对、敢不敢信、快不快”。
+工具级 ACL/超时、200 条真正独立场景、压测监控，放到剩余项，不在这份报告里冒充完成。
+</div>
+
+<h1 class="sec">03 P0-1：先问清楚，再动手</h1>
+
+<h2>问题</h2>
+<p>用户说“帮我取消”，系统不知道是哪一单。旧逻辑会直接取最近一笔订单，可能取消错。</p>
+
+<h2>怎么改</h2>
+<p>在进入取消/订单明细分支前，先检查关键槽位：</p>
+<ul>
+  <li>有没有明确订单号？</li>
+  <li>有没有说“最近一笔 / 这笔 / 刚才那一单”？</li>
+  <li>有没有上一轮上下文里的订单？</li>
+</ul>
+<p>三个都没有，就先追问，不执行。</p>
+
+<pre>帮我取消
+→ intent = clarify
+→ “你想取消哪一笔订单？最近一笔是 1796555653541，状态 6。
+   可以直接回复订单号，我再帮你确认能不能取消。”</pre>
+
+<h2>边界</h2>
+<ul>
+  <li>“帮我退款”不澄清，仍走人工/售后，避免把退款申请变成猜订单；</li>
+  <li>“取消退款”不澄清，走退款状态查询；</li>
+  <li>“取消最近一笔订单”不澄清，直接按最近订单执行。</li>
+</ul>
+
+<div class="callout">
+<b>通俗说：</b>以前是“你说取消，我猜一单就取消”；现在是“你没说哪一单，我先问一句”。
+</div>
+
+<h1 class="sec">04 P0-2：回答要有依据，不能硬拼“依据”</h1>
+
+<h2>问题</h2>
+<p>旧版 RAG 回答末尾直接拼“依据：配送规则”，但这句话可能只是模板，并没有验证答案是否真的来自那条知识。</p>
+
+<h2>怎么改</h2>
+<p>新增 <code>CitationValidator</code>：</p>
+<ul>
+  <li>取回答和候选知识块的标题/正文；</li>
+  <li>做 2-gram 重合度判断；</li>
+  <li>有足够重合：正常返回，sources 保留；</li>
+  <li>没有足够重合：不硬答，返回“查到资料但不敢确认，建议转人工”。</li>
+</ul>
+
+<pre>回答：配送费 6 元，范围约 3 公里，预计 30-40 分钟。
+依据：配送范围与时间  ✅ 重合足够
+
+回答：会员日全场 5 折。
+依据：配送范围与时间  ❌ 重合不足 → 不返回该答案</pre>
+
+<h2>效果</h2>
+<p>不是“100% 证明答案正确”，而是先挡住“明显没有依据还硬答”的情况。真正的 entailment 校验、人工标注，仍属于后续增强。</p>
+
+<h1 class="sec">05 P0-3：评测从 86.57% 回到 99.5%</h1>
+
+<h2>第一次修完，反而掉分</h2>
+<p>加澄清后，全量评测从 99% 掉到 <b>174/201、86.57%</b>。不是模型变差，是路由被改坏了：</p>
+<ul>
+  <li>“帮我退款”被澄清劫持，期望 handoff，实际 clarify；</li>
+  <li>“食品有异味”被模型判 FAQ，把售后规则覆盖了；</li>
+  <li>“推荐清蒸鱼”搜不到商品，intent 变 agent；</li>
+  <li>“你用什么模型”回答里没提 DeepSeek；</li>
+  <li>“我的订单”查了 getLatestOrder，却被判 agent。</li>
+</ul>
+
+<h2>怎么修</h2>
+<table>
+  <tr><th style="width:26%">问题</th><th style="width:74%">修法</th></tr>
+  <tr><td>退款被澄清劫持</td><td>澄清只对“取消”生效，排除“取消退款”和退款 FAQ</td></tr>
+  <tr><td>售后被 FAQ 覆盖</td><td>售后规则命中就保留，模型只能补充不能降级</td></tr>
+  <tr><td>菜单意图丢失</td><td>searchMenu 一律判 menu，即使没搜到商品</td></tr>
+  <tr><td>订单意图丢失</td><td>getLatestOrder 判 order</td></tr>
+  <tr><td>身份回答缺关键词</td><td>personaAnswer 增加“底层由 DeepSeek 大模型提供能力”</td></tr>
+  <tr><td>反馈用例期望错</td><td>V28 修正 feedback_1 期望为 menu/searchMenu</td></tr>
+</table>
+
+<h2>结果</h2>
+<pre>批次：EV20261207225434
+通过：200 / 201
+得分：99.5%
+剩余失败：pay_how_v2（支付方式问法）</pre>
+
+<div class="callout red">
+<b>注意：</b>99.5% 是 201 条固定回归集上的分数，不等于生产准确率；而且 200 条里仍有大量模板变体，不能对外说“200 条独立场景”。
+</div>
+
+<h1 class="sec">06 P1-1：ChatMemory 从“聊天记录”升级成“关键状态”</h1>
+
+<h2>问题</h2>
+<p>只保留最近 10 条消息，且没有结构化的“人数、预算、辣度、订单号”。追问“我刚刚说几个人”时，只能靠扫历史文本。</p>
+
+<h2>怎么改</h2>
+<ul>
+  <li>新增 V27 表 <code>ai_chat_slot</code>：会话 + 槽位名 + 槽位值；</li>
+  <li>每轮用户消息后抽取：人数、预算、辣度、订单号；</li>
+  <li>追问时优先读槽位，读不到再回退历史消息。</li>
+</ul>
+
+<pre>用户：3人100元不吃辣
+槽位：people=3, budget=100, spicy=false
+
+用户：我刚刚说几个人？
+→ 优先读槽位 → “3 人”
+
+用户：我刚刚说不吃什么？
+→ 读取 spicy=false → “不辣”</pre>
+
+<h2>边界</h2>
+<p>目前是“规则抽取 + 关键词”，不是完整 NLU；复杂约束（过敏源、地址、多订单）还没覆盖。</p>
+
+<h1 class="sec">07 P1-2：多智能体从串行 12 秒到并行 8–9 秒</h1>
+
+<h2>旧链路</h2>
+<pre>调度员 → 订单专家（查订单）→ 售后专家（查退款）→ 汇总员</pre>
+<p>专家一个接一个，12 秒左右。</p>
+
+<h2>新链路</h2>
+<pre>调度员 → 订单专家 ┐
+         售后专家 ├→ 汇总员 → 1–3 句结论
+         菜单专家 ┘（按需）</pre>
+
+<ul>
+  <li>`CompletableFuture` 并行，3 线程池；</li>
+  <li>单专家 25 秒超时；</li>
+  <li>每个专家独立会话 id，避免记忆串线；</li>
+  <li>汇总 prompt 增加“专家冲突时以 ORDER 事实为准”；</li>
+  <li>最终只回结论，不把 600 字分析甩给用户。</li>
+</ul>
+
+<h2>效果</h2>
+<pre>“帮我查最近订单，判断能不能取消，并给退款建议”
+→ 约 8–9 秒
+→ “最近这笔订单已经是已取消且未支付，不用操作，也不涉及退款。”</pre>
+
+<h1 class="sec">08 P2：Key 不再写进代码库</h1>
+
+<h2>问题</h2>
+<p>DeepSeek Key 原来写在 <code>application-dev.yml</code>，代码库/截图/日志都可能泄露。</p>
+
+<h2>怎么改</h2>
+<pre>sky:
+  ai:
+    api-key: ${DEEPSEEK_API_KEY:}</pre>
+
+<p>启动前设置环境变量：</p>
+<pre>PowerShell:
+$env:DEEPSEEK_API_KEY="sk-..."
+java -jar sky-server.jar</pre>
+
+<div class="callout">
+<b>注意：</b>当前后端进程是用环境变量启动的；如果直接在 IDEA 点运行，需要自己在 Run Configuration 里配环境变量，否则 AI 会降级成本地模板。
+</div>
+
+<h1 class="sec">09 验证结果：不是“感觉好了”，是跑出来的</h1>
+
+<table>
+  <tr><th style="width:26%">验证项</th><th style="width:44%">输入</th><th style="width:30%">结果</th></tr>
+  <tr><td>澄清</td><td>帮我取消</td><td>intent=clarify，先问哪一笔</td></tr>
+  <tr><td>售后</td><td>食品有异味怎么办</td><td>intent=handoff，转人工</td></tr>
+  <tr><td>FAQ</td><td>团购券退款规则</td><td>intent=knowledge，引用知识库</td></tr>
+  <tr><td>菜单</td><td>推荐清蒸鱼</td><td>intent=menu，searchMenu，明确说没搜到</td></tr>
+  <tr><td>身份</td><td>你是什么模型</td><td>intent=identity，含 DeepSeek</td></tr>
+  <tr><td>记忆</td><td>3人100元不吃辣 → 我刚刚说几个人？</td><td>3 人</td></tr>
+  <tr><td>多智能体</td><td>查订单+判断取消+退款建议</td><td>8–9 秒，1–3 句结论</td></tr>
+  <tr><td>全量评测</td><td>201 条回归集</td><td>200 通过，99.5%</td></tr>
+</table>
+
+<h2>当前运行状态</h2>
+<table class="kv">
+  <tr><th>后端</th><td>8080，PID 13720</td></tr>
+  <tr><th>数据库</th><td>Flyway V28</td></tr>
+  <tr><th>Qdrant</th><td>73 点，collection sky_knowledge</td></tr>
+  <tr><th>并发</th><td>多智能体 3 线程，单专家 25s 超时</td></tr>
+  <tr><th>评测</th><td>200/201，剩余 pay_how_v2</td></tr>
+</table>
+
+<h1 class="sec">10 没完成的部分：不能把“部分完成”写成“全修”</h1>
+
+<table>
+  <tr><th style="width:22%">项</th><th style="width:20%">状态</th><th style="width:58%">说明</th></tr>
+  <tr><td>200 条真正独立场景</td><td class="no">未完成</td><td>当前 200 条是 40×4 前缀变体 + 12 条独立场景；99.5% 不等于 200 个独立业务场景。</td></tr>
+  <tr><td>工具级超时/ACL/schema</td><td class="warn">部分</td><td>有白名单、userId 上下文、全局超时；缺少每工具超时、工具级 ACL、统一 schema 校验。</td></tr>
+  <tr><td>压测/监控/恢复演练</td><td class="no">未完成</td><td>有 Ops 评测和 Qdrant 快照脚本；没有并发压测、首字延迟告警、恢复演练。</td></tr>
+  <tr><td>ChatMemory 摘要</td><td class="no">未完成</td><td>仍是 10 条窗口 + 槽位，没有长对话摘要和长期偏好。</td></tr>
+  <tr><td>引用校验</td><td class="warn">基础版</td><td>只做 2-gram 重合，不是严格 entailment；复杂同义改写可能漏判。</td></tr>
+  <tr><td>多智能体</td><td class="warn">基础版</td><td>同一模型多角色、串行改并行，但仍可能专家意见冲突；没有独立事实校验器。</td></tr>
+</table>
+
+<h1 class="sec">11 下一步：按“能不能讲住”排序</h1>
+
+<ol>
+  <li><b>200 条真正独立场景</b>：每个场景带独立订单号/状态/约束，不再用前缀复制；</li>
+  <li><b>工具级超时/权限/schema</b>：统一 ToolGuard，慢工具熔断，参数二次校验；</li>
+  <li><b>压测与监控</b>：首字延迟 P95、错误率、工具失败率、Qdrant 延迟；</li>
+  <li><b>ChatMemory 摘要</b>：超过 10 条时生成摘要，保留关键约束；</li>
+  <li><b>引用 entailment</b>：用 LLM-as-judge 或小模型判断“依据是否支持答案”。</li>
+</ol>
+
+<div class="callout">
+<b>一句话总结：</b>这次把“先问清楚、答有依据、记得住关键状态、多专家并行、Key 不入库”做成了可运行、可验证的版本；
+但“200 条独立评测、工具级治理、压测监控”仍是下一轮，不能在这份报告里写成已完成。
+</div>
+
+</body>
+</html>

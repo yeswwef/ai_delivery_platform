@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>评价管理 · 真香外卖</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;background:#f5f6f8;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#111827}
+  header{background:#ffc200;padding:18px 32px;display:flex;align-items:center;justify-content:space-between}
+  header h1{font-size:20px;margin:0} header a{color:#111827;text-decoration:none;font-size:13px;margin-left:16px}
+  main{max-width:1180px;margin:24px auto;padding:0 20px}
+  .stats{display:flex;gap:14px;margin-bottom:16px}
+  .stat{flex:1;background:#fff;border-radius:12px;padding:16px 20px;box-shadow:0 4px 16px rgba(0,0,0,.04)}
+  .stat b{font-size:26px;display:block;margin-top:6px}
+  .card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 4px 16px rgba(0,0,0,.05);margin-bottom:18px}
+  .row{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  select,input,button{font:inherit;border-radius:8px;border:1px solid #e5e7eb;padding:8px 12px;background:#fff}
+  button.primary{background:#ffc200;border-color:#ffc200;font-weight:700;cursor:pointer}
+  button.danger{background:#fff;color:#dc2626;border-color:#fecaca;cursor:pointer}
+  .review{border-bottom:1px solid #f0f1f3;padding:16px 0;display:flex;gap:16px}
+  .review:last-child{border-bottom:0}
+  .avatar{width:44px;height:44px;border-radius:50%;background:#ffc200;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+  .main{flex:1;min-width:0}
+  .head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .name{font-weight:700}.time{color:#9ca3af;font-size:12px}
+  .star{color:#f5a623;letter-spacing:1px}
+  .content{margin:8px 0;font-size:14px;line-height:1.6;color:#374151;white-space:pre-wrap}
+  .imgs{display:flex;gap:8px;margin:8px 0}.imgs img{width:84px;height:84px;object-fit:cover;border-radius:8px}
+  .tags span{display:inline-block;background:#f3f4f6;color:#4b5563;font-size:12px;padding:3px 8px;border-radius:10px;margin-right:6px}
+  .status{font-size:12px;padding:3px 8px;border-radius:10px}.status.PENDING{background:#fff7ed;color:#c2410c}.status.APPROVED{background:#e8f8ef;color:#047857}.status.REJECTED{background:#fef2f2;color:#b91c1c}
+  .reply{margin-top:10px;background:#fafafa;border-radius:8px;padding:10px;font-size:13px;color:#4b5563}
+  .ops{display:flex;gap:8px;margin-top:10px;align-items:center}
+  .ops input{flex:1;min-width:180px}
+  .empty{text-align:center;color:#9ca3af;padding:36px}
+  .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-20px);background:#111827;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.2s;font-size:13px;z-index:9}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <h1>评价管理</h1>
+  <div><a href="/ops.html">AgentOps</a><a href="/">工作台</a></div>
+</header>
+<main>
+  <div class="stats">
+    <div class="stat">评价总数<b id="sTotal">-</b></div>
+    <div class="stat">平均分<b id="sAvg">-</b></div>
+    <div class="stat">好评率<b id="sRate">-</b></div>
+    <div class="stat">差评<b id="sBad">-</b></div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <select id="status" onchange="load()">
+        <option value="">全部状态</option>
+        <option value="PENDING">待审核</option>
+        <option value="APPROVED">已通过</option>
+        <option value="REJECTED">已驳回</option>
+      </select>
+      <select id="star" onchange="load()">
+        <option value="">全部星级</option>
+        <option value="5">5 星</option><option value="4">4 星</option><option value="3">3 星</option><option value="2">2 星</option><option value="1">1 星</option>
+      </select>
+      <input id="keyword" placeholder="搜索评价内容" style="width:220px" onkeydown="if(event.key==='Enter')load()">
+      <button onclick="load()">查询</button>
+      <span id="count" style="color:#6b7280;font-size:13px"></span>
+    </div>
+    <div id="list"><div class="empty">加载中…</div></div>
+  </div>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function cookie(n){const m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):''}
+function toast(t){const x=document.getElementById('toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),1800)}
+async function api(path,opt={}){
+  const r=await fetch('/api'+path,{...opt,headers:{'Content-Type':'application/json','token':cookie('token'),...opt.headers}})
+  return r.json()
+}
+function fmt(v){if(!v)return '-';if(Array.isArray(v)){const [y,m,d,h,mi]=v;return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')} ${String(h||0).padStart(2,'0')}:${String(mi||0).padStart(2,'0')}`}return String(v).replace('T',' ').slice(0,16)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function loadStats(){
+  const res=await api('/review/stats'); const d=res.data||{}
+  document.getElementById('sTotal').textContent=d.total??0
+  document.getElementById('sAvg').textContent=d.avgStar??'-'
+  document.getElementById('sRate').textContent=(d.goodRate??0)+'%'
+  document.getElementById('sBad').textContent=d.badCount??0
+}
+async function load(){
+  const status=document.getElementById('status').value
+  const star=document.getElementById('star').value
+  const keyword=document.getElementById('keyword').value.trim()
+  const qs=new URLSearchParams({page:1,size:50})
+  if(status) qs.set('status',status); if(star) qs.set('star',star); if(keyword) qs.set('keyword',keyword)
+  const res=await api('/review/page?'+qs)
+  const d=res.data||{}; const list=d.records||[]
+  document.getElementById('count').textContent='共 '+(d.total||0)+' 条'
+  document.getElementById('list').innerHTML=list.length?list.map(x=>`
+    <div class="review">
+      <div class="avatar">${esc((x.displayName||'匿').slice(0,1))}</div>
+      <div class="main">
+        <div class="head"><span class="name">${esc(x.displayName||'匿名用户')}</span><span class="star">${'★'.repeat(x.star||0)}</span>
+          <span class="status ${x.status}">${x.status==='PENDING'?'待审核':x.status==='APPROVED'?'已通过':'已驳回'}</span>
+          <span class="time">${fmt(x.createdAt)}</span></div>
+        <div class="tags">${(x.tags||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div>
+        <div class="content">${esc(x.content||'未填写文字评价')}</div>
+        <div class="imgs">${(x.images||[]).map(u=>`<img src="${esc(u)}">`).join('')}</div>
+        ${x.replyContent?`<div class="reply">商家回复：${esc(x.replyContent)}</div>`:''}
+        <div class="ops">
+          ${x.replyContent?'':`<input id="reply-${x.id}" placeholder="回复这条评价（≤200字）"><button class="primary" onclick="reply(${x.id})">回复</button>`}
+          ${x.status==='PENDING'?`<button class="primary" onclick="audit(${x.id},'APPROVED')">通过</button><button class="danger" onclick="audit(${x.id},'REJECTED')">驳回</button>`:''}
+        </div>
+      </div>
+    </div>`).join(''):'<div class="empty">暂无评价</div>'
+}
+async function reply(id){
+  const el=document.getElementById('reply-'+id); const content=(el&&el.value||'').trim()
+  if(!content) return toast('请输入回复内容')
+  const res=await api('/review/'+id+'/reply',{method:'POST',body:JSON.stringify({content})})
+  toast(res.code===1?'回复成功':res.msg||'回复失败'); if(res.code===1) load()
+}
+async function audit(id,status){
+  const reason=status==='REJECTED'?(prompt('驳回原因','内容不符合规范')||''):'审核通过'
+  if(status==='REJECTED'&&!reason) return
+  const res=await api('/review/'+id+'/audit',{method:'POST',body:JSON.stringify({status,reason})})
+  toast(res.code===1?'操作成功':res.msg||'操作失败'); if(res.code===1) load()
+}
+loadStats(); load()
+</script>
+</body>
+</html>

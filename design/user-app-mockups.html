@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>真香外卖 · 用户端 UI 概念稿</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --yellow: #FFC300;
+    --yellow-deep: #FFB000;
+    --ink: #1D1D1F;
+    --muted: #8A8A8F;
+    --line: #EFEFF2;
+    --bg: #F5F6F8;
+    --ai-1: #6C5CE7;
+    --ai-2: #3E8BFF;
+    --coral: #FF6B4A;
+    --mint: #12B886;
+  }
+  body {
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    background: #0C0E13;
+    color: #fff;
+    padding: 46px 24px 60px;
+  }
+  .board-head { text-align: center; margin-bottom: 38px; }
+  .board-head .eyebrow { font-size: 11px; letter-spacing: 4px; color: #FFC300; font-weight: 700; }
+  .board-head h1 { font-size: 28px; margin-top: 10px; letter-spacing: 1px; }
+  .board-head p { color: #8E919B; font-size: 13px; margin-top: 10px; line-height: 1.7; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 390px);
+    gap: 44px 34px;
+    justify-content: center;
+  }
+  .cell { display: flex; flex-direction: column; gap: 12px; }
+  .cell .caption { display: flex; align-items: baseline; gap: 8px; padding-left: 6px; }
+  .cell .caption b { font-size: 13px; color: #F2F3F5; }
+  .cell .caption span { font-size: 11px; color: #6F737D; }
+  .phone {
+    width: 390px; height: 844px; border-radius: 42px; overflow: hidden;
+    background: var(--bg); color: var(--ink); display: flex; flex-direction: column;
+    position: relative; box-shadow: 0 28px 70px rgba(0,0,0,.55);
+    border: 1px solid rgba(255,255,255,.14);
+  }
+  .statusbar {
+    height: 38px; flex: none; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; font-size: 11px; font-weight: 800; letter-spacing: .3px;
+  }
+  .statusbar .right { display: flex; align-items: center; gap: 5px; }
+  .sig { display: flex; align-items: flex-end; gap: 2px; height: 10px; }
+  .sig i { display: block; width: 2.5px; background: currentColor; border-radius: 1px; }
+  .sig i:nth-child(1) { height: 4px; } .sig i:nth-child(2) { height: 6px; }
+  .sig i:nth-child(3) { height: 8px; } .sig i:nth-child(4) { height: 10px; }
+  .battery { width: 17px; height: 9px; border: 1.5px solid currentColor; border-radius: 2px; position: relative; }
+  .battery:after { content: ""; position: absolute; right: -3px; top: 2px; width: 2px; height: 4px; background: currentColor; border-radius: 0 1px 1px 0; }
+  .battery i { position: absolute; left: 1px; top: 1px; bottom: 1px; width: 11px; background: currentColor; border-radius: 1px; }
+  .scroll { flex: 1; overflow: hidden; }
+  .tabbar {
+    flex: none; height: 80px; background: rgba(255,255,255,.98); border-top: 1px solid #ECECEF;
+    display: flex; align-items: flex-start; justify-content: space-around; padding-top: 6px;
+    box-shadow: 0 -6px 20px rgba(0,0,0,.04); position: relative; z-index: 5;
+  }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: #9A9AA0; width: 64px; }
+  .tab svg { width: 21px; height: 21px; }
+  .tab.active { color: var(--ink); font-weight: 700; }
+  .tab.ai-tab { margin-top: -20px; }
+  .tab.ai-tab .ai-circle {
+    width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+    background: linear-gradient(135deg, #7A6CF0, #3E8BFF); color: #fff;
+    box-shadow: 0 8px 18px rgba(80,90,230,.35); border: 3px solid #fff;
+  }
+  .tab.ai-tab .ai-circle svg { width: 23px; height: 23px; }
+  .tab.ai-tab.active { color: #3E5BE0; }
+
+  /* home */
+  .home-head {
+    flex: none; padding: 0 15px 13px; border-radius: 0 0 26px 26px;
+    background: linear-gradient(160deg, #FFE07A 0%, #FFC300 52%, #FFB000 100%);
+  }
+  .loc-row { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 800; }
+  .loc { display: flex; align-items: center; gap: 4px; max-width: 268px; }
+  .loc svg { width: 15px; height: 15px; flex: none; }
+  .loc .arrow { width: 10px; height: 10px; }
+  .top-actions { display: flex; align-items: center; gap: 12px; }
+  .top-actions svg { width: 18px; height: 18px; }
+  .search-row { display: flex; gap: 8px; margin-top: 11px; }
+  .search {
+    flex: 1; height: 38px; border-radius: 19px; background: #fff; display: flex; align-items: center;
+    gap: 6px; padding: 0 12px; font-size: 11.5px; color: #A0A0A6; box-shadow: 0 3px 10px rgba(120,80,0,.10);
+  }
+  .search svg { width: 15px; height: 15px; color: #77777D; flex: none; }
+  .search .scan { margin-left: auto; color: #5A5A60; }
+  .ai-mini {
+    height: 38px; padding: 0 12px; border-radius: 19px; background: #1D1D2E; color: #fff;
+    display: flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 800; flex: none;
+    box-shadow: 0 3px 10px rgba(0,0,0,.14);
+  }
+  .ai-mini svg { width: 14px; height: 14px; color: #FFD84D; }
+  .home-body { flex: 1; padding: 10px 13px 0; overflow: hidden; }
+  .ai-hero {
+    position: relative; overflow: hidden; border-radius: 20px; padding: 14px 15px 13px;
+    background: linear-gradient(125deg, #24244D 0%, #4B3F9E 52%, #2F6BD8 100%);
+    color: #fff; box-shadow: 0 10px 24px rgba(55,50,150,.28);
+  }
+  .ai-hero .badge { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; color: #E8E4FF; letter-spacing: .6px; }
+  .ai-hero .badge svg { width: 13px; height: 13px; color: #FFD84D; }
+  .ai-hero h2 { font-size: 18px; line-height: 1.28; margin: 7px 0 5px; letter-spacing: .2px; }
+  .ai-hero p { font-size: 10.5px; line-height: 1.5; color: rgba(255,255,255,.70); }
+  .hero-chips { display: flex; gap: 5px; margin-top: 9px; flex-wrap: wrap; }
+  .hero-chips span { font-size: 9.5px; padding: 4px 7px; border-radius: 8px; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.17); }
+  .hero-btn {
+    position: absolute; right: 14px; bottom: 13px; height: 30px; padding: 0 12px; border-radius: 15px;
+    background: #FFD84D; color: #21212B; font-size: 10.5px; font-weight: 900; display: flex; align-items: center; gap: 4px;
+    box-shadow: 0 5px 12px rgba(0,0,0,.20);
+  }
+  .hero-btn svg { width: 12px; height: 12px; }
+  .orb {
+    position: absolute; right: -34px; top: -34px; width: 136px; height: 136px; border-radius: 50%;
+    background: radial-gradient(circle at 34% 32%, rgba(255,255,255,.95), rgba(255,255,255,.05) 42%, transparent 62%),
+                radial-gradient(circle at 60% 65%, rgba(140,180,255,.65), transparent 62%);
+    filter: blur(1px); opacity: .55;
+  }
+  .services {
+    background: #fff; border-radius: 18px; margin-top: 9px; padding: 11px 4px 9px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px 0;
+    box-shadow: 0 2px 12px rgba(20,20,40,.04);
+  }
+  .svc { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 10px; color: #3C3C43; font-weight: 600; }
+  .svc .ic-wrap { width: 38px; height: 38px; border-radius: 13px; display: grid; place-items: center; }
+  .svc svg { width: 21px; height: 21px; }
+  .c-yellow { background: #FFF3D1; color: #E8A000; } .c-blue { background: #E7F0FF; color: #3E7BFA; }
+  .c-mint { background: #E3F8F0; color: #0EA672; } .c-coral { background: #FFECE6; color: #FF5A3C; }
+  .c-violet { background: #EEEAFF; color: #6C5CE7; } .c-pink { background: #FFE8F2; color: #E8478C; }
+  .c-cyan { background: #E4F8FB; color: #0B9FB5; } .c-gray { background: #F0F1F4; color: #6D6D75; }
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin: 11px 1px 7px; }
+  .section-head h3 { font-size: 14px; font-weight: 900; letter-spacing: .2px; }
+  .section-head span { font-size: 10px; color: #8A8A90; }
+  .scenario-row { display: flex; gap: 7px; }
+  .scenario {
+    flex: 1; background: #fff; border-radius: 14px; padding: 9px 8px 8px; min-width: 0;
+    box-shadow: 0 2px 10px rgba(20,20,40,.04);
+  }
+  .scenario .emoji { font-size: 18px; line-height: 1; }
+  .scenario b { display: block; font-size: 10.5px; margin-top: 5px; white-space: nowrap; }
+  .scenario span { display: block; font-size: 8.5px; color: #9A9AA0; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .store-card {
+    display: flex; gap: 9px; background: #fff; border-radius: 15px; padding: 8px; margin-top: 2px;
+    box-shadow: 0 2px 10px rgba(20,20,40,.04);
+  }
+  .store-cover {
+    width: 76px; height: 62px; border-radius: 11px; flex: none; display: grid; place-items: center;
+    background: linear-gradient(135deg, #FFB74D, #FF7043); color: #fff; font-size: 20px;
+    position: relative; overflow: hidden;
+  }
+  .store-cover:after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.65), transparent 45%); }
+  .store-info { flex: 1; min-width: 0; }
+  .store-info b { font-size: 12px; display: flex; align-items: center; gap: 4px; }
+  .store-info .rate { font-size: 9px; color: #FF8A00; font-weight: 800; }
+  .store-info p { font-size: 9px; color: #8E8E93; margin-top: 3px; }
+  .store-tags { display: flex; gap: 4px; margin-top: 5px; }
+  .store-tags span { font-size: 8px; color: #A05B00; background: #FFF2D8; border-radius: 4px; padding: 2px 4px; }
+  .store-info .promo-line { font-size: 8.5px; color: #FF5A3C; margin-top: 4px; font-weight: 700; }
+  .mini-add { position: absolute; right: 8px; bottom: 8px; width: 20px; height: 20px; border-radius: 50%; background: var(--yellow); display: grid; place-items: center; font-size: 14px; font-weight: 800; }
+  .promo-banner {
+    margin-top: 8px; height: 44px; border-radius: 13px; display: flex; align-items: center; gap: 8px;
+    padding: 0 12px; background: linear-gradient(90deg, #FFF2D6, #FFE7C2);
+    color: #8A5300; font-size: 10px; font-weight: 700; box-shadow: 0 2px 8px rgba(120,80,0,.05);
+  }
+  .promo-banner .tag { font-size: 8px; background: #FF5A3C; color: #fff; padding: 2px 5px; border-radius: 4px; }
+  .promo-banner b { font-size: 11px; color: #FF5A3C; }
+  .promo-banner .go { margin-left: auto; font-size: 9px; color: #A05B00; }
+  .store-card.small { margin-top: 7px; }
+  .store-card.small .store-cover { width: 62px; height: 54px; font-size: 17px; }
+  .store-card.small .store-info b { font-size: 11px; }
+  .store-card.small .store-info p { font-size: 8.5px; }
+  .store-card.small .promo-line { font-size: 8px; }
+  .followups { display: flex; gap: 5px; flex-wrap: wrap; margin-top: auto; padding: 2px 1px 0; }
+  .followups span { font-size: 9px; padding: 5px 8px; border-radius: 10px; background: #fff; border: 1px solid #E6E3F4; color: #5B52B5; }
+  .ai-hint { text-align: center; font-size: 8px; color: #9E9EA8; padding: 5px 0 2px; }
+  .split-card { margin: 8px 13px 0; background: #fff; border-radius: 16px; padding: 10px 12px; }
+  .split-head { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; font-weight: 900; }
+  .split-head span { font-size: 8px; color: #9A9AA0; font-weight: 400; }
+  .split-row { display: flex; align-items: center; justify-content: space-between; margin-top: 7px; font-size: 9.5px; color: #5E5E68; }
+  .split-row b { font-size: 10px; color: #1D1D1F; }
+  .split-card p { font-size: 8px; color: #A0A0A8; margin-top: 7px; }
+  .invite-card { margin: 8px 13px 0; border: 1px dashed #CFC8F2; border-radius: 14px; padding: 9px 11px; display: flex; align-items: center; gap: 7px; background: #FBFAFF; }
+  .invite-card b { font-size: 9.5px; color: #5147B8; }
+  .invite-card span { font-size: 8px; color: #9A93C7; }
+  .invite-card .go { margin-left: auto; font-size: 9px; color: #6C5CE7; font-weight: 800; }
+  .map-top { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; z-index: 2; }
+  .map-top .round { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; box-shadow: 0 3px 10px rgba(30,50,80,.14); }
+  .map-top .round svg { width: 16px; height: 16px; }
+  .map-top .title { font-size: 12px; font-weight: 900; background: rgba(255,255,255,.88); padding: 6px 10px; border-radius: 12px; box-shadow: 0 3px 10px rgba(30,50,80,.10); }
+  .order-items { margin-top: 8px; background: #fff; border-radius: 16px; padding: 10px 11px; }
+  .oi-head { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; font-weight: 900; }
+  .oi-head span { font-size: 8.5px; color: #9A9AA0; font-weight: 400; }
+  .oi { display: flex; align-items: center; gap: 8px; margin-top: 7px; font-size: 9.5px; color: #4A4A52; }
+  .oi i { font-style: normal; width: 16px; height: 16px; border-radius: 5px; background: #FFF3D6; display: grid; place-items: center; font-size: 8px; }
+  .oi span { margin-left: auto; color: #9A9AA0; font-size: 8.5px; }
+  .oi b { font-size: 9.5px; color: #1D1D1F; }
+  .delivery-info { margin-top: 8px; background: #fff; border-radius: 16px; padding: 8px 11px; font-size: 8.5px; color: #5E5E68; line-height: 1.6; }
+  .delivery-info b { color: #1D1D1F; }
+  .recent-order { margin-top: 9px; background: #fff; border-radius: 15px; padding: 10px 12px; }
+  .ro-head { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; font-weight: 900; }
+  .ro-head span { font-size: 8.5px; color: #9A9AA0; font-weight: 400; }
+  .ro-body { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .ro-thumb { width: 38px; height: 38px; border-radius: 10px; background: #FFF1E6; display: grid; place-items: center; font-size: 18px; flex: none; }
+  .ro-info { flex: 1; font-size: 9px; color: #5E5E68; line-height: 1.5; }
+  .ro-info b { display: block; font-size: 9.5px; color: #1D1D1F; }
+  .ro-btn { font-size: 8.5px; color: #5B52B5; border: 1px solid #E5E1F6; padding: 4px 7px; border-radius: 8px; white-space: nowrap; }
+  .invite-banner { margin-top: 9px; border-radius: 14px; padding: 9px 11px; background: linear-gradient(90deg, #FFF2D6, #FFE7C2); display: flex; align-items: center; gap: 6px; font-size: 9px; color: #8A5300; font-weight: 700; }
+  .invite-banner b { color: #FF5A3C; }
+  .invite-banner .go { margin-left: auto; font-size: 8.5px; color: #A05B00; }
+  .order-actions { display: flex; gap: 7px; margin-top: 9px; }
+  .order-actions .ghost { flex: 1; height: 32px; border-radius: 16px; border: 1px solid #E5E5EA; display: grid; place-items: center; font-size: 9.5px; color: #5E5E68; background: #fff; }
+  .order-actions .primary { flex: 1.4; height: 32px; border-radius: 16px; background: #1D1D2A; color: #fff; display: grid; place-items: center; font-size: 9.5px; font-weight: 800; }
+  .order-shortcuts { margin-top: 9px; background: #fff; border-radius: 15px; padding: 10px 6px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 0; }
+  .os { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 8.5px; color: #5E5E68; }
+  .os b { font-size: 13px; color: #1D1D1F; }
+  .os span { font-size: 8px; color: #9A9AA0; }
+  .settings-list { margin-top: 9px; background: #fff; border-radius: 15px; padding: 2px 12px; }
+  .setting-row { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #F5F4F8; font-size: 9.5px; color: #3C3C43; }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-row svg { width: 15px; height: 15px; color: #6C5CE7; }
+  .setting-row .arrow { margin-left: auto; color: #C0C0C8; font-size: 12px; }
+
+  /* generic top bars */
+  .topbar { height: 46px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; background: #fff; }
+  .topbar .title { font-size: 15px; font-weight: 900; }
+  .topbar .actions { display: flex; gap: 12px; color: #5A5A60; }
+  .topbar svg { width: 18px; height: 18px; }
+  .back { width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,.88); display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .back svg { width: 16px; height: 16px; }
+
+  /* AI chat */
+  .ai-screen { background: #F4F3FA; }
+  .ai-screen .topbar { background: #F4F3FA; }
+  .ai-title { display: flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 900; }
+  .ai-avatar {
+    width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #7A6CF0, #3E8BFF); color: #fff; box-shadow: 0 4px 10px rgba(80,90,230,.3);
+  }
+  .ai-avatar svg { width: 17px; height: 17px; }
+  .chat { flex: 1; padding: 10px 13px 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+  .bubble-row { display: flex; gap: 7px; align-items: flex-start; }
+  .bubble { max-width: 292px; padding: 9px 11px; border-radius: 4px 14px 14px 14px; background: #fff; font-size: 11.5px; line-height: 1.55; color: #303036; box-shadow: 0 2px 8px rgba(30,30,60,.05); }
+  .bubble-row.user { justify-content: flex-end; }
+  .bubble-row.user .bubble { background: linear-gradient(135deg, #6C5CE7, #4A7DFF); color: #fff; border-radius: 14px 4px 14px 14px; }
+  .quick-chips { display: flex; gap: 5px; flex-wrap: wrap; padding-left: 37px; }
+  .quick-chips span { font-size: 9.5px; padding: 5px 8px; background: #fff; border: 1px solid #E5E3F2; color: #5A53A8; border-radius: 10px; }
+  .plan-card { background: #fff; border-radius: 16px; padding: 11px 12px; box-shadow: 0 4px 16px rgba(40,40,90,.07); border: 1px solid #EDEBF8; }
+  .plan-head { display: flex; align-items: center; justify-content: space-between; }
+  .plan-head b { font-size: 11.5px; }
+  .plan-head span { font-size: 9px; color: #6C5CE7; background: #F0EDFF; padding: 3px 6px; border-radius: 6px; font-weight: 700; }
+  .step { display: flex; gap: 7px; align-items: center; margin-top: 8px; font-size: 10px; color: #5F5F68; }
+  .step i { width: 14px; height: 14px; border-radius: 50%; background: #E9F8F1; color: #0EA672; display: grid; place-items: center; font-size: 9px; font-style: normal; flex: none; }
+  .step.active i { background: #EEE9FF; color: #6C5CE7; }
+  .cart-card { background: #fff; border-radius: 16px; padding: 11px 12px; box-shadow: 0 6px 18px rgba(40,40,90,.08); border: 1px solid #F0EEF8; }
+  .cart-head { display: flex; align-items: center; justify-content: space-between; }
+  .cart-head b { font-size: 11.5px; }
+  .cart-head span { font-size: 9px; color: #9A9AA0; }
+  .cart-item { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .cart-item .thumb { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; font-size: 16px; flex: none; }
+  .cart-item .name { flex: 1; font-size: 10.5px; }
+  .cart-item .name span { display: block; color: #9A9AA0; font-size: 8.5px; margin-top: 2px; }
+  .cart-item .price { font-size: 10.5px; font-weight: 800; }
+  .cart-total { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 9px; padding-top: 8px; border-top: 1px dashed #EEEDF3; }
+  .cart-total .left { font-size: 9px; color: #8A8A90; line-height: 1.5; }
+  .cart-total .left b { color: #FF5A3C; }
+  .cart-total .sum { font-size: 16px; font-weight: 900; color: #FF5A3C; }
+  .cart-actions { display: flex; gap: 7px; margin-top: 9px; }
+  .btn-ghost { flex: 1; height: 31px; border-radius: 16px; border: 1px solid #E3E1EF; display: grid; place-items: center; font-size: 10.5px; font-weight: 800; color: #5A53A8; }
+  .btn-main { flex: 1.5; height: 31px; border-radius: 16px; background: linear-gradient(135deg, #6C5CE7, #3E8BFF); color: #fff; display: grid; place-items: center; font-size: 10.5px; font-weight: 900; box-shadow: 0 5px 12px rgba(80,90,230,.25); }
+  .ai-input {
+    flex: none; margin: 8px 13px 9px; height: 44px; background: #fff; border-radius: 22px;
+    display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; box-shadow: 0 4px 16px rgba(40,40,90,.08);
+    border: 1px solid #ECEAF6;
+  }
+  .ai-input span { flex: 1; font-size: 10.5px; color: #A3A3AC; }
+  .ai-input .ic { width: 18px; height: 18px; color: #6C5CE7; }
+  .ai-input .send { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, #6C5CE7, #3E8BFF); color: #fff; display: grid; place-items: center; }
+  .ai-input .send svg { width: 15px; height: 15px; }
+  .disclaimer { text-align: center; font-size: 8px; color: #9E9EA8; margin: -3px 0 5px; }
+
+  /* menu */
+  .menu-cover {
+    height: 142px; flex: none; position: relative; color: #fff; padding: 10px 14px;
+    background: linear-gradient(135deg, #3B2B22 0%, #8B4A2B 50%, #D97838 100%);
+    overflow: hidden;
+  }
+  .menu-cover:before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 72% 28%, rgba(255,220,150,.45), transparent 40%), radial-gradient(circle at 20% 80%, rgba(0,0,0,.35), transparent 50%); }
+  .menu-cover .cover-top { display: flex; justify-content: space-between; position: relative; z-index: 1; }
+  .menu-cover .cover-top .round { width: 28px; height: 28px; border-radius: 50%; background: rgba(0,0,0,.28); display: grid; place-items: center; backdrop-filter: blur(4px); }
+  .menu-cover .cover-top svg { width: 16px; height: 16px; }
+  .cover-info { position: absolute; left: 15px; bottom: 12px; z-index: 1; }
+  .cover-info h2 { font-size: 18px; letter-spacing: .3px; }
+  .cover-info .meta { display: flex; align-items: center; gap: 7px; font-size: 9px; color: rgba(255,255,255,.78); margin-top: 4px; }
+  .cover-info .meta b { color: #FFD84D; font-size: 10px; }
+  .cover-info .tags { display: flex; gap: 4px; margin-top: 6px; }
+  .cover-info .tags span { font-size: 8px; padding: 2px 5px; border-radius: 4px; background: rgba(255,255,255,.16); }
+  .ai-strip { margin: 8px 12px 0; flex: none; height: 38px; border-radius: 12px; background: linear-gradient(90deg, #F0EDFF, #E8F1FF); display: flex; align-items: center; gap: 6px; padding: 0 10px; color: #5147B8; font-size: 10px; font-weight: 700; }
+  .ai-strip svg { width: 14px; height: 14px; }
+  .ai-strip .re { margin-left: auto; font-size: 9px; color: #6C5CE7; background: #fff; border-radius: 8px; padding: 3px 7px; }
+  .menu-body { flex: 1; display: flex; min-height: 0; margin-top: 7px; background: #fff; border-radius: 18px 18px 0 0; overflow: hidden; }
+  .cats { width: 82px; flex: none; background: #F7F7FA; padding: 9px 0; }
+  .cat { padding: 9px 8px; font-size: 10px; color: #7C7C84; text-align: center; position: relative; }
+  .cat.active { background: #fff; color: #1D1D1F; font-weight: 900; }
+  .cat.active:before { content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--yellow); }
+  .dishes { flex: 1; padding: 9px 10px 6px; overflow: hidden; }
+  .dish { display: flex; gap: 8px; padding: 7px 0; border-bottom: 1px solid #F4F4F7; }
+  .dish:last-child { border-bottom: none; }
+  .dish .thumb { width: 57px; height: 57px; border-radius: 11px; flex: none; display: grid; place-items: center; font-size: 26px; }
+  .dish .info { flex: 1; min-width: 0; }
+  .dish .info b { font-size: 11.5px; display: block; }
+  .dish .info p { font-size: 8.5px; color: #9A9AA0; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dish .info .sale { font-size: 8px; color: #A8A8B0; margin-top: 3px; }
+  .dish .right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; justify-content: space-between; }
+  .dish .price { font-size: 12px; font-weight: 900; color: #1D1D1F; }
+  .dish .price small { font-size: 8px; font-weight: 700; }
+  .dish .add { width: 20px; height: 20px; border-radius: 50%; background: var(--yellow); color: #1D1D1F; display: grid; place-items: center; font-size: 14px; font-weight: 900; }
+  .cart-bar { flex: none; height: 58px; background: #1D1D2A; color: #fff; display: flex; align-items: center; gap: 9px; padding: 0 12px; }
+  .cart-bar .bag { width: 39px; height: 39px; border-radius: 50%; background: linear-gradient(135deg, #FFD54D, #FFB000); display: grid; place-items: center; color: #1D1D1F; margin-top: -14px; border: 3px solid #1D1D2A; }
+  .cart-bar .bag svg { width: 19px; height: 19px; }
+  .cart-bar .sum { flex: 1; font-size: 15px; font-weight: 900; }
+  .cart-bar .sum span { font-size: 8.5px; color: #A9A9B3; font-weight: 400; display: block; margin-top: 2px; }
+  .cart-bar .go { height: 34px; padding: 0 16px; border-radius: 17px; background: var(--yellow); color: #1D1D1F; font-size: 11px; font-weight: 900; display: flex; align-items: center; gap: 4px; }
+
+  /* group */
+  .group-screen { background: #F7F6FB; }
+  .room-card { margin: 10px 13px 0; border-radius: 18px; padding: 13px; color: #fff; background: linear-gradient(130deg, #2C2A58, #5A4FC7 60%, #3E8BFF); box-shadow: 0 8px 20px rgba(60,60,150,.22); }
+  .room-card .row { display: flex; justify-content: space-between; align-items: center; }
+  .room-card .row b { font-size: 14px; }
+  .room-card .timer { font-size: 9px; background: rgba(255,255,255,.15); padding: 3px 7px; border-radius: 8px; }
+  .room-card .sub { font-size: 9px; color: rgba(255,255,255,.7); margin-top: 3px; }
+  .avatars { display: flex; align-items: center; margin-top: 10px; }
+  .avatars .a { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #5A4FC7; margin-left: -7px; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: #FFD84D; color: #2C2A58; }
+  .avatars .a:first-child { margin-left: 0; }
+  .avatars .a.empty { background: rgba(255,255,255,.16); color: #fff; border-style: dashed; }
+  .avatars .invite { margin-left: 8px; font-size: 9px; color: #E8E4FF; }
+  .ai-note { margin: 8px 13px 0; background: #fff; border-radius: 12px; padding: 9px 10px; font-size: 9.5px; color: #5E5E68; line-height: 1.5; display: flex; gap: 7px; box-shadow: 0 2px 8px rgba(30,30,60,.04); }
+  .ai-note svg { width: 14px; height: 14px; color: #6C5CE7; flex: none; margin-top: 1px; }
+  .seg { display: flex; gap: 5px; margin: 8px 13px 0; }
+  .seg span { font-size: 9px; padding: 5px 9px; border-radius: 9px; background: #fff; color: #8A8A90; border: 1px solid #EEECF4; }
+  .seg span.active { background: #1D1D2A; color: #fff; border-color: #1D1D2A; }
+  .group-list { margin: 8px 13px 0; background: #fff; border-radius: 16px; padding: 4px 11px; }
+  .g-item { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #F5F4F8; }
+  .g-item:last-child { border-bottom: none; }
+  .g-item .thumb { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; }
+  .g-item .info { flex: 1; }
+  .g-item .info b { font-size: 10.5px; display: block; }
+  .g-item .info span { font-size: 8px; color: #9A9AA0; }
+  .g-item .who { font-size: 8px; color: #6C5CE7; background: #F0EDFF; padding: 2px 5px; border-radius: 4px; }
+  .g-item .p { font-size: 10.5px; font-weight: 800; }
+  .group-sum { margin: 8px 13px 0; background: #fff; border-radius: 16px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; }
+  .group-sum .l { font-size: 9px; color: #8A8A90; line-height: 1.5; }
+  .group-sum .l b { font-size: 15px; color: #FF5A3C; }
+  .group-sum .btn { height: 33px; padding: 0 13px; border-radius: 17px; background: var(--yellow); font-size: 10px; font-weight: 900; display: flex; align-items: center; }
+
+  /* order tracking */
+  .order-screen { background: #F6F7F9; }
+  .map {
+    height: 190px; flex: none; margin: 0 0 0; position: relative; overflow: hidden;
+    background: linear-gradient(135deg, #E8F3E8, #D8E9F7 55%, #EAF0F6); border-radius: 0 0 24px 24px;
+  }
+  .map:before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.55) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.55) 1px, transparent 1px); background-size: 34px 34px; opacity: .55; }
+  .map .road { position: absolute; width: 160%; height: 34px; background: #fff; opacity: .8; transform: rotate(-16deg); left: -20%; top: 78px; box-shadow: 0 0 0 1px rgba(180,190,200,.25); }
+  .map .road.two { transform: rotate(28deg); top: 140px; height: 22px; opacity: .6; }
+  .map .route { position: absolute; left: 24px; top: 42px; width: 210px; height: 120px; }
+  .pin { position: absolute; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; box-shadow: 0 4px 10px rgba(0,0,0,.18); }
+  .pin.shop { left: 42px; top: 44px; background: #FFD84D; color: #1D1D1F; }
+  .pin.home { right: 54px; bottom: 34px; background: #3E8BFF; color: #fff; }
+  .pin.rider { left: 142px; top: 92px; background: #12B886; color: #fff; border: 3px solid #fff; animation: float 2.4s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  .eta { position: absolute; left: 15px; bottom: 14px; background: rgba(255,255,255,.96); border-radius: 14px; padding: 9px 12px; box-shadow: 0 6px 18px rgba(30,50,80,.12); }
+  .eta b { font-size: 18px; color: #1D1D1F; }
+  .eta b small { font-size: 9px; font-weight: 600; color: #6E6E76; }
+  .eta p { font-size: 9px; color: #8A8A90; margin-top: 2px; }
+  .eta .live { display: inline-flex; align-items: center; gap: 3px; font-size: 8px; color: #0EA672; background: #E7F8F1; padding: 2px 5px; border-radius: 4px; margin-left: 6px; vertical-align: 2px; }
+  .track-body { flex: 1; padding: 10px 13px 12px; }
+  .track-title { display: flex; align-items: center; justify-content: space-between; }
+  .track-title b { font-size: 13px; }
+  .track-title span { font-size: 9px; color: #3E8BFF; }
+  .timeline { background: #fff; border-radius: 16px; padding: 11px 12px; margin-top: 8px; }
+  .tl { display: flex; gap: 9px; position: relative; padding-bottom: 9px; }
+  .tl:last-child { padding-bottom: 0; }
+  .tl:before { content: ""; position: absolute; left: 5px; top: 13px; bottom: -2px; width: 1px; background: #EDEDF2; }
+  .tl:last-child:before { display: none; }
+  .tl .dot { width: 11px; height: 11px; border-radius: 50%; background: #D9D9E0; flex: none; margin-top: 2px; z-index: 1; }
+  .tl.done .dot { background: #12B886; box-shadow: 0 0 0 3px #E7F8F1; }
+  .tl.now .dot { background: #FFB000; box-shadow: 0 0 0 3px #FFF4D6; }
+  .tl .txt { flex: 1; }
+  .tl .txt b { font-size: 10.5px; }
+  .tl .txt span { display: block; font-size: 8.5px; color: #9A9AA0; margin-top: 2px; }
+  .tl .time { font-size: 8.5px; color: #B0B0B6; }
+  .rider-card { margin-top: 8px; background: #fff; border-radius: 16px; padding: 9px 11px; display: flex; align-items: center; gap: 8px; }
+  .rider-card .avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, #FFD54D, #FF9F1A); display: grid; place-items: center; font-size: 15px; }
+  .rider-card .info { flex: 1; }
+  .rider-card .info b { font-size: 10.5px; display: block; }
+  .rider-card .info span { font-size: 8px; color: #9A9AA0; }
+  .rider-card .call { width: 30px; height: 30px; border-radius: 50%; background: #E7F8F1; color: #0EA672; display: grid; place-items: center; }
+  .rider-card .call svg { width: 15px; height: 15px; }
+  .after-sale { margin-top: 8px; border-radius: 14px; padding: 9px 11px; background: #F0EDFF; border: 1px solid #E4DFFF; display: flex; align-items: center; gap: 7px; }
+  .after-sale svg { width: 16px; height: 16px; color: #6C5CE7; }
+  .after-sale b { font-size: 10px; color: #5147B8; }
+  .after-sale span { font-size: 8px; color: #8A83C8; }
+  .after-sale .go { margin-left: auto; font-size: 9px; color: #6C5CE7; font-weight: 800; }
+
+  /* profile */
+  .profile-screen { background: #F6F7F9; }
+  .profile-head { flex: none; padding: 6px 16px 12px; background: linear-gradient(135deg, #FFF0C4, #FFD84D 55%, #FFC300); border-radius: 0 0 26px 26px; }
+  .profile-row { display: flex; align-items: center; gap: 10px; }
+  .profile-avatar { width: 54px; height: 54px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 24px; box-shadow: 0 4px 12px rgba(120,80,0,.14); }
+  .profile-info b { font-size: 16px; display: flex; align-items: center; gap: 5px; }
+  .profile-info .vip { font-size: 8px; background: #1D1D2A; color: #FFD84D; padding: 2px 5px; border-radius: 5px; }
+  .profile-info p { font-size: 9px; color: #7A5A00; margin-top: 3px; }
+  .profile-row > .edit { margin-left: auto; font-size: 9px; color: #6B4B00; border: 1px solid rgba(90,60,0,.18); padding: 3px 8px; border-radius: 10px; flex: none; }
+  .profile-body { flex: 1; padding: 10px 13px 0; overflow: hidden; }
+  .member-card { border-radius: 15px; padding: 11px 13px; background: linear-gradient(120deg, #25243A, #3D3A64); color: #fff; display: flex; align-items: center; justify-content: space-between; }
+  .member-card .l b { font-size: 12px; color: #FFD84D; }
+  .member-card .l p { font-size: 8.5px; color: #B8B6CC; margin-top: 3px; }
+  .member-card .btn { font-size: 9px; color: #25243A; background: #FFD84D; padding: 5px 9px; border-radius: 10px; font-weight: 800; }
+  .pref-card { margin-top: 9px; background: #fff; border-radius: 15px; padding: 10px 12px; border: 1px solid #ECEAFA; }
+  .pref-head { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 900; }
+  .pref-head svg { width: 14px; height: 14px; color: #6C5CE7; }
+  .pref-head span { margin-left: auto; font-size: 8.5px; color: #6C5CE7; }
+  .pref-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 7px; }
+  .pref-tags span { font-size: 8.5px; padding: 4px 7px; border-radius: 7px; background: #F5F3FF; color: #5B52B5; }
+  .quick-grid { margin-top: 9px; background: #fff; border-radius: 15px; padding: 10px 4px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px 0; }
+  .quick-item { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 8.5px; color: #5E5E68; }
+  .quick-item svg { width: 19px; height: 19px; color: #6C5CE7; }
+  .report { margin-top: 9px; border-radius: 15px; padding: 11px 12px; background: linear-gradient(120deg, #F0EDFF, #E8F1FF); display: flex; align-items: center; gap: 9px; }
+  .report .ring { width: 40px; height: 40px; border-radius: 50%; background: conic-gradient(#6C5CE7 0 62%, #DCD8FF 62% 100%); display: grid; place-items: center; flex: none; }
+  .report .ring:after { content: "62"; width: 30px; height: 30px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-size: 9px; font-weight: 900; color: #5147B8; }
+  .report b { font-size: 10px; display: block; }
+  .report p { font-size: 8.5px; color: #7D7A9A; margin-top: 3px; line-height: 1.45; }
+  .report .go { margin-left: auto; font-size: 8.5px; color: #6C5CE7; font-weight: 800; white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="board-head">
+  <div class="eyebrow">ZHENXIANG · AI NATIVE FOOD SUPER APP</div>
+  <h1>真香外卖 · 用户端 UI 概念稿</h1>
+  <p>超级入口 + AI 管家 + 点餐模块 + 拼单 + 履约 + 个人偏好<br>点餐只是其中一个模块，AI 贯穿全流程</p>
+</div>
+
+<div class="grid" id="grid">
+
+  <!-- 01 HOME -->
+  <div class="cell" data-screen="home">
+    <div class="phone home">
+      <div class="statusbar" style="background:linear-gradient(90deg,#FFE07A,#FFC300);"><span>9:41</span><span class="right"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="battery"><i></i></span></span></div>
+      <div class="home-head">
+        <div class="loc-row">
+          <div class="loc">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+            <span>福建农林大学(金山校区)</span>
+            <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m7 9 5 5 5-5"/></svg>
+          </div>
+          <div class="top-actions">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7V5h2M20 7V5h-2M4 17v2h2M20 17v2h-2M4 12h16"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-8 8H7l-4 2 1.4-4.5A8 8 0 1 1 21 12Z"/></svg>
+          </div>
+        </div>
+        <div class="search-row">
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+            <span>搜索商家、菜品、服务</span>
+            <svg class="scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><path d="M4 12h16"/></svg>
+          </div>
+          <div class="ai-mini">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14 9l6.5 2L14 13l-2 6.5L10 13 3.5 11 10 9l2-6.5Z"/></svg>
+            AI
+          </div>
+        </div>
+      </div>
+
+      <div class="home-body">
+        <div class="ai-hero">
+          <div class="orb"></div>
+          <div class="badge">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14 9l6.5 2L14 13l-2 6.5L10 13 3.5 11 10 9l2-6.5Z"/></svg>
+            真香 AI 管家
+          </div>
+          <h2>说一句，帮你安排一顿饭</h2>
+          <p>按人数、预算、口味配餐，还能帮你拼单</p>
+          <div class="hero-chips"><span>3人 · 100元 · 不吃辣</span><span>减脂晚餐</span><span>附近优惠</span></div>
+          <div class="hero-btn">开始对话
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </div>
+        </div>
+
+        <div class="services">
+          <div class="svc"><div class="ic-wrap c-yellow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11h16a8 8 0 0 1-16 0Z"/><path d="M7 11c0-3 2-5 5-5s5 2 5 5"/><path d="M3 20h18"/><path d="M8 7 7 4M16 7l1-3"/></svg></div>外卖</div>
+          <div class="svc"><div class="ic-wrap c-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.3"/><path d="M15.5 14.5c3 0 5.5 1.7 5.5 4.5"/></svg></div>拼单</div>
+          <div class="svc"><div class="ic-wrap c-mint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="7" width="16" height="13" rx="3"/><path d="M9 7V5h6v2M12 11v5M9.5 13.5h5"/></svg></div>买药</div>
+          <div class="svc"><div class="ic-wrap c-coral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="14" cy="5" r="2"/><path d="m9 21 2-5-3-3 2-5 4 4 3 1"/><path d="m11 16 4 5M6 13l-2 3"/></svg></div>跑腿</div>
+          <div class="svc"><div class="ic-wrap c-pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4V9Z"/><path d="M14 7v10" stroke-dasharray="2 2"/></svg></div>团购</div>
+          <div class="svc"><div class="ic-wrap c-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10 12 4l8 6v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-9Z"/><path d="M9 20v-6h6v6"/></svg></div>到店</div>
+          <div class="svc"><div class="ic-wrap c-yellow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m4 8 4 3 4-6 4 6 4-3-2 10H6L4 8Z"/><path d="M7 21h10"/></svg></div>会员</div>
+          <div class="svc"><div class="ic-wrap c-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="m10 10 5 2-5 2v-4Z"/></svg></div>直播</div>
+          <div class="svc"><div class="ic-wrap c-cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M8 15h3"/></svg></div>省钱卡</div>
+          <div class="svc"><div class="ic-wrap c-gray"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></svg></div>更多</div>
+        </div>
+
+        <div class="section-head"><h3>今天怎么吃</h3><span>AI 场景 →</span></div>
+        <div class="scenario-row">
+          <div class="scenario"><div class="emoji">🍜</div><b>一人食</b><span>20 元吃好</span></div>
+          <div class="scenario"><div class="emoji">👥</div><b>三人拼单</b><span>各点各的</span></div>
+          <div class="scenario"><div class="emoji">🌙</div><b>深夜食堂</b><span>30 分钟达</span></div>
+          <div class="scenario"><div class="emoji">🥗</div><b>减脂餐</b><span>高蛋白</span></div>
+        </div>
+
+        <div class="section-head"><h3>附近好店</h3><span>全部 →</span></div>
+        <div class="store-card">
+          <div class="store-cover">🍲</div>
+          <div class="store-info">
+            <b>真香小馆 · 金山店 <span class="rate">4.8</span></b>
+            <p>月售 1200+ · 1.2km · 约 28 分钟</p>
+            <div class="store-tags"><span>川湘菜</span><span>下饭</span><span>AI 推荐</span></div>
+            <div class="promo-line">满 30 减 8 · 新客再减 5</div>
+          </div>
+          <div class="mini-add">+</div>
+        </div>
+
+        <div class="promo-banner"><span class="tag">会员日</span> 周三会员日 <b>满 30 减 8</b> <span class="go">领券 →</span></div>
+
+        <div class="store-card small">
+          <div class="store-cover" style="background:linear-gradient(135deg,#B8E986,#5CB85C)">🥗</div>
+          <div class="store-info">
+            <b>轻食研究所 · 金山店 <span class="rate">4.9</span></b>
+            <p>月售 800+ · 0.8km · 约 22 分钟</p>
+            <div class="promo-line">新客立减 6 · 高蛋白套餐</div>
+          </div>
+          <div class="mini-add">+</div>
+        </div>
+      </div>
+
+      <div class="tabbar">
+        <div class="tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z"/></svg>首页</div>
+        <div class="tab ai-tab active"><div class="ai-circle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14 9l6.5 2L14 13l-2 6.5L10 13 3.5 11 10 9l2-6.5Z"/></svg></div>AI 管家</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>订单</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>我的</div>
+      </div>
+    </div>
+    <div class="caption"><b>01 首页</b><span>超级入口 · 服务金刚区 · AI 场景</span></div>
+  </div>
+
+  <!-- 02 AI -->
+  <div class="cell" data-screen="ai">
+    <div class="phone ai-screen">
+      <div class="statusbar"><span>9:41</span><span class="right"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="battery"><i></i></span></span></div>
+      <div class="topbar">
+        <div class="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg></div>
+        <div class="ai-title"><div class="ai-avatar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14 9l6.5 2L14 13l-2 6.5L10 13 3.5 11 10 9l2-6.5Z"/></svg></div>真香 AI 管家</div>
+        <div class="actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></div>
+      </div>
+
+      <div class="chat">
+        <div class="bubble-row">
+          <div class="ai-avatar" style="width:26px;height:26px;border-radius:9px"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14 9l6.5 2L14 13l-2 6.5L10 13 3.5 11 10 9l2-6.5Z"/></svg></div>
+          <div class="bubble">晚上好呀，几个人吃？告诉我人数、预算和口味，我来帮你配一桌。</div>
+        </div>
+        <div class="quick-chips"><span>3人100元不吃辣</span><span>有小孩</span><span>30分钟送达</span></div>
+        <div class="bubble-row user"><div class="bubble">3 个人，100 块左右，不吃辣，有一个小孩。</div></div>
+
+        <div class="plan-card">
+          <div class="plan-head"><b>AI 配餐计划</b><span>进行中 3/4</span></div>
+          <div class="step"><i>✓</i>识别 3 人 / 预算 100 / 不吃辣 / 儿童</div>
+          <div class="step"><i>✓</i>筛选 12 道不辣、适合儿童的菜</div>
+          <div class="step"><i>✓</i>计算满减与新人券，省 12 元</div>
+          <div class="step active"><i>4</i>生成购物车，等你确认</div>
+        </div>
+
+        <div class="cart-card">
+          <div class="cart-head"><b>为你配好 3 道菜</b><span>人均 ¥32</span></div>
+          <div class="cart-item"><div class="thumb" style="background:#FFF1E6">🍲</div><div class="name">番茄牛腩<span>招牌 · 不辣 · 儿童友好</span></div><div class="price">¥38</div></div>
+          <div class="cart-item"><div class="thumb" style="background:#E8F4FF">🐟</div><div class="name">清蒸鲈鱼<span>高蛋白 · 少刺</span></div><div class="price">¥42</div></div>
+          <div class="cart-item"><div class="thumb" style="background:#FFF7D6">🥚</div><div class="name">儿童蒸蛋<span>少盐 · 赠米饭</span></div><div class="price">¥12</div></div>
+          <div class="cart-total">
+            <div class="left">原价 ¥108 · 满减 -8 · 新人券 -4<br><b>已为你省 ¥12</b></div>
+            <div class="sum">¥96</div>
+          </div>
+          <div class="cart-actions"><div class="btn-ghost">调整菜品</div><div class="btn-main">确认下单</div></div>
+        </div>
+        <div class="followups"><span>加一杯酸梅汤</span><span>换成牛肉</span><span>预算降到 80</span></div>
+        <div class="ai-hint">AI 会先给方案，确认后才真正下单</div>
+        <div class="disclaimer">AI 生成建议，价格与库存以下单页为准</div>
+      </div>
+
+      <div class="ai-input">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v10M8 9a4 4 0 0 0 8 0"/><path d="M5 13a7 7 0 0 0 14 0M12 20v2"/></svg>
+        <span>继续告诉 AI：想加个饮料 / 换成不辣的…</span>
+        <div class="send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M6 11l6-6 6 6"/></svg></div>
+      </div>
+
+      <div class="tabbar">
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z"/></svg>首页</div>
+        <div class="tab ai-tab active"><div class="ai-circle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14 9l6.5 2L14 13l-2 6.5L10 13 3.5 11 10 9l2-6.5Z"/></svg></div>AI 管家</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>订单</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>我的</div>
+      </div>
+    </div>
+    <div class="caption"><b>02 AI 管家</b><span>对话配餐 · 计划可见 · 确认后下单</span></div>
+  </div>
+
+  <!-- 03 MENU -->
+  <div class="cell" data-screen="menu">
+    <div class="phone menu-screen">
+      <div class="menu-cover">
+        <div class="cover-top">
+          <div class="round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg></div>
+          <div class="round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/></svg></div>
+        </div>
+        <div class="cover-info">
+          <h2>真香小馆 · 金山店</h2>
+          <div class="meta"><b>4.8</b><span>月售 1200+</span><span>1.2km</span><span>约 28 分钟</span></div>
+          <div class="tags"><span>川湘菜</span><span>下饭</span><span>儿童友好</span><span>AI 配餐</span></div>
+        </div>
+      </div>
+      <div class="ai-strip">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14 9l6.5 2L14 13l-2 6.5L10 13 3.5 11 10 9l2-6.5Z"/></svg>
+        AI 已为 3 人配餐 · 人均 ¥32 · 不辣
+        <span class="re">换一换</span>
+      </div>
+      <div class="menu-body">
+        <div class="cats">
+          <div class="cat active">热销</div><div class="cat">招牌</div><div class="cat">主食</div><div class="cat">小吃</div><div class="cat">饮品</div><div class="cat">儿童餐</div>
+        </div>
+        <div class="dishes">
+          <div class="dish"><div class="thumb" style="background:#FFF1E6">🍲</div><div class="info"><b>番茄牛腩</b><p>牛腩软烂，汤汁拌饭一绝</p><div class="sale">月售 320 · 好评 98%</div></div><div class="right"><div class="price"><small>¥</small>38</div><div class="add">+</div></div></div>
+          <div class="dish"><div class="thumb" style="background:#E8F4FF">🐟</div><div class="info"><b>清蒸鲈鱼</b><p>鲜活现杀，少刺高蛋白</p><div class="sale">月售 210 · 好评 99%</div></div><div class="right"><div class="price"><small>¥</small>42</div><div class="add">+</div></div></div>
+          <div class="dish"><div class="thumb" style="background:#FFF7D6">🥚</div><div class="info"><b>儿童蒸蛋</b><p>少盐嫩滑，赠一小碗米饭</p><div class="sale">月售 180 · 儿童推荐</div></div><div class="right"><div class="price"><small>¥</small>12</div><div class="add">+</div></div></div>
+          <div class="dish"><div class="thumb" style="background:#EAF7EC">🥬</div><div class="info"><b>蒜蓉时蔬</b><p>当季青菜，清爽解腻</p><div class="sale">月售 150</div></div><div class="right"><div class="price"><small>¥</small>16</div><div class="add">+</div></div></div>
+          <div class="dish"><div class="thumb" style="background:#F3EEFF">🍚</div><div class="info"><b>五常米饭</b><p>东北五常大米，现蒸</p><div class="sale">月售 900+</div></div><div class="right"><div class="price"><small>¥</small>3</div><div class="add">+</div></div></div>
+          <div class="dish"><div class="thumb" style="background:#FFE9E4">🌶️</div><div class="info"><b>小炒黄牛肉</b><p>现炒锅气，微辣可备注</p><div class="sale">月售 260 · 招牌</div></div><div class="right"><div class="price"><small>¥</small>48</div><div class="add">+</div></div></div>
+          <div class="dish"><div class="thumb" style="background:#EAF7EC">🥤</div><div class="info"><b>冰镇酸梅汤</b><p>解腻解辣，现熬</p><div class="sale">月售 500+</div></div><div class="right"><div class="price"><small>¥</small>8</div><div class="add">+</div></div></div>
+        </div>
+      </div>
+      <div class="cart-bar">
+        <div class="bag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg></div>
+        <div class="sum">¥96 <span>3 件 · 已省 ¥12 · AI 配餐</span></div>
+        <div class="go">去结算</div>
+      </div>
+    </div>
+    <div class="caption"><b>03 点餐模块</b><span>AI 配餐条 · 菜品分组 · 购物车</span></div>
+  </div>
+
+  <!-- 04 GROUP -->
+  <div class="cell" data-screen="group">
+    <div class="phone group-screen">
+      <div class="statusbar"><span>9:41</span><span class="right"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="battery"><i></i></span></span></div>
+      <div class="topbar">
+        <div class="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg></div>
+        <div class="title">拼单房间</div>
+        <div class="actions"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/></svg></div>
+      </div>
+      <div class="room-card">
+        <div class="row"><b>真香小馆 · 4 人拼单</b><span class="timer">18:30 截止</span></div>
+        <div class="sub">已加入 3 人 · 还差 1 人成团 · 已点 6 道菜</div>
+        <div class="avatars">
+          <div class="a">你</div><div class="a" style="background:#C9F0FF;color:#1B6B8A">周</div><div class="a" style="background:#FFE0EC;color:#A8315C">岚</div><div class="a empty">+</div>
+          <span class="invite">邀请好友加入</span>
+        </div>
+      </div>
+      <div class="ai-note">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14 9l6.5 2L14 13l-2 6.5L10 13 3.5 11 10 9l2-6.5Z"/></svg>
+        <div>AI 已按口味分栏：你不吃辣，小周重辣，阿岚在减脂。辣度与主食已分开装。</div>
+      </div>
+      <div class="seg"><span class="active">全部</span><span>我</span><span>小周</span><span>阿岚</span></div>
+      <div class="group-list">
+        <div class="g-item"><div class="thumb" style="background:#FFF1E6">🍲</div><div class="info"><b>番茄牛腩</b><span>不辣 · 儿童友好</span></div><span class="who">你</span><div class="p">¥38</div></div>
+        <div class="g-item"><div class="thumb" style="background:#FFE9E4">🌶️</div><div class="info"><b>麻辣香锅</b><span>重辣 · 加宽粉</span></div><span class="who">小周</span><div class="p">¥46</div></div>
+        <div class="g-item"><div class="thumb" style="background:#EAF7EC">🥗</div><div class="info"><b>鸡胸沙拉</b><span>少酱 · 高蛋白</span></div><span class="who">阿岚</span><div class="p">¥32</div></div>
+        <div class="g-item"><div class="thumb" style="background:#FFF7D6">🥚</div><div class="info"><b>儿童蒸蛋</b><span>少盐 · 赠米饭</span></div><span class="who">你</span><div class="p">¥12</div></div>
+        <div class="g-item"><div class="thumb" style="background:#EAF7EC">🥤</div><div class="info"><b>冰镇酸梅汤 ×3</b><span>解腻 · 拼单共享</span></div><span class="who">拼单</span><div class="p">¥18</div></div>
+        <div class="g-item"><div class="thumb" style="background:#F3EEFF">🍚</div><div class="info"><b>五常米饭 ×3</b><span>现蒸</span></div><span class="who">拼单</span><div class="p">¥9</div></div>
+      </div>
+      <div class="group-sum">
+        <div class="l">合计 <b>¥155</b><br>4 人 · 人均 ¥51.7 · 已用满减 ¥8</div>
+        <div class="btn">锁定菜单，去结算</div>
+      </div>
+      <div class="split-card">
+        <div class="split-head">AI 分账建议 <span>按菜品分，服务费均摊</span></div>
+        <div class="split-row"><span>你 · 牛腩 + 蒸蛋 + 饮品</span><b>¥59</b></div>
+        <div class="split-row"><span>小周 · 香锅 + 饮品</span><b>¥55</b></div>
+        <div class="split-row"><span>阿岚 · 沙拉 + 饮品</span><b>¥41</b></div>
+        <p>满减 ¥8 已按人数均摊，发起人代付后自动拆账</p>
+      </div>
+      <div class="invite-card"><b>还差 1 人成团</b><span>邀请好友一起拼，人均更低</span><span class="go">去邀请 →</span></div>
+    </div>
+    <div class="caption"><b>04 多人拼单</b><span>AI 口味分栏 · 各自加菜 · 合并结算</span></div>
+  </div>
+
+  <!-- 05 ORDER -->
+  <div class="cell" data-screen="order">
+    <div class="phone order-screen">
+      <div class="statusbar"><span>9:41</span><span class="right"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="battery"><i></i></span></span></div>
+      <div class="map">
+        <div class="map-top">
+          <div class="round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m15 18-6-6 6-6"/></svg></div>
+          <div class="title">订单跟踪</div>
+          <div class="round"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="3" y="13" width="4" height="7" rx="2"/><rect x="17" y="13" width="4" height="7" rx="2"/><path d="M19 20a3 3 0 0 1-3 3h-2"/></svg></div>
+        </div>
+        <div class="road"></div><div class="road two"></div>
+        <svg class="route" viewBox="0 0 220 120" fill="none">
+          <path d="M18 96 C50 80, 58 44, 92 38 S150 60, 188 22" stroke="#3E8BFF" stroke-width="4" stroke-linecap="round" stroke-dasharray="1 8"/>
+        </svg>
+        <div class="pin shop">店</div><div class="pin rider">骑</div><div class="pin home">家</div>
+        <div class="eta"><b>18:42 <small>送达</small></b><span class="live">● 实时</span><p>骑手距你 1.2km · 预计还有 8 分钟</p></div>
+      </div>
+      <div class="track-body">
+        <div class="track-title"><b>骑手已取餐，正在配送</b><span>联系商家</span></div>
+        <div class="timeline">
+          <div class="tl done"><div class="dot"></div><div class="txt"><b>商家已接单</b><span>真香小馆 · 金山店</span></div><div class="time">18:12</div></div>
+          <div class="tl done"><div class="dot"></div><div class="txt"><b>出餐完成</b><span>餐品已打包，等待骑手</span></div><div class="time">18:20</div></div>
+          <div class="tl now"><div class="dot"></div><div class="txt"><b>骑手已取餐</b><span>王师傅 · 正在赶往你的地址</span></div><div class="time">18:26</div></div>
+          <div class="tl"><div class="dot"></div><div class="txt"><b>预计送达</b><span>福建农林大学(金山校区) 北门</span></div><div class="time">18:42</div></div>
+        </div>
+        <div class="rider-card">
+          <div class="avatar">🛵</div><div class="info"><b>王师傅 · 4.9 分</b><span>已安全送达 3200+ 单</span></div>
+          <div class="call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M5 4h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/></svg></div>
+        </div>
+        <div class="after-sale">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14 9l6.5 2L14 13l-2 6.5L10 13 3.5 11 10 9l2-6.5Z"/></svg>
+          <div><b>遇到问题？让 AI 帮你处理</b><br><span>迟到 / 少餐 / 口味问题，可申请补偿</span></div>
+          <div class="go">去处理 →</div>
+        </div>
+        <div class="order-items">
+          <div class="oi-head">订单商品 <span>共 3 件</span></div>
+          <div class="oi"><i>1</i>番茄牛腩 <span>×1</span><b>¥38</b></div>
+          <div class="oi"><i>2</i>清蒸鲈鱼 <span>×1</span><b>¥42</b></div>
+          <div class="oi"><i>3</i>儿童蒸蛋 <span>×1</span><b>¥12</b></div>
+          <div class="oi" style="border-top:1px dashed #EEEDF3;padding-top:7px;color:#1D1D1F;font-weight:800;"><i style="background:#FFF3D6">券</i>已省 ¥12 <span></span><b style="color:#FF5A3C">¥96</b></div>
+        </div>
+        <div class="delivery-info"><b>配送</b> 北门 · 宿舍 6 栋 302 · 备注：不要辣，米饭分开装</div>
+        <div class="order-actions"><div class="ghost">联系骑手</div><div class="primary">再来一单</div></div>
+      </div>
+    </div>
+    <div class="caption"><b>05 履约跟踪</b><span>地图 · ETA · 时间线 · AI 售后</span></div>
+  </div>
+
+  <!-- 06 PROFILE -->
+  <div class="cell" data-screen="profile">
+    <div class="phone profile-screen">
+      <div class="statusbar" style="background:linear-gradient(90deg,#FFF0C4,#FFD84D);"><span>9:41</span><span class="right"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="battery"><i></i></span></span></div>
+      <div class="profile-head">
+        <div class="profile-row">
+          <div class="profile-avatar">🙂</div>
+          <div class="profile-info">
+            <b>真香用户 <span class="vip">黄金会员</span></b>
+            <p>本月已省 ¥46 · 连续下单 3 周</p>
+          </div>
+          <div class="edit">编辑</div>
+        </div>
+      </div>
+      <div class="profile-body">
+        <div class="member-card">
+          <div class="l"><b>真香会员 · 黄金</b><p>每月 6 张无门槛券 · 专属客服</p></div>
+          <div class="btn">查看权益</div>
+        </div>
+        <div class="pref-card">
+          <div class="pref-head">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14 9l6.5 2L14 13l-2 6.5L10 13 3.5 11 10 9l2-6.5Z"/></svg>
+            AI 更懂你
+            <span>编辑偏好 →</span>
+          </div>
+          <div class="pref-tags"><span>不吃辣</span><span>有小孩</span><span>人均 30-50</span><span>高蛋白</span><span>少油少盐</span></div>
+        </div>
+        <div class="quick-grid">
+          <div class="quick-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>地址</div>
+          <div class="quick-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1a2 2 0 0 0 0 4v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-1a2 2 0 0 0 0-4V8Z"/><path d="M14 6v12" stroke-dasharray="2 2"/></svg>优惠券</div>
+          <div class="quick-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.2"/><path d="M15.5 14.5c3 0 5.5 1.7 5.5 4.5"/></svg>拼单</div>
+          <div class="quick-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9Z"/></svg>收藏</div>
+          <div class="quick-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v14"/><path d="M4 19h16M8 9h8M8 13h5"/></svg>健康档案</div>
+          <div class="quick-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a8 8 0 0 1-8 8H7l-4 2 1.4-4.5A8 8 0 1 1 21 12Z"/></svg>客服</div>
+          <div class="quick-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5"/></svg>发票</div>
+          <div class="quick-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H10a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V10a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>设置</div>
+        </div>
+        <div class="report">
+          <div class="ring"></div>
+          <div><b>AI 饮食报告</b><p>本周 3 单，蔬菜偏少；建议加一份时蔬或水果。</p></div>
+          <div class="go">查看建议</div>
+        </div>
+        <div class="order-shortcuts">
+          <div class="os"><b>0</b>待付款<span>暂无</span></div>
+          <div class="os"><b>1</b>待接单<span>进行中</span></div>
+          <div class="os"><b>1</b>配送中<span>约 8 分钟</span></div>
+          <div class="os"><b>12</b>已完成<span>近 30 天</span></div>
+        </div>
+        <div class="settings-list">
+          <div class="setting-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>地址管理<span class="arrow">›</span></div>
+          <div class="setting-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16v10H4z"/><path d="M4 10h16"/></svg>支付方式<span class="arrow">›</span></div>
+          <div class="setting-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2 2"/></svg>隐私与设置<span class="arrow">›</span></div>
+        </div>
+        <div class="recent-order">
+          <div class="ro-head">最近订单 <span>全部 →</span></div>
+          <div class="ro-body">
+            <div class="ro-thumb">🍲</div>
+            <div class="ro-info"><b>真香小馆 · 番茄牛腩等 3 件</b>18:42 送达 · 实付 ¥96</div>
+            <div class="ro-btn">再来一单</div>
+          </div>
+        </div>
+        <div class="invite-banner">邀请好友得 <b>10 元券</b>，TA 首单再减 5<span class="go">去邀请 →</span></div>
+      </div>
+      <div class="tabbar">
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z"/></svg>首页</div>
+        <div class="tab ai-tab"><div class="ai-circle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 14 9l6.5 2L14 13l-2 6.5L10 13 3.5 11 10 9l2-6.5Z"/></svg></div>AI 管家</div>
+        <div class="tab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>订单</div>
+        <div class="tab active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>我的</div>
+      </div>
+    </div>
+    <div class="caption"><b>06 我的</b><span>会员 · AI 偏好 · 健康档案</span></div>
+  </div>
+
+</div>
+
+<script>
+  const screen = new URLSearchParams(location.search).get('screen');
+  if (screen) {
+    document.body.style.padding = '0';
+    document.body.style.background = '#fff';
+    document.querySelector('.board-head').style.display = 'none';
+    document.getElementById('grid').style.display = 'block';
+    document.querySelectorAll('.cell').forEach(cell => {
+      cell.style.display = cell.dataset.screen === screen ? 'flex' : 'none';
+      cell.style.gap = '0';
+      cell.querySelector('.caption').style.display = 'none';
+    });
+  }
+</script>
+</body>
+</html>

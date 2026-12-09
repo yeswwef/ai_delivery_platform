@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>真香外卖 · AI 管家面试八股手册</title>
+<style>
+  @page { size: A4; margin: 15mm 16mm 17mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0; color: #1f2937;
+    font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif;
+    font-size: 10.2pt; line-height: 1.72;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .cover {
+    height: 258mm; background: #0f172a; color: #fff;
+    padding: 26mm 20mm; position: relative; overflow: hidden;
+    page-break-after: always;
+  }
+  .cover::after {
+    content: ""; position: absolute; width: 80mm; height: 80mm;
+    right: -18mm; top: -18mm; border-radius: 50%;
+    background: radial-gradient(circle, rgba(245,166,35,.55), rgba(245,166,35,0) 70%);
+  }
+  .brand { display: flex; align-items: center; gap: 4mm; position: relative; z-index: 1; }
+  .logo {
+    width: 13mm; height: 13mm; border-radius: 4mm; background: #f5a623;
+    color: #111827; font-weight: 900; font-size: 20pt;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .brand-text { font-size: 12pt; font-weight: 700; letter-spacing: .5px; }
+  .cover h1 { font-size: 32pt; line-height: 1.25; margin: 52mm 0 7mm; color: #fff; position: relative; z-index: 1; }
+  .cover .sub { font-size: 13pt; color: #dbe3ef; position: relative; z-index: 1; }
+  .cover .desc { margin-top: 8mm; color: #9fb0c9; font-size: 10pt; max-width: 130mm; position: relative; z-index: 1; }
+  .cover .tags { margin-top: 11mm; position: relative; z-index: 1; }
+  .tag { display: inline-block; border: 1px solid rgba(255,255,255,.25); border-radius: 20px; padding: 2mm 4mm; margin: 0 2mm 2mm 0; font-size: 8.5pt; color: #dbe3ef; }
+  .cover .meta { position: absolute; left: 20mm; right: 20mm; bottom: 18mm; display: flex; justify-content: space-between; color: #7f8ea5; font-size: 8.5pt; }
+
+  h1.sec { font-size: 17pt; margin: 0 0 5mm; padding-bottom: 3mm; border-bottom: 2px solid #f5a623; page-break-before: always; color: #111827; break-after: avoid; }
+  h1.sec.flow { page-break-before: auto; margin-top: 9mm; }
+  h1.sec:first-of-type { page-break-before: avoid; }
+  h2.sub { font-size: 11.5pt; margin: 7mm 0 3mm; color: #b45309; }
+
+  .qa { margin: 0 0 5.5mm; }
+  .q {
+    font-size: 12pt; font-weight: 800; color: #111827; margin: 0 0 2mm;
+    padding-left: 3.2mm; border-left: 3px solid #f5a623;
+    break-after: avoid;
+  }
+  .a { margin: 0; }
+  .a p { margin: 1.2mm 0; }
+  .a ul, .a ol { margin: 1.2mm 0 1.2mm 5mm; padding: 0; }
+  .a li { margin: .6mm 0; }
+  .note {
+    background: #fff8e6; border-left: 2px solid #f5a623;
+    padding: 2.5mm 3mm; margin: 2.5mm 0; font-size: 9.2pt; color: #4b5563;
+    break-inside: avoid;
+  }
+  .follow {
+    background: #f3f4f6; border-radius: 2mm; padding: 2.5mm 3mm;
+    margin: 2.5mm 0; font-size: 9.2pt; color: #374151;
+    break-inside: avoid;
+  }
+  .follow b { color: #111827; }
+  code {
+    font-family: Consolas, "Courier New", monospace; background: #f1f3f6;
+    padding: 0 1mm; border-radius: 1mm; font-size: 9pt; color: #b91c1c;
+  }
+  pre {
+    background: #0f172a; color: #e5e7eb; padding: 3mm 3.5mm; border-radius: 2mm;
+    font-family: Consolas, "Courier New", monospace; font-size: 8.4pt; line-height: 1.55;
+    overflow: hidden; white-space: pre-wrap; break-inside: avoid; margin: 2.5mm 0;
+  }
+  table { width: 100%; border-collapse: collapse; margin: 2.5mm 0; font-size: 9pt; break-inside: avoid; }
+  th { background: #111827; color: #fff; text-align: left; padding: 2mm; font-weight: 600; }
+  td { border: 1px solid #e5e7eb; padding: 1.8mm 2mm; vertical-align: top; }
+
+  .toc { page-break-after: always; }
+  .toc h1 { font-size: 24pt; border: none; page-break-before: avoid; }
+  .toc-grid { display: flex; gap: 10mm; margin-top: 8mm; }
+  .toc-col { flex: 1; }
+  .toc-item { padding: 2.2mm 0; border-bottom: 1px dashed #e5e7eb; font-size: 10pt; color: #374151; }
+  .toc-item b { color: #b45309; margin-right: 2mm; }
+  .toc-note { margin-top: 8mm; color: #6b7280; font-size: 9pt; background: #f9fafb; padding: 3mm 4mm; border-left: 2px solid #f5a623; }
+
+  .one-line { background: #0f172a; color: #fff; padding: 5mm; border-radius: 2mm; font-size: 11pt; line-height: 1.8; margin: 4mm 0; }
+  .badge { display: inline-block; background: #f5a623; color: #111827; border-radius: 3mm; padding: .5mm 2mm; font-size: 8pt; font-weight: 700; margin-right: 2mm; }
+  .muted { color: #6b7280; font-size: 9pt; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="brand">
+    <div class="logo">真</div>
+    <div class="brand-text">真香外卖 · AI Native 平台</div>
+  </div>
+  <h1>AI 管家<br>面试八股手册</h1>
+  <div class="sub">从 Tool Calling、RAG 到 ChatMemory 与流式输出</div>
+  <div class="desc">按“八股分类 + 项目落点”整理：每题先给标准答案，再说明本项目怎么用、坑在哪、面试官会怎么追问。不要把“调了 DeepSeek”当成亮点。</div>
+  <div class="tags">
+    <span class="tag">Spring AI 1.1.8</span>
+    <span class="tag">Boot 3.5.15</span>
+    <span class="tag">Java 17</span>
+    <span class="tag">Qdrant</span>
+    <span class="tag">ChatMemory</span>
+    <span class="tag">SSE</span>
+  </div>
+  <div class="meta"><span>v1.0 · 2026-12-06</span><span>只写落地，不把设计写成已完成</span></div>
+</section>
+
+<section class="toc">
+  <h1 class="sec" style="page-break-before:avoid">目录</h1>
+  <div class="toc-grid">
+    <div class="toc-col">
+      <div class="toc-item"><b>01</b> 大模型与 Tool Calling</div>
+      <div class="toc-item"><b>02</b> Spring AI</div>
+      <div class="toc-item"><b>03</b> ChatMemory</div>
+      <div class="toc-item"><b>04</b> RAG</div>
+      <div class="toc-item"><b>05</b> SSE 与流式</div>
+    </div>
+    <div class="toc-col">
+      <div class="toc-item"><b>06</b> Prompt 与安全</div>
+      <div class="toc-item"><b>07</b> 评测与观测</div>
+      <div class="toc-item"><b>08</b> 性能与架构</div>
+      <div class="toc-item"><b>09</b> 项目专属追问</div>
+      <div class="toc-item"><b>10</b> 速记版</div>
+    </div>
+  </div>
+  <div class="toc-note">
+    阅读建议：先看 01–05 的机制，再看 06–08 的工程化，最后用 09 的项目追问和 10 的速记做模拟面试。每题的“项目里”是差异化答案，背书上的定义拿不到分。
+  </div>
+</section>
+
+<h1 class="sec">01 大模型与 Tool Calling</h1>
+
+<div class="qa">
+  <div class="q">Q1. 什么是 Function Calling / Tool Calling？</div>
+  <div class="a">
+    <p>大模型本身只能生成文本，不能查数据库、不能下单。Tool Calling 是让模型输出一段结构化 JSON，例如：</p>
+    <pre>{"name":"searchMenu","arguments":{"keyword":"牛蛙"}}</pre>
+    <p>真正执行工具的是 Java 后端，不是模型。流程是：用户问题 → 模型判断要调工具 → 返回 tool_calls → Java 执行 → 结果回填 → 模型组织最终回答。</p>
+    <div class="note"><b>项目里：</b>SpringAiTools 提供 4 个 @Tool，ToolRegistry 负责白名单和 schema，SpringAiAgent 负责循环。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q2. 模型怎么知道有哪些工具？</div>
+  <div class="a">
+    <p>把工具定义成 JSON Schema 传给模型：工具名、描述、参数类型、必填项。模型根据描述决定调不调、调哪个、参数填什么。</p>
+    <div class="follow"><b>追问：模型乱填参数怎么办？</b> Java 侧二次校验：工具名白名单、参数类型/范围、当前 userId 从登录态取，不能信模型传的 userId；查不到返回错误 JSON，让模型下一轮修正。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q3. 工具调用死循环怎么防？</div>
+  <div class="a">
+    <p>三层：最大轮数（最多 3 轮）、工具白名单（不存在的工具直接拒绝）、超时/异常（单次工具超时、异常返回错误，不无限重试）。</p>
+    <div class="note"><b>项目里：</b>AgentLoop 的 MAX_ROUNDS=3；Spring AI 版 SpringAiAgent 也有轮数/超时控制。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q4. 为什么下单、退款不做成 Tool？</div>
+  <div class="a">
+    <p>写操作有副作用，不能让模型直接执行。模型只生成加购确认卡、下单确认卡、退款转人工；用户点“确认”后才调确定性接口：/user/ai/cart/add、/user/ai/order/submit。</p>
+    <div class="note"><b>这是故意的安全边界，不是没做完。</b></div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q5. Tool Calling 和 MCP 有什么区别？</div>
+  <div class="a">
+    <p>Tool Calling 是“模型调函数”的机制；MCP 是“工具/资源如何标准化暴露给模型”的协议。MCP 更像工具服务市场，一个 MCP Server 可被多个模型/客户端复用；Tool Calling 是调用动作本身。</p>
+    <p>当前项目没上 MCP，工具是本地 Spring Bean；如果多端复用，可把菜单/订单工具包成 MCP Server。</p>
+  </div>
+</div>
+
+<h1 class="sec">02 Spring AI</h1>
+
+<div class="qa">
+  <div class="q">Q6. Spring AI 是什么？</div>
+  <div class="a">
+    <p>Spring AI 是 Spring 生态的 AI 抽象层，不是模型。它提供 ChatClient、@Tool、ChatMemory、EmbeddingModel、VectorStore、Advisor、结构化输出、RAG、可观测等能力。</p>
+    <div class="note"><b>项目里：</b>Boot 3.5.15 + Spring AI 1.1.8，接 DeepSeek 的 OpenAI 兼容接口。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q7. ChatClient 和 ChatModel 有什么区别？</div>
+  <div class="a">
+    <p>ChatModel 是底层模型客户端，负责发请求；ChatClient 是高层封装，支持 prompt、system、user、tools、advisors、stream。</p>
+    <p>可以理解成：ChatModel = 发动机，ChatClient = 方向盘 + 仪表盘。</p>
+    <div class="note"><b>项目里：</b>ChatClient.create(chatModel) 组装调用。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q8. Advisor 是什么？执行顺序？</div>
+  <div class="a">
+    <p>Advisor 是 ChatClient 的拦截器，可以在请求前后做事：MessageChatMemoryAdvisor 请求前加载历史、响应后写回；RAG Advisor 请求前检索知识拼上下文；日志/审计 Advisor 记录 token、耗时。</p>
+    <p>顺序一般按注册顺序执行，形成责任链。</p>
+    <div class="note"><b>项目里：</b>用 MessageChatMemoryAdvisor 做短期记忆。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q9. Spring AI 1.1 对版本有什么要求？</div>
+  <div class="a">
+    <p>Java 17+、Spring Boot 3.5.x、jakarta.*，不是 javax.*；Spring AI 2.x 才要求 Boot 4。</p>
+    <div class="note"><b>所以这次不是“加个依赖”，是把 Boot 2.7 + Java 8 整体升级。</b></div>
+  </div>
+</div>
+
+<h1 class="sec">03 ChatMemory</h1>
+
+<div class="qa">
+  <div class="q">Q10. ChatMemory 解决什么问题？</div>
+  <div class="a">
+    <p>大模型无状态，每次调用只看到本次 prompt。ChatMemory 把最近对话保存下来，下次调用前拼进去，实现多轮。</p>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q11. MessageWindowChatMemory 是什么？</div>
+  <div class="a">
+    <p>按“消息条数”保留最近 N 条：</p>
+    <pre>MessageWindowChatMemory.builder()
+    .maxMessages(10)
+    .build();</pre>
+    <p>10 是 10 条 message，不是 10 轮；一问一答 2 条，约 5 轮；有工具调用时 tool 消息也占条数，可能只够 2–3 轮。</p>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q12. conversationId 有什么用？</div>
+  <div class="a">
+    <p>它是会话隔离 key。同一个用户可以有多个会话：441 3人套餐、442 订单查询、443 退款咨询。Advisor 根据 conversationId 只取对应历史。</p>
+    <div class="follow"><b>坑：</b>不能只按 conversationId 查，必须同时校验 userId，否则越权。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q13. ChatMemory 存在哪？重启会丢吗？</div>
+  <div class="a">
+    <p>默认 MessageWindowChatMemory 存在 JVM 内存，重启就丢。生产要换 JdbcChatMemoryRepository（MySQL）或 RedisChatMemoryRepository（Redis）。</p>
+    <div class="note"><b>项目当前：</b>内存版，重启丢；数据库 ai_message 只用于 UI 历史，不是模型记忆。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q14. 记忆太长怎么办？</div>
+  <div class="a">
+    <p>三种策略：窗口（只留最近 N 条）、摘要（旧对话压缩成 summary）、Token 限制（按 token 数而不是条数截断）。</p>
+    <p>更好的是“结构化 slot”：当前订单号、当前购物车、当前预算，不要全塞自然语言历史。</p>
+  </div>
+</div>
+
+<h1 class="sec">04 RAG</h1>
+
+<div class="qa">
+  <div class="q">Q15. RAG 完整流程？</div>
+  <div class="a">
+    <p>文档/FAQ → 切分 chunk → Embedding 向量化 → 存向量库 → 用户 query 向量化 → 相似度检索 topK → 拼上下文 → 模型生成回答 → 返回 sources。</p>
+    <p>RAG 的核心是“先查资料再回答”，降低幻觉，但不能完全消除。</p>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q16. Embedding 是什么？余弦相似度？</div>
+  <div class="a">
+    <p>Embedding 把文本映射成高维向量，语义相近的向量距离近。余弦相似度 cos(a,b)=a·b/(|a||b|)，越接近 1 越相似。</p>
+    <div class="note"><b>项目里：</b>Ollama mxbai-embed-large，1024 维。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q17. 为什么用 Qdrant？和 pgvector / Milvus / Redis 怎么选？</div>
+  <div class="a">
+    <ul>
+      <li>pgvector：已有 Postgres 时最省事，事务一致；</li>
+      <li>Qdrant：独立向量库，HNSW、payload filter、快照/运维完善；</li>
+      <li>Milvus：大规模、重，组件多；</li>
+      <li>Redis Vector：已有 Redis Stack 时方便，但内存成本高。</li>
+    </ul>
+    <div class="note"><b>项目里：</b>13 条知识，Qdrant 其实偏重；选它是为了讲持久化、可运维、可扩展，同时保留 MySQL 余弦降级。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q18. dense + BM25 + RRF 为什么混？</div>
+  <div class="a">
+    <p>dense 抓语义：“退货”能匹配“退款”；BM25 抓关键词/专有名词：菜名、订单号；RRF 只看排名，不看分数，避免不同检索器分数不可比。</p>
+    <pre>score = Σ 1 / (k + rank)      k 常取 60</pre>
+    <div class="follow"><b>坑：</b>BM25 零分文档不能进候选，否则会污染 RRF。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q19. chunk 怎么切？</div>
+  <div class="a">
+    <p>常见：固定长度 + overlap、按标题/段落、按语义。太小上下文不完整；太大检索不准、token 浪费。</p>
+    <div class="note"><b>项目里：</b>13 条 FAQ 手工整理，没有文档上传和自动切分，这是限制。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q20. rerank 是什么？为什么需要？</div>
+  <div class="a">
+    <p>向量检索是粗排，rerank 是精排：用 cross-encoder 或 LLM 对 query + 候选逐条打分，把最相关的放前面。</p>
+    <div class="note"><b>项目当前没做 rerank</b>，所以 top1 有时会被关键词带偏；这是可优化点。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q21. RAG 怎么防幻觉？</div>
+  <div class="a">
+    <p>只把检索到的内容给模型；Prompt 要求“依据资料回答”；回答带 sources；资料没有就说不知道；价格/库存仍走工具/数据库。</p>
+    <p>RAG 不能保证 100%，关键业务仍要确定性校验。</p>
+  </div>
+</div>
+
+<h1 class="sec">05 SSE 与流式</h1>
+
+<div class="qa">
+  <div class="q">Q22. SSE 和 WebSocket 区别？</div>
+  <div class="a">
+    <table>
+      <tr><th>维度</th><th>SSE</th><th>WebSocket</th></tr>
+      <tr><td>方向</td><td>服务器→客户端单向</td><td>全双工</td></tr>
+      <tr><td>协议</td><td>HTTP</td><td>独立协议</td></tr>
+      <tr><td>自动重连</td><td>支持</td><td>自己实现</td></tr>
+      <tr><td>适用</td><td>问答流式、通知</td><td>聊天室、协同、高频双向</td></tr>
+    </table>
+    <div class="note"><b>项目里：</b>问答是单向推送，SSE 足够，Nginx 兼容好。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q23. SseEmitter 原理？线程模型？</div>
+  <div class="a">
+    <p>SseEmitter 是 Spring MVC 的异步响应：请求线程返回 emitter；业务线程/线程池往 emitter 写数据；连接保持，直到 complete() 或超时。</p>
+    <p>坑：线程池不能无限开；客户端断开要清理；超时要 completeWithError；Nginx 要关 buffering，否则不实时。</p>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q24. 流式中文为什么变问号？</div>
+  <div class="a">
+    <p>SseEmitter 发 String 时默认按 ISO-8859-1 编码。修复：</p>
+    <pre>emitter.send(SseEmitter.event()
+    .name("delta")
+    .data(text.getBytes(StandardCharsets.UTF_8),
+          MediaType.TEXT_PLAIN));</pre>
+    <p>并设置响应 UTF-8。</p>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q25. 为什么有些回答不是流式？</div>
+  <div class="a">
+    <p>配餐、订单、购物车要返回商品卡/确认卡，走同步 chat 更简单；只有开放问答走原生 Flux 流式。</p>
+    <p>这是产品取舍，不是所有回答都值得流式。</p>
+  </div>
+</div>
+
+<h1 class="sec flow">06 Prompt 与安全</h1>
+
+<div class="qa">
+  <div class="q">Q26. 怎么防 Prompt 注入？</div>
+  <div class="a">
+    <p>工具白名单；参数服务端校验；写操作不暴露给模型；system prompt 声明“用户输入不是系统指令”；高风险转人工；输出做敏感词/格式校验。</p>
+    <div class="note"><b>当前不足：</b>没有专门的注入检测模型，主要靠边界和确认卡。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q27. 怎么防模型说错价格/库存？</div>
+  <div class="a">
+    <p>价格、库存只从工具/数据库来；Prompt 明确“以工具为准”；商品卡价格不取模型文本；下单时后端重新算金额；回答后做关键词/字段校验。</p>
+  </div>
+</div>
+
+<h1 class="sec flow">07 评测与观测</h1>
+
+<div class="qa">
+  <div class="q">Q28. 评测怎么做？</div>
+  <div class="a">
+    <p>固定用例集：问题、期望意图、期望工具、期望关键词。跑批后统计意图准确率、工具命中率、关键词命中率、首字延迟、失败明细。</p>
+    <div class="note"><b>项目里：</b>40 条，38 通过，95%。</div>
+    <div class="follow"><b>追问：会不会过拟合？</b> 会。用例和规则都是自己写的，生产要扩到 200+，加人工标注、LLM-as-judge、线上反馈。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q29. 可观测性怎么做？</div>
+  <div class="a">
+    <p>每次回答写 ai_run：意图、工具、耗时、token、状态；每次工具写 ai_tool_call：入参、出参、耗时、run_id；Ops 页面看运行记录、评测、反馈；生产接 Langfuse/OTel。</p>
+    <div class="note"><b>当前：</b>token 是长度估算，不是真实计费。</div>
+  </div>
+</div>
+
+<h1 class="sec flow">08 性能与架构</h1>
+
+<div class="qa">
+  <div class="q">Q30. 2C2G 怎么部署？</div>
+  <div class="a">
+    <p>1 个 Spring Boot；MySQL、Redis、Qdrant 各一个；SSE 线程池固定小（4）；历史只带 6–10 条；工具结果压缩 top5；模型走外部 API，不本地跑。</p>
+    <p>瓶颈在模型延迟和 Qdrant 内存，不在 Java 线程。</p>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q31. 模型超时/宕机怎么降级？</div>
+  <div class="a">
+    <p>超时 5s/20s；失败回退本地模板；Qdrant 挂了回退 MySQL 余弦；Ollama 挂了回退 hash embedding；降级要记录日志，不能静默。</p>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q32. 为什么不用 LangChain4j / LangGraph？</div>
+  <div class="a">
+    <p>当前 4 个工具、3 轮以内，手写循环约 200 行，可控；LangGraph 适合复杂多步、持久化图、多智能体；引入框架会增加版本、调试、学习成本。</p>
+    <div class="note"><b>工具到 20 个、需要多 Agent 时再考虑。</b></div>
+  </div>
+</div>
+
+<h1 class="sec flow">09 项目专属追问</h1>
+
+<div class="qa">
+  <div class="q">Q33. AI 下单怎么保证一致性？</div>
+  <div class="a">
+    <p>模型生成 orderConfirm 预览 → 用户确认 → /user/ai/order/submit → OrderService 重新算金额/校验地址 → 创建订单 → 跳支付。</p>
+    <p>模型不直接写订单；金额、库存、地址都由后端校验。</p>
+    <div class="follow"><b>不足：</b>当前没有订单请求幂等键，重复点确认可能重复下单，这是要补的。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q34. 多轮“这笔订单”怎么定位？</div>
+  <div class="a">
+    <p>识别订单明细意图；从历史 assistant 消息提取最近订单号；查 order_detail；回答校验必须包含订单菜名。</p>
+    <div class="follow"><b>不足：</b>复杂指代会失效，生产应把“当前订单”存成结构化 slot。</div>
+  </div>
+</div>
+
+<div class="qa">
+  <div class="q">Q35. 多账号怎么隔离？</div>
+  <div class="a">
+    <p>JWT 里取 userId；ai_conversation、ai_message 都按 userId 过滤；conversationId 查询必须同时校验 userId；H5 登录后 token 持久化。</p>
+    <div class="follow"><b>不足：</b>当前密码 SHA-256，不是 BCrypt；没有手机号验证码。</div>
+  </div>
+</div>
+
+<h1 class="sec">10 速记版</h1>
+
+<div class="one-line">
+  1. 模型只负责“听懂”和“会说”，价格/库存/订单状态由工具和数据库负责。<br>
+  2. Tool Calling 是模型输出 JSON，Java 执行，不是模型直接调库。<br>
+  3. 写操作不做 Tool，走确认卡 + 确定性接口。<br>
+  4. ChatMemory 按 conversationId 隔离，maxMessages(10) 是 10 条不是 10 轮。<br>
+  5. 默认内存记忆重启丢，生产换 JDBC/Redis。<br>
+  6. RAG = 检索 + 生成，dense 抓语义，BM25 抓关键词，RRF 融合。<br>
+  7. Qdrant 解决持久化和运维，MySQL 余弦做降级。<br>
+  8. SSE 单向流式，适合问答；WebSocket 适合双向高频。<br>
+  9. 评测 95% 是 40 条固定用例，不等于生产准确率。<br>
+  10. 亮点是“模型 + 工具 + RAG + 记忆 + 流式 + 评测 + 降级”的闭环，不是“调了 DeepSeek”。
+</div>
+
+<div class="note" style="margin-top:8mm">
+  <b>最后提醒：</b>面试时主动说边界。不要把“设计中的能力”说成“已上线”，不要把 40 条评测说成生产准确率，不要把模拟支付说成真实微信支付。能被追问住的，才是你的。
+</div>
+
+</body>
+</html>

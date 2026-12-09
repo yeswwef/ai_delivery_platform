@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>3D 图标对比 · 真香外卖</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #eef1f7;
+    color: #111827;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { width: 1440px; padding: 44px 54px 40px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 26px; }
+  .eyebrow { color: #b45309; font-size: 13px; font-weight: 700; letter-spacing: 2px; margin-bottom: 8px; }
+  h1 { margin: 0; font-size: 38px; letter-spacing: 1px; }
+  .sub { color: #6b7280; font-size: 14px; margin-top: 10px; line-height: 1.7; }
+  .palette { display: flex; gap: 10px; align-items: center; font-size: 12px; color: #6b7280; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; margin-right: 5px; vertical-align: -1px; }
+  .panel { background: #fff; border-radius: 22px; padding: 22px 24px 20px; margin-bottom: 18px; box-shadow: 0 8px 28px rgba(17,24,39,.06); }
+  .set-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .set-name { font-size: 20px; font-weight: 800; }
+  .tag { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: #f3f4f6; color: #374151; }
+  .tag.free { background: #ecfdf5; color: #047857; }
+  .set-note { color: #6b7280; font-size: 12px; margin-left: auto; }
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+  .cell { text-align: center; }
+  .tile { height: 126px; border-radius: 24px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  .tile.yellow { background: #f5a623; }
+  .tile.purple { background: #7c5cfc; }
+  .tile.light { background: #f5f6fa; border: 1px solid #eceef4; }
+  .tile img.big { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 7px 7px rgba(0,0,0,.16)); }
+  .tile .smallwrap { position: absolute; right: 8px; bottom: 7px; width: 43px; height: 43px; border-radius: 12px; background: rgba(255,255,255,.92); display: flex; align-items: center; justify-content: center; }
+  .tile .smallwrap img { width: 34px; height: 34px; object-fit: contain; }
+  .cell .label { margin-top: 8px; font-size: 13px; font-weight: 700; }
+  .cell .en { color: #9ca3af; font-size: 10px; margin-top: 2px; }
+  .foot { display: grid; grid-template-columns: 1.35fr 1fr; gap: 18px; margin-top: 6px; }
+  .box { background: #111827; color: #e5e7eb; border-radius: 18px; padding: 18px 22px; font-size: 13px; line-height: 1.8; }
+  .box b { color: #fbbf24; }
+  .box .line { display: flex; gap: 10px; }
+  .box .k { color: #fbbf24; font-weight: 700; white-space: nowrap; }
+  .verdict { background: #fff7e6; border: 1px solid #fde8bf; border-radius: 18px; padding: 18px 22px; font-size: 13px; line-height: 1.9; color: #7c4a03; }
+  .verdict b { color: #b45309; }
+  .legend { margin-top: 10px; color: #9ca3af; font-size: 11px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="head">
+    <div>
+      <div class="eyebrow">ICON SYSTEM · REVIEW BOARD</div>
+      <h1>3D 图标对比：黄紫主色下的 3 套候选</h1>
+      <div class="sub">同一组 6 个场景：外卖、团购、会员、优惠券、客服、订单。每格主图 92px，右下角是 34px 缩小版，用来判断小尺寸是否还清楚。</div>
+    </div>
+    <div class="palette">
+      <span><i class="dot" style="background:#f5a623"></i>#F5A623</span>
+      <span><i class="dot" style="background:#7c5cfc"></i>#7C5CFC</span>
+      <span><i class="dot" style="background:#f5f6fa;border:1px solid #ddd"></i>白色卡片</span>
+    </div>
+  </div>
+
+  <section class="panel">
+    <div class="set-head">
+      <div class="set-name">A. Fluent Emoji 3D</div>
+      <span class="tag free">MIT · 免费商用</span>
+      <span class="tag">微软官方</span>
+      <div class="set-note">哑光、圆润、轻粘土；和黄色背景最稳</div>
+    </div>
+    <div class="grid">
+      <div class="cell"><div class="tile yellow"><img class="big" src="fluent-waimai.png"><div class="smallwrap"><img src="fluent-waimai.png"></div></div><div class="label">外卖</div><div class="en">Takeout box</div></div>
+      <div class="cell"><div class="tile purple"><img class="big" src="fluent-tuangou.png"><div class="smallwrap"><img src="fluent-tuangou.png"></div></div><div class="label">团购</div><div class="en">Shopping bags</div></div>
+      <div class="cell"><div class="tile light"><img class="big" src="fluent-vip.png"><div class="smallwrap"><img src="fluent-vip.png"></div></div><div class="label">会员</div><div class="en">Crown</div></div>
+      <div class="cell"><div class="tile yellow"><img class="big" src="fluent-coupon.png"><div class="smallwrap"><img src="fluent-coupon.png"></div></div><div class="label">优惠券</div><div class="en">Admission tickets</div></div>
+      <div class="cell"><div class="tile purple"><img class="big" src="fluent-service.png"><div class="smallwrap"><img src="fluent-service.png"></div></div><div class="label">客服</div><div class="en">Headphone</div></div>
+      <div class="cell"><div class="tile light"><img class="big" src="fluent-order.png"><div class="smallwrap"><img src="fluent-order.png"></div></div><div class="label">订单</div><div class="en">Receipt</div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="set-head">
+      <div class="set-name">B. 3Dicons</div>
+      <span class="tag free">CC0 · 免费商用</span>
+      <span class="tag">Blender 渲染</span>
+      <div class="set-note">高光塑料感、颜色更饱和；无订单/券专用图标，用 File/Card 替代</div>
+    </div>
+    <div class="grid">
+      <div class="cell"><div class="tile yellow"><img class="big" src="3dicons-waimai.png"><div class="smallwrap"><img src="3dicons-waimai.png"></div></div><div class="label">外卖</div><div class="en">Takeaway cup</div></div>
+      <div class="cell"><div class="tile purple"><img class="big" src="3dicons-tuangou.png"><div class="smallwrap"><img src="3dicons-tuangou.png"></div></div><div class="label">团购</div><div class="en">Gift</div></div>
+      <div class="cell"><div class="tile light"><img class="big" src="3dicons-vip.png"><div class="smallwrap"><img src="3dicons-vip.png"></div></div><div class="label">会员</div><div class="en">Trophy</div></div>
+      <div class="cell"><div class="tile yellow"><img class="big" src="3dicons-coupon.png"><div class="smallwrap"><img src="3dicons-coupon.png"></div></div><div class="label">优惠券</div><div class="en">Card</div></div>
+      <div class="cell"><div class="tile purple"><img class="big" src="3dicons-service.png"><div class="smallwrap"><img src="3dicons-service.png"></div></div><div class="label">客服</div><div class="en">Chat</div></div>
+      <div class="cell"><div class="tile light"><img class="big" src="3dicons-order.png"><div class="smallwrap"><img src="3dicons-order.png"></div></div><div class="label">订单</div><div class="en">File</div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="set-head">
+      <div class="set-name">C. Icons8 3D Fluency</div>
+      <span class="tag">免费需署名 / 付费免署名</span>
+      <span class="tag">高光更强</span>
+      <div class="set-note">数量大、食物类多；高光偏亮，黄底上要压一下</div>
+    </div>
+    <div class="grid">
+      <div class="cell"><div class="tile yellow"><img class="big" src="icons8-waimai.png"><div class="smallwrap"><img src="icons8-waimai.png"></div></div><div class="label">外卖</div><div class="en">Delivery</div></div>
+      <div class="cell"><div class="tile purple"><img class="big" src="icons8-tuangou.png"><div class="smallwrap"><img src="icons8-tuangou.png"></div></div><div class="label">团购</div><div class="en">Shopping bag</div></div>
+      <div class="cell"><div class="tile light"><img class="big" src="icons8-vip.png"><div class="smallwrap"><img src="icons8-vip.png"></div></div><div class="label">会员</div><div class="en">Crown</div></div>
+      <div class="cell"><div class="tile yellow"><img class="big" src="icons8-coupon.png"><div class="smallwrap"><img src="icons8-coupon.png"></div></div><div class="label">优惠券</div><div class="en">Ticket</div></div>
+      <div class="cell"><div class="tile purple"><img class="big" src="icons8-service.png"><div class="smallwrap"><img src="icons8-service.png"></div></div><div class="label">客服</div><div class="en">Headset</div></div>
+      <div class="cell"><div class="tile light"><img class="big" src="icons8-order.png"><div class="smallwrap"><img src="icons8-order.png"></div></div><div class="label">订单</div><div class="en">Receipt</div></div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <div class="box">
+      <div class="line"><span class="k">观察 1</span><span>A 最像一套系统，大小尺寸都稳；B 单看最精致，但高光在黄底上偏“跳”；C 最像电商图标库，食物类多，但高光最强。</span></div>
+      <div class="line"><span class="k">观察 2</span><span>缩到 34px 后，A 的轮廓最清楚；B 的杯子/礼物还能认；C 的票据/耳机开始糊。</span></div>
+      <div class="line"><span class="k">观察 3</span><span>紫色底上三套都能用；黄色底上 A 最稳，B/C 需要把高光压一点或加白色描边。</span></div>
+    </div>
+    <div class="verdict">
+      <b>建议：A 做首页 10 宫格底座，B 只用在会员/优惠券/活动弹窗，C 作为补充。</b><br>
+      不混用同一屏：首页统一 A；会员中心可单独用 B；C 只补 A/B 没有的“食物、饮料、套餐”场景。<br>
+      <span style="color:#9a6a1f">授权：A = MIT；B = CC0；C = 免费需署名，商用建议买授权。</span>
+    </div>
+  </div>
+  <div class="legend">图标仅用于内部视觉评审；A 来源 microsoft/fluentui-emoji，B 来源 realvjy/3dicons，C 来源 icons8 3D Fluency。</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>退款审批 · 真香外卖</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;background:#f5f6f8;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;color:#111827}
+  header{background:#ffc200;padding:18px 32px;display:flex;align-items:center;justify-content:space-between}
+  header h1{font-size:20px;margin:0} header a{color:#111827;text-decoration:none;font-size:13px;margin-left:16px}
+  main{max-width:1100px;margin:24px auto;padding:0 20px}
+  .card{background:#fff;border-radius:12px;padding:20px;box-shadow:0 4px 16px rgba(0,0,0,.05);margin-bottom:18px}
+  .row{display:flex;gap:10px;align-items:center;margin-bottom:14px}
+  select,button{font:inherit;border-radius:8px;border:1px solid #e5e7eb;padding:8px 12px;background:#fff}
+  button.primary{background:#ffc200;border-color:#ffc200;font-weight:700;cursor:pointer}
+  button.danger{background:#fff;color:#dc2626;border-color:#fecaca;cursor:pointer}
+  table{width:100%;border-collapse:collapse} th,td{padding:11px 10px;border-bottom:1px solid #f0f1f3;font-size:13px;text-align:left}
+  th{color:#6b7280;font-weight:600;background:#fafafa}
+  .tag{padding:3px 9px;border-radius:10px;font-size:12px;background:#f3f4f6;color:#4b5563}
+  .tag.PENDING{background:#fff7ed;color:#c2410c}.tag.APPROVED{background:#e8f8ef;color:#047857}.tag.REJECTED{background:#fef2f2;color:#b91c1c}
+  .empty{text-align:center;color:#9ca3af;padding:30px}
+  .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%) translateY(-20px);background:#111827;color:#fff;padding:10px 18px;border-radius:8px;opacity:0;transition:.2s;font-size:13px}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<header>
+  <h1>退款审批</h1>
+  <div><a href="/ops.html">AgentOps</a><a href="/">工作台</a></div>
+</header>
+<main>
+  <div class="card">
+    <div class="row">
+      <select id="status" onchange="load()">
+        <option value="PENDING">待审批</option>
+        <option value="">全部</option>
+        <option value="APPROVED">已通过</option>
+        <option value="REJECTED">已驳回</option>
+      </select>
+      <button onclick="load()">刷新</button>
+      <span id="count" style="color:#6b7280;font-size:13px"></span>
+    </div>
+    <table>
+      <thead><tr><th>ID</th><th>订单号</th><th>金额</th><th>原因</th><th>状态</th><th>时间</th><th>操作</th></tr></thead>
+      <tbody id="body"><tr><td colspan="7" class="empty">加载中…</td></tr></tbody>
+    </table>
+  </div>
+</main>
+<div id="toast" class="toast"></div>
+<script>
+function cookie(n){const m=document.cookie.match(new RegExp('(?:^|; )'+n+'=([^;]*)'));return m?decodeURIComponent(m[1]):''}
+function toast(t){const x=document.getElementById('toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),1800)}
+async function api(path,opt={}){
+  const r=await fetch('/api'+path,{...opt,headers:{'Content-Type':'application/json','token':cookie('token'),...opt.headers}})
+  return r.json()
+}
+function fmt(v){if(!v)return '-';if(Array.isArray(v)){const [y,m,d,h,mi]=v;return `${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')} ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`}return String(v).replace('T',' ').slice(0,16)}
+async function load(){
+  const status=document.getElementById('status').value
+  const res=await api('/agent/refunds?status='+encodeURIComponent(status))
+  const list=res.data||[]
+  document.getElementById('count').textContent='共 '+list.length+' 条'
+  document.getElementById('body').innerHTML=list.length?list.map(x=>`<tr>
+    <td>#${x.id}</td><td>${x.orderNumber||x.orderId}</td><td>¥${x.amount??x.orderAmount??'-'}</td>
+    <td>${x.reason||'-'}</td><td><span class="tag ${x.status}">${x.status}</span></td>
+    <td>${fmt(x.createdAt)}</td>
+    <td>${x.status==='PENDING'?`<button class="primary" onclick="act(${x.id},'approve')">通过</button> <button class="danger" onclick="act(${x.id},'reject')">驳回</button>`:'-'}</td>
+  </tr>`).join(''):'<tr><td colspan="7" class="empty">暂无退款申请</td></tr>'
+}
+async function act(id,type){
+  const remark=type==='approve'?'商家审核通过':'商家驳回'
+  const res=await api(`/agent/refunds/${id}/${type}`,{method:'POST',body:JSON.stringify({operator:'商家管理员',remark})})
+  toast(res.code===1?'操作成功':(res.msg||'操作失败'))
+  await load()
+}
+if (location.search.indexOf('embed=1') >= 0) {
+  document.querySelector('header').style.display = 'none'
+}
+load()
+</script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sky.mapper.AiOpsMapper">
+
+    <insert id="insertRun" parameterType="com.sky.entity.AiRun" useGeneratedKeys="true" keyProperty="id">
+        insert into ai_run
+        (conversation_id, message_id, user_id, intent, tool_name, mode, model,
+         rag_used, tool_count, latency_ms, first_token_ms, prompt_tokens, completion_tokens,
+         status, error_message, created_at)
+        values
+        (#{conversationId}, #{messageId}, #{userId}, #{intent}, #{toolName}, #{mode}, #{model},
+         #{ragUsed}, #{toolCount}, #{latencyMs}, #{firstTokenMs}, #{promptTokens}, #{completionTokens},
+         #{status}, #{errorMessage}, now())
+    </insert>
+
+    <select id="listRuns" resultType="java.util.Map">
+        select id, conversation_id as conversationId, user_id as userId,
+               intent, tool_name as toolName, mode, model,
+               rag_used as ragUsed, tool_count as toolCount,
+               latency_ms as latencyMs, first_token_ms as firstTokenMs,
+               prompt_tokens as promptTokens, completion_tokens as completionTokens,
+               status, error_message as errorMessage, created_at as createdAt
+        from ai_run
+        order by id desc
+        limit #{limit}
+    </select>
+
+    <select id="getRun" resultType="java.util.Map">
+        select id, conversation_id as conversationId, message_id as messageId, user_id as userId,
+               intent, tool_name as toolName, mode, model,
+               rag_used as ragUsed, tool_count as toolCount,
+               latency_ms as latencyMs, first_token_ms as firstTokenMs,
+               prompt_tokens as promptTokens, completion_tokens as completionTokens,
+               status, error_message as errorMessage, created_at as createdAt
+        from ai_run
+        where id = #{id}
+    </select>
+
+    <select id="listToolsByRun" resultType="java.util.Map">
+        select id, tool_name as toolName, request_json as requestJson,
+               response_json as responseJson, status, latency_ms as latencyMs,
+               created_at as createdAt
+        from ai_tool_call
+        where run_id = #{runId}
+        order by id asc
+    </select>
+
+    <select id="overview" resultType="java.util.Map">
+        select count(*) as totalRuns,
+               round(avg(latency_ms), 0) as avgLatency,
+               sum(case when rag_used = 1 then 1 else 0 end) as ragRuns,
+               sum(case when tool_count > 0 then 1 else 0 end) as toolRuns,
+               sum(case when status = 'SUCCESS' then 1 else 0 end) as successRuns
+        from ai_run
+    </select>
+
+    <select id="listEvalCases" resultType="java.util.Map">
+        select id, case_key as caseKey, question, expected_intent as expectedIntent,
+               expected_tool as expectedTool, expected_keyword as expectedKeyword, category
+        from ai_eval_case
+        where enabled = 1
+        order by id asc
+    </select>
+
+    <insert id="insertEvalRun">
+        insert into ai_eval_run (run_no, total, passed, score, detail_json, created_at)
+        values (#{runNo}, #{total}, #{passed}, #{score}, #{detailJson}, now())
+    </insert>
+
+    <select id="listEvalRuns" resultType="java.util.Map">
+        select id, run_no as runNo, total, passed, score, detail_json as detailJson,
+               created_at as createdAt
+        from ai_eval_run
+        order by id desc
+        limit #{limit}
+    </select>
+
+    <insert id="insertFeedback">
+        insert into ai_feedback
+        (run_id, conversation_id, message_id, user_id, rating, comment, created_at)
+        values
+        (#{runId}, #{conversationId}, #{messageId}, #{userId}, #{rating}, #{comment}, now())
+    </insert>
+
+    <select id="listFeedback" resultType="java.util.Map">
+        select id, run_id as runId, conversation_id as conversationId,
+               rating, comment, created_at as createdAt
+        from ai_feedback
+        order by id desc
+        limit #{limit}
+    </select>
+
+    <select id="getFeedback" resultType="java.util.Map">
+        select f.id, f.run_id as runId, f.conversation_id as conversationId,
+               f.rating, f.comment, r.intent, r.tool_name as toolName
+        from ai_feedback f
+        left join ai_run r on r.id = f.run_id
+        where f.id = #{id}
+    </select>
+
+    <select id="getQuestionByRunId" resultType="java.lang.String">
+        select m.content
+        from ai_message m
+        join ai_run r on r.conversation_id = m.conversation_id
+        where r.id = #{runId}
+          and m.role = 'user'
+          and m.id &lt; r.message_id
+        order by m.id desc
+        limit 1
+    </select>
+
+    <insert id="insertEvalCaseFromFeedback">
+        insert into ai_eval_case (case_key, question, expected_intent, expected_tool, category, enabled, created_at)
+        values (#{caseKey}, #{question}, #{expectedIntent}, #{expectedTool}, 'online_feedback', 1, now())
+        on duplicate key update question = values(question)
+    </insert>
+
+</mapper>

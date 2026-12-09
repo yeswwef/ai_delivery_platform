@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>P3 · AI Native 能力落地手册</title>
+<style>
+@page { size: A4; margin: 13mm 12mm 14mm; }
+* { box-sizing: border-box; }
+body { margin:0; font-family:"Noto Sans SC","Microsoft YaHei",sans-serif; color:#1f2937; font-size:9pt; line-height:1.62; }
+h1,h2,h3,h4 { margin:0; color:#111827; }
+p { margin:0 0 2.2mm; }
+ul,ol { margin:1.5mm 0 2.5mm; padding-left:5mm; }
+li { margin:0.7mm 0; }
+code { font-family:Consolas,"Courier New",monospace; font-size:8pt; background:#f3f4f6; border-radius:3px; padding:0.2mm 1mm; color:#7c2d12; }
+pre { font-family:Consolas,"Courier New",monospace; font-size:7.4pt; line-height:1.55; background:#0f172a; color:#e5e7eb; padding:3.2mm 4mm; border-radius:6px; overflow:hidden; white-space:pre-wrap; word-break:break-all; margin:2mm 0 3mm; }
+pre .c { color:#94a3b8; }
+.cover { height:267mm; border-radius:14px; padding:22mm 20mm; color:#fff; position:relative; overflow:hidden;
+  background:linear-gradient(135deg,#0b1020 0%,#151a3a 55%,#2e1a5e 100%); page-break-after:always; }
+.cover:before { content:""; position:absolute; right:-90px; top:-80px; width:300px; height:300px; border-radius:50%;
+  background:radial-gradient(circle,rgba(245,166,35,.50),transparent 68%); }
+.cover:after { content:""; position:absolute; left:-120px; bottom:-160px; width:420px; height:420px; border-radius:50%;
+  background:radial-gradient(circle,rgba(99,102,241,.32),transparent 70%); }
+.brand { display:flex; align-items:center; gap:10px; font-size:11pt; font-weight:700; position:relative; z-index:1; }
+.logo { width:36px; height:36px; border-radius:11px; background:#f5a623; color:#111827; display:flex; align-items:center; justify-content:center; font-size:19pt; }
+.cover h1 { position:relative; z-index:1; font-size:32pt; line-height:1.18; margin:44mm 0 6mm; letter-spacing:0.5px; color:#fff; }
+.cover .sub { position:relative; z-index:1; color:#c7d2fe; font-size:12.5pt; line-height:1.8; max-width:128mm; }
+.cover .tags { position:relative; z-index:1; margin-top:16mm; display:flex; gap:7px; flex-wrap:wrap; }
+.tag { border:1px solid rgba(255,255,255,.26); border-radius:20px; padding:3px 11px; font-size:8pt; color:#e5e7eb; }
+.cover .foot { position:absolute; left:20mm; right:20mm; bottom:18mm; display:flex; justify-content:space-between;
+  color:#a5b4fc; font-size:8pt; z-index:1; }
+.toc { page-break-after:always; }
+.toc h1 { font-size:22pt; border-bottom:2px solid #f5a623; padding-bottom:3mm; margin-bottom:6mm; }
+.toc .cols { columns:2; column-gap:14mm; }
+.toc a { display:block; color:#1f2937; text-decoration:none; padding:2.4mm 0; border-bottom:1px dotted #d1d5db; font-size:9.2pt; break-inside:avoid; }
+.toc a span { color:#9ca3af; margin-right:3mm; font-family:Consolas,monospace; font-size:8pt; }
+.chapter { page-break-before:always; }
+.chapter > h1 { font-size:20pt; border-bottom:2px solid #f5a623; padding-bottom:3mm; margin-bottom:4mm; }
+.lead { color:#4b5563; font-size:9.2pt; margin:2mm 0 5mm; }
+.step { border-left:3px solid #f5a623; padding-left:5mm; margin:0 0 8mm; break-inside:auto; }
+.step h2 { font-size:14.5pt; margin:0 0 1.5mm; }
+.step .stepno { color:#b45309; font-family:Consolas,monospace; font-size:8pt; letter-spacing:1px; }
+.step .goal { color:#4b5563; font-size:8.6pt; margin:1.5mm 0 3mm; }
+.step h3 { font-size:10pt; margin:4mm 0 1.5mm; color:#374151; break-after:avoid; }
+.step h3:before { content:"▍"; color:#f5a623; margin-right:1mm; }
+.tech { width:100%; border-collapse:collapse; margin:1.5mm 0 3mm; }
+.tech th { background:#111827; color:#fff; font-size:7.4pt; text-align:left; padding:2mm; }
+.tech td { border:1px solid #e5e7eb; font-size:7.4pt; padding:2mm; vertical-align:top; }
+.tech tr:nth-child(even) td { background:#f9fafb; }
+.tech .lvl { display:inline-block; border-radius:4px; padding:0.4mm 1.6mm; font-size:6.8pt; white-space:nowrap; }
+.l3 { background:#fef3c7; color:#92400e; }
+.l4 { background:#ede9fe; color:#5b21b6; }
+.l2 { background:#dbeafe; color:#1e40af; }
+.two { display:flex; gap:5mm; margin-top:2mm; break-inside:avoid; }
+.two > div { flex:1; background:#f8fafc; border:1px solid #e5e7eb; border-radius:6px; padding:3mm 4mm; }
+.two h4 { font-size:8.8pt; margin:0 0 1.5mm; color:#92400e; }
+.two ul { margin:0; padding-left:4mm; }
+.two li { font-size:7.6pt; margin:0.8mm 0; }
+.callout { background:#fffbeb; border-left:3px solid #f5a623; padding:3mm 4mm; border-radius:0 5px 5px 0; font-size:8.3pt; color:#78350f; margin:3mm 0; }
+.dark { background:#111827; color:#e5e7eb; border-radius:8px; padding:4mm; font-size:8.2pt; }
+.dark b { color:#fbbf24; }
+.flow { background:#f8fafc; border:1px solid #e5e7eb; border-radius:8px; padding:4mm; font-size:8.2pt; line-height:1.8; color:#334155; }
+.flow b { color:#92400e; }
+.kpi { display:flex; gap:3mm; margin:4mm 0 5mm; }
+.kpi div { flex:1; background:#f9fafb; border:1px solid #e5e7eb; border-radius:7px; padding:3mm; }
+.kpi b { display:block; font-size:16pt; color:#111827; }
+.kpi span { font-size:7.2pt; color:#6b7280; }
+table.matrix { width:100%; border-collapse:collapse; }
+table.matrix th { background:#111827; color:#fff; font-size:7.2pt; text-align:left; padding:1.8mm; }
+table.matrix td { border:1px solid #e5e7eb; font-size:7.1pt; padding:1.8mm; vertical-align:top; }
+table.matrix tr:nth-child(even) td { background:#f9fafb; }
+.qa { border-bottom:1px solid #e5e7eb; padding:2.6mm 0; break-inside:avoid; }
+.qa b { color:#92400e; }
+.small { font-size:7.4pt; color:#6b7280; }
+.pagebreak { page-break-before:always; }
+.toc-note { margin-top:8mm; background:#fffbeb; border-left:3px solid #f5a623; padding:3mm 4mm; font-size:8.2pt; color:#78350f; }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="brand"><div class="logo">真</div><div>真香外卖 · AI Native 平台</div></div>
+  <h1>P3 · AI Native<br>能力落地手册</h1>
+  <div class="sub">从 AI 对话、RAG、AI 下单到可观测评测<br>每一步：用了什么技术、技术多深、怎么用、面试怎么答、还能怎么优化</div>
+  <div class="tags">
+    <span class="tag">P3.1 对话 / 工具 / SSE</span>
+    <span class="tag">P3.2 向量 RAG</span>
+    <span class="tag">P3.3 AI 下单 / 模拟支付</span>
+    <span class="tag">P3.4 运行观测 / 评测</span>
+    <span class="tag">15 个步骤</span>
+    <span class="tag">40+ 面试问题</span>
+  </div>
+  <div class="foot"><span>v1.0 · 2026-12-05</span><span>只写已落地，不把设计写成已实现</span></div>
+</div>
+
+<div class="toc">
+  <h1>目录</h1>
+  <div class="cols">
+    <a href="#c1"><span>01</span>P3 全景：四个阶段与一条主线</a>
+    <a href="#c2"><span>02</span>P3.1 对话、工具与流式</a>
+    <a href="#s1"><span>2.1</span>会话与消息落库</a>
+    <a href="#s2"><span>2.2</span>LLM Client 与 Prompt</a>
+    <a href="#s3"><span>2.3</span>Tool Schema 与 Agent Loop</a>
+    <a href="#s4"><span>2.4</span>业务工具：菜单 / 购物车 / 订单</a>
+    <a href="#s5"><span>2.5</span>SSE 流式输出</a>
+    <a href="#c3"><span>03</span>P3.2 向量 RAG</a>
+    <a href="#s6"><span>3.1</span>知识表与增量重建</a>
+    <a href="#s7"><span>3.2</span>Embedding 与 Ollama</a>
+    <a href="#s8"><span>3.3</span>BM25 + RRF 混合检索</a>
+    <a href="#s9"><span>3.4</span>RAG 接入主流程</a>
+    <a href="#c4"><span>04</span>P3.3 AI 下单与模拟支付</a>
+    <a href="#s10"><span>4.1</span>订单预览与确认卡</a>
+    <a href="#s11"><span>4.2</span>创建订单与事务</a>
+    <a href="#s12"><span>4.3</span>模拟支付与状态机</a>
+    <a href="#c5"><span>05</span>P3.4 可观测与评测</a>
+    <a href="#s13"><span>5.1</span>ai_run / ai_tool_call</a>
+    <a href="#s14"><span>5.2</span>20 条评测集</a>
+    <a href="#s15"><span>5.3</span>Ops 与用户反馈</a>
+    <a href="#c6"><span>06</span>高频面试题与答题骨架</a>
+    <a href="#c7"><span>07</span>优化方案与平替矩阵</a>
+    <a href="#c8"><span>08</span>一页纸速记</a>
+  </div>
+  <div class="toc-note">
+    阅读建议：先读 01 全景，再按阶段读步骤。每一步都按“目标 → 技术 → 怎么用 → 面试 → 优化/平替”组织。技术深度分四档：L1 了解、L2 会用、L3 掌握（能讲原理与排障）、L4 能改造/调优。
+  </div>
+</div>
+
+<div class="chapter" id="c1">
+  <h1>01 P3 全景：四个阶段与一条主线</h1>
+  <p class="lead">P3 的目标不是“接一个大模型”，而是把模型放进真实业务约束里：能问答、能查数据、能调工具、能下单、能观测、能评测。</p>
+
+  <div class="kpi">
+    <div><b>4</b><span>P3 子阶段</span></div>
+    <div><b>15</b><span>关键步骤</span></div>
+    <div><b>26</b><span>当前 AI 运行数</span></div>
+    <div><b>14/20</b><span>评测通过（70 分）</span></div>
+  </div>
+
+  <h3>1.1 四个阶段</h3>
+  <table class="matrix">
+    <tr><th style="width:14%">阶段</th><th style="width:22%">目标</th><th style="width:38%">已落地</th><th style="width:26%">边界</th></tr>
+    <tr><td><b>P3.1</b></td><td>AI 对话 + 工具 + 流式</td><td>会话/消息、DeepSeek/本地模板、4 个工具、AgentLoop、SSE、H5 聊天、加购/订单确认</td><td>最多 3 轮工具；写操作必须确认；不做多智能体</td></tr>
+    <tr><td><b>P3.2</b></td><td>向量 RAG</td><td>13 条知识、1024 维、dense+BM25+RRF、来源展示、重建接口</td><td>无文档上传/自动切片；无 ANN；知识量小</td></tr>
+    <tr><td><b>P3.3</b></td><td>AI 下单 + 模拟支付</td><td>订单预览卡、确认下单、跳支付、模拟支付成功、订单 80 验证</td><td>模拟支付；多轮重复下单未做防重；无地址分支未单独验收</td></tr>
+    <tr><td><b>P3.4</b></td><td>可观测 + 评测 + 反馈</td><td>ai_run/ai_tool_call、20 条评测 14/20、Ops 页面、用户反馈</td><td>70 分基线；Ops 未挂侧边栏；无 token 成本</td></tr>
+  </table>
+
+  <h3>1.2 一条主线</h3>
+  <div class="flow">
+    <b>用户提问</b> → <b>意图路由</b>（规则 + 模型）→ <b>知识/工具</b>（RAG / 菜单 / 购物车 / 订单）→ <b>回答生成</b>（DeepSeek 或本地模板）→ <b>SSE 流式返回</b> → <b>落库</b>（ai_message / ai_run / ai_tool_call）→ <b>Ops 观测与评测</b>
+  </div>
+  <p class="small" style="margin-top:2mm">关键原则：模型负责“理解与表达”，业务事实由工具/数据库负责；价格、库存、订单状态不以模型输出为准。</p>
+
+  <h3>1.3 数据与代码地图</h3>
+  <table class="tech">
+    <tr><th style="width:22%">层</th><th style="width:40%">内容</th><th style="width:38%">关键文件/表</th></tr>
+    <tr><td>前端</td><td>H5 AI 聊天页、商品卡、确认卡、订单跳转、复制/反馈</td><td><code>web-user/pages/ai/index.vue</code></td></tr>
+    <tr><td>接口</td><td><code>/user/ai/chat</code>、<code>/chat/stream</code>、<code>/order/submit</code>、<code>/feedback</code></td><td><code>AiController.java</code></td></tr>
+    <tr><td>编排</td><td>意图识别、工具注册、AgentLoop、RAG 接入</td><td><code>AiServiceImpl.java</code>、<code>ai/agent/*</code></td></tr>
+    <tr><td>RAG</td><td>Embedding、BM25、RRF、重建</td><td><code>ai/rag/*</code></td></tr>
+    <tr><td>模型</td><td>DeepSeek OpenAI 兼容接口；无 key 时本地模板</td><td><code>LlmClient.java</code></td></tr>
+    <tr><td>数据</td><td>会话、消息、运行、工具、反馈、知识、评测</td><td><code>ai_*</code>、<code>agent_*</code></td></tr>
+    <tr><td>Ops</td><td>运行记录、评测、反馈</td><td><code>ops.html</code>、<code>AiOpsController.java</code></td></tr>
+  </table>
+
+  <div class="callout">
+    面试先说边界：<b>已经落地的说细节，设计中的说取舍，没做的直接承认。</b>P3 最容易翻车的是把“设计过”说成“上线了”。
+  </div>
+</div>
+
+<div class="chapter" id="c2">
+  <h1>02 P3.1 对话、工具与流式</h1>
+  <p class="lead">这一阶段解决“AI 能不能真的帮用户办事”：先有会话，再有模型，再有工具，最后才是流式体验。</p>
+
+  <section class="step" id="s1">
+    <div class="stepno">STEP 01</div>
+    <h2>会话与消息落库</h2>
+    <p class="goal">目标：每次对话可追溯；用户问、AI 答、来源、时间都能回放。</p>
+
+    <h3>链路</h3>
+    <p><code>POST /user/ai/chat</code> → 查/建 <code>ai_conversation</code> → 插入 user <code>ai_message</code> → 生成回答 → 插入 assistant <code>ai_message</code> → 更新会话时间。</p>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>MySQL 8 / InnoDB</td><td>关系型数据库，支持事务、索引、行锁；业务事实的最终存储。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>ai_conversation</code> 存会话，<code>ai_message</code> 存消息；<code>conversation_id</code> 建索引。</td></tr>
+      <tr><td>MyBatis</td><td>SQL 映射框架，SQL 可控、便于排障。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>AiMapper</code> 的 <code>insertConversation/insertMessage/listMessages</code>。</td></tr>
+      <tr><td>Flyway</td><td>数据库版本迁移工具，用版本号管理 DDL。</td><td><span class="lvl l3">L3 掌握</span></td><td>V5 建 AI 表；V9 加 <code>ai_run</code> 等，启动自动迁移。</td></tr>
+    </table>
+
+    <h3>关键代码</h3>
+    <pre><span class="c">// AiServiceImpl.chat 的核心顺序</span>
+AiConversation conversation = aiMapper.getConversation(id, userId);
+if (conversation == null) {
+    conversation = new AiConversation();
+    conversation.setUserId(userId);
+    conversation.setTitle("新会话");
+    aiMapper.insertConversation(conversation);
+}
+
+AiMessage userMsg = new AiMessage();
+userMsg.setConversationId(conversation.getId());
+userMsg.setRole("user");
+userMsg.setContent(message);
+aiMapper.insertMessage(userMsg);
+
+<span class="c">// ... 生成回答 ...</span>
+aiMapper.insertMessage(assistantMsg);
+aiMapper.touchConversation(conversation.getId());</pre>
+
+    <h3>为什么这样设计</h3>
+    <ul>
+      <li><b>会话和消息拆表</b>：会话列表只查标题/时间，不必扫全部消息。</li>
+      <li><b>消息不存 JSON 大对象</b>：一条消息一行，便于分页、审计、按角色统计。</li>
+      <li><b>不把 run 混进 message</b>：消息是内容，run 是执行，职责不同。</li>
+    </ul>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>为什么消息不直接存一个 JSON？</li>
+        <li>会话列表怎么做分页/排序？</li>
+        <li>消息表大了怎么归档/分区？</li>
+        <li>插入 user 和 assistant 两条消息要不要同一事务？</li>
+        <li>用户重复发送同一条消息怎么防重？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：最近 N 条消息 Redis 缓存；冷数据归档。</li>
+        <li>优化：消息表按 <code>conversation_id, id</code> 联合索引。</li>
+        <li>平替：MongoDB 文档模型；PostgreSQL JSONB。</li>
+        <li>平替：Redis Stream 做短期会话，MySQL 落长期。</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="step" id="s2">
+    <div class="stepno">STEP 02</div>
+    <h2>LLM Client 与 Prompt</h2>
+    <p class="goal">目标：把模型调用封装成可替换的客户端；有 key 走 DeepSeek，没 key 走本地模板，保证演示不挂。</p>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>HTTP / RestTemplate</td><td>同步 HTTP 客户端；连接/读取超时、JSON 请求体。</td><td><span class="lvl l3">L3 掌握</span></td><td>POST <code>/chat/completions</code>，5s 连接、20s 读取；失败降级。</td></tr>
+      <tr><td>OpenAI 兼容协议</td><td>DeepSeek/Qwen/GLM 等普遍兼容 chat completions 结构。</td><td><span class="lvl l3">L3 掌握</span></td><td>复用 <code>messages/tools/tool_choice</code>，换模型只改 baseUrl/model。</td></tr>
+      <tr><td>Prompt Engineering</td><td>用 system prompt 约束角色、边界、输出风格。</td><td><span class="lvl l3">L3 掌握</span></td><td>system 里写“价格/库存以工具为准”“不编造”“写操作先确认”。</td></tr>
+    </table>
+
+    <h3>关键代码</h3>
+    <pre><span class="c">// LlmClient：有 key 走模型，无 key 返回 null，由上层本地模板兜底</span>
+public String chat(String systemPrompt, String userPrompt) {
+    if (apiKey == null || apiKey.isBlank()) {
+        return null;
+    }
+    List&lt;Map&lt;String, String&gt;&gt; messages = new ArrayList&lt;&gt;();
+    messages.add(Map.of("role", "system", "content", systemPrompt));
+    messages.add(Map.of("role", "user", "content", userPrompt));
+
+    Map&lt;String, Object&gt; body = new HashMap&lt;&gt;();
+    body.put("model", model);
+    body.put("messages", messages);
+    body.put("temperature", 0.3);
+    body.put("max_tokens", 600);
+    body.put("stream", false);
+
+    String response = restTemplate.postForObject(
+            baseUrl + "/chat/completions",
+            new HttpEntity&lt;&gt;(body, headers), String.class);
+    return parseContent(response);
+}</pre>
+
+    <h3>为什么这样设计</h3>
+    <ul>
+      <li><b>模型不是硬依赖</b>：没 key 时本地模板仍能回答 FAQ/配餐，避免演示翻车。</li>
+      <li><b>温度 0.3</b>：业务问答要稳定，不要发散。</li>
+      <li><b>max_tokens 600</b>：控制延迟和成本，回答太长用户也不看。</li>
+      <li><b>不把 key 写进代码</b>：配置从环境变量/配置文件读取，代码里不硬编码。</li>
+    </ul>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>怎么保证模型输出稳定？</li>
+        <li>模型超时/限流/余额不足怎么处理？</li>
+        <li>Prompt 注入怎么防？</li>
+        <li>为什么 temperature 设 0.3？</li>
+        <li>key 怎么管理？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：重试 + 熔断 + 模型路由；流式降低首字延迟。</li>
+        <li>优化：输出 JSON 校验；关键字段二次校验。</li>
+        <li>平替：Qwen / GLM / OpenAI / Ollama 本地模型。</li>
+        <li>平替：Spring AI / LangChain4j 的 ChatClient 封装。</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="step" id="s3">
+    <div class="stepno">STEP 03</div>
+    <h2>Tool Schema 与 Agent Loop</h2>
+    <p class="goal">目标：让模型不是“只会说”，而是能调用真实菜单/购物车/订单工具；同时把循环、白名单、最大轮次管住。</p>
+
+    <h3>链路</h3>
+    <div class="flow">
+      user → system prompt + 最近 6 条历史 → 模型返回 <code>tool_calls</code> → ToolRegistry 校验并执行 → 结果以 <code>role=tool</code> 回填 → 模型生成最终回答；最多 3 轮。
+    </div>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>Function Calling</td><td>用 JSON Schema 描述工具名、参数、用途，模型选择调用。</td><td><span class="lvl l4">L4 能改造</span></td><td>4 个工具：<code>searchMenu/getCart/recommendCombo/getLatestOrder</code>。</td></tr>
+      <tr><td>Agent Loop</td><td>模型→工具→模型的多轮循环，需上限、超时、错误处理。</td><td><span class="lvl l4">L4 能改造</span></td><td><code>AgentLoop.run</code> 最多 3 轮；工具异常返回错误 JSON，不抛穿。</td></tr>
+      <tr><td>Tool Registry</td><td>工具注册表，统一 schema、白名单、执行入口。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>ToolRegistry.schemas()</code> 给模型；<code>execute()</code> 只允许已注册工具。</td></tr>
+    </table>
+
+    <h3>关键代码</h3>
+    <pre><span class="c">// 工具 schema（简化）</span>
+{
+  "type": "function",
+  "function": {
+    "name": "searchMenu",
+    "description": "按关键词/价格/辣度搜索真实菜单",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "keyword": {"type": "string"},
+        "maxPrice": {"type": "number"},
+        "spicy": {"type": "boolean"}
+      }
+    }
+  }
+}
+
+<span class="c">// AgentLoop：最多 3 轮</span>
+for (int round = 0; round &lt; 3; round++) {
+    LlmResponse resp = llmClient.chatWithTools(messages, tools);
+    if (resp.getToolCalls().isEmpty()) {
+        return buildResult(resp.getContent(), traces);
+    }
+    messages.add(assistantMessageWithToolCalls(resp));
+    for (ToolCall call : resp.getToolCalls()) {
+        Map&lt;String,Object&gt; result = registry.execute(call.getName(), userId, call.getArguments());
+        messages.add(toolMessage(call.getId(), result));
+    }
+}</pre>
+
+    <h3>为什么手写 Loop，不用 LangChain</h3>
+    <ul>
+      <li>项目是 Spring Boot 2.7.3 + Java 8 语言级别，引入新 Agent 框架的兼容/学习成本高。</li>
+      <li>只有 4 个工具、3 轮以内，手写循环更可控、可排障。</li>
+      <li>面试时能讲清 <code>tool_calls → tool result → 再生成</code> 的协议细节。</li>
+    </ul>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>模型怎么知道有哪些工具？</li>
+        <li>工具参数不合法/工具超时怎么办？</li>
+        <li>怎么防止无限循环？</li>
+        <li>多个工具能并行吗？</li>
+        <li>为什么不用 LangChain/Spring AI？</li>
+        <li>工具调用怎么防重复副作用？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：只读工具并行；写工具串行 + 幂等键。</li>
+        <li>优化：计划/执行分离；结构化输出校验。</li>
+        <li>平替：Spring AI Tool Calling、LangChain4j、LangGraph。</li>
+        <li>平替：MCP Server 把工具标准化给多端复用。</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="step" id="s4">
+    <div class="stepno">STEP 04</div>
+    <h2>业务工具：菜单 / 购物车 / 订单</h2>
+    <p class="goal">目标：模型能查到真实菜、真实购物车、真实订单；但价格、库存、状态仍以数据库为准。</p>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>MyBatis + 业务 Service</td><td>复用现有菜单/购物车/订单服务，不另写一套。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>MenuTool</code> 查 <code>dish</code>；<code>CartTool</code> 查 <code>shopping_cart</code>；<code>OrderTool</code> 查最近订单。</td></tr>
+      <tr><td>服务端校验</td><td>价格/库存/权限不信任模型输出。</td><td><span class="lvl l3">L3 掌握</span></td><td>工具返回 DB 价格；创建订单时 <code>OrderService</code> 再算一遍。</td></tr>
+      <tr><td>确认式写操作</td><td>模型不能直接下单/扣款，必须用户确认。</td><td><span class="lvl l3">L3 掌握</span></td><td>加购前返回 <code>confirm</code>；下单前返回 <code>orderConfirm</code>。</td></tr>
+    </table>
+
+    <h3>四个工具</h3>
+    <table class="matrix">
+      <tr><th>工具</th><th>入参</th><th>返回</th><th>边界</th></tr>
+      <tr><td><code>searchMenu</code></td><td>keyword / maxPrice / spicy</td><td>菜品列表</td><td>只读；辣度过滤；价格来自 DB</td></tr>
+      <tr><td><code>getCart</code></td><td>userId</td><td>购物车 items / count / total</td><td>只读；按用户隔离</td></tr>
+      <tr><td><code>recommendCombo</code></td><td>people / budget / spicy / keyword</td><td>荤素主食组合</td><td>预算内；不承诺库存</td></tr>
+      <tr><td><code>getLatestOrder</code></td><td>userId</td><td>最近订单</td><td>只读；不返回他人订单</td></tr>
+    </table>
+
+    <h3>关键原则</h3>
+    <div class="callout">
+      模型是“导购/翻译”，不是“收银员”。<b>价格、库存、优惠、订单状态必须由工具/数据库确认。</b>
+    </div>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>模型会不会把价格说错？怎么防？</li>
+        <li>加购是模型直接写库吗？</li>
+        <li>工具怎么保证用户只能看自己的订单？</li>
+        <li>工具返回太多数据怎么办？</li>
+        <li>工具失败时模型怎么回答？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：工具结果压缩（只给 title/price/id）。</li>
+        <li>优化：工具级 ACL、超时、降级。</li>
+        <li>平替：MCP Server 统一暴露给多端。</li>
+        <li>平替：GraphQL/BFF 聚合查询。</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="step" id="s5">
+    <div class="stepno">STEP 05</div>
+    <h2>SSE 流式输出</h2>
+    <p class="goal">目标：把“等 5 秒一次性出答案”变成“先出思考态，再逐字输出”，降低首字延迟。</p>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>SSE（Server-Sent Events）</td><td>基于 HTTP 的单向服务端推送，文本协议 <code>event/data</code>。</td><td><span class="lvl l3">L3 掌握</span></td><td>后端 <code>SseEmitter</code> 发 <code>thinking/meta/delta/done</code>。</td></tr>
+      <tr><td>fetch ReadableStream</td><td>浏览器流式读取响应体，逐块解析 SSE。</td><td><span class="lvl l3">L3 掌握</span></td><td>H5 <code>streamChat()</code> 按 <code>\n\n</code> 分帧，<code>delta</code> 入队逐字渲染。</td></tr>
+      <tr><td>UTF-8 / Content-Type</td><td>SSE 文本编码与媒体类型。</td><td><span class="lvl l3">L3 掌握</span></td><td>中文必须用 UTF-8 字节 + <code>text/plain;charset=UTF-8</code>，否则变 <code>?</code>。</td></tr>
+    </table>
+
+    <h3>关键代码</h3>
+    <pre><span class="c">// 后端：SseEmitter 发事件（中文用 UTF-8 字节）</span>
+emitter.send(SseEmitter.event()
+        .name("meta")
+        .data(objectMapper.writeValueAsString(meta), MediaType.APPLICATION_JSON));
+
+emitter.send(SseEmitter.event()
+        .name("delta")
+        .data(delta.getBytes(StandardCharsets.UTF_8), MediaType.TEXT_PLAIN));
+
+<span class="c">// H5：逐块解析</span>
+const reader = response.body.getReader();
+const decoder = new TextDecoder("utf-8");
+let buffer = "";
+while (true) {
+  const { done, value } = await reader.read();
+  if (done) break;
+  buffer += decoder.decode(value, { stream: true });
+  const frames = buffer.split("\n\n");
+  buffer = frames.pop();
+  frames.forEach(handleFrame);
+}</pre>
+
+    <h3>为什么用 SSE，不用 WebSocket</h3>
+    <ul>
+      <li>问答是单向推送，SSE 足够；WebSocket 双向能力用不上。</li>
+      <li>SSE 走普通 HTTP，Nginx/网关兼容成本低。</li>
+      <li>H5/小程序都能用 fetch/request 流式读取。</li>
+    </ul>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>SSE 和 WebSocket 区别？</li>
+        <li>断线怎么重连？</li>
+        <li>Nginx 缓冲导致不流式怎么办？</li>
+        <li>中文乱码怎么排？</li>
+        <li>流式结束/异常怎么通知前端？</li>
+        <li>如何做背压/限流？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：心跳、event id、Last-Event-ID 断点续传。</li>
+        <li>优化：<code>X-Accel-Buffering: no</code>，关代理缓冲。</li>
+        <li>优化：线程池隔离，避免阻塞 Tomcat。</li>
+        <li>平替：WebSocket、长轮询、gRPC stream。</li>
+      </ul></div>
+    </div>
+  </section>
+</div>
+
+<div class="chapter" id="c3">
+  <h1>03 P3.2 向量 RAG</h1>
+  <p class="lead">这一阶段解决“AI 怎么知道店里的规则”：不靠模型记忆，而是把 13 条知识做成可检索的向量 + 关键词索引。</p>
+
+  <section class="step" id="s6">
+    <div class="stepno">STEP 06</div>
+    <h2>知识表与增量重建</h2>
+    <p class="goal">目标：知识可维护、可增量向量化，不每次全量重跑。</p>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>MySQL + Flyway V6</td><td>知识块表 + 向量列，版本化迁移。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>ai_knowledge_chunk</code> 加 <code>embedding/embedding_model/content_hash/embedded_at</code>。</td></tr>
+      <tr><td>MD5 增量</td><td>标题+正文哈希，判断内容是否变化。</td><td><span class="lvl l3">L3 掌握</span></td><td>哈希一致且模型一致则跳过；否则重新 embedding。</td></tr>
+      <tr><td>内存缓存</td><td>知识量小，进程内缓存向量/BM25。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>RagRetriever.load()</code> 加载 13 条到内存，5 分钟过期。</td></tr>
+    </table>
+
+    <h3>关键代码</h3>
+    <pre>for (AiKnowledgeChunk chunk : all) {
+    String hash = embeddingService.md5(chunk.getTitle() + "\n" + chunk.getContent());
+    float[] existing = embeddingService.fromCsv(chunk.getEmbedding());
+
+    boolean need = existing == null
+            || chunk.getEmbeddingModel() == null
+            || !hash.equals(chunk.getContentHash());
+
+    if (!need) { skipped++; continue; }
+
+    EmbeddingService.Vector vector = embeddingService.embed(
+            chunk.getTitle() + "\n" + chunk.getContent());
+    aiMapper.updateChunkEmbedding(chunk.getId(),
+            embeddingService.toCsv(vector.getValues()),
+            vector.getModel(), hash);
+    rebuilt++;
+}
+load();</pre>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>知识更新后怎么保证向量同步？</li>
+        <li>为什么用 MD5，不用时间戳？</li>
+        <li>全量重建 vs 增量重建怎么选？</li>
+        <li>知识表要不要拆 doc/chunk 两层？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：加 doc 表、chunk 序号、版本号、生效时间。</li>
+        <li>优化：异步重建 + 重建状态表。</li>
+        <li>平替：Chroma/Qdrant 的 collection + metadata。</li>
+        <li>平替：Elasticsearch ingest pipeline。</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="step" id="s7">
+    <div class="stepno">STEP 07</div>
+    <h2>Embedding 与 Ollama</h2>
+    <p class="goal">目标：把中文知识转成 1024 维语义向量；Ollama 不可用时还能降级。</p>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>Ollama</td><td>本地模型运行时，HTTP API 提供生成/embedding。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>POST /api/embeddings</code>，模型 <code>mxbai-embed-large</code>。</td></tr>
+      <tr><td>Embedding</td><td>把文本映射为稠密向量，语义相近距离近。</td><td><span class="lvl l3">L3 掌握</span></td><td>标题+正文 → 1024 维 float。</td></tr>
+      <tr><td>余弦相似度</td><td>衡量两个向量方向夹角，适合文本语义。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>dot/(|a||b|)</code>；维度不一致返回 0。</td></tr>
+      <tr><td>CSV / MEDIUMTEXT</td><td>轻量存储向量，便于 SQL 查看。</td><td><span class="lvl l2">L2 会用</span></td><td>逗号分隔 1024 个 float 存一列。</td></tr>
+    </table>
+
+    <h3>关键代码</h3>
+    <pre>Map&lt;String,Object&gt; body = new LinkedHashMap&lt;&gt;();
+body.put("model", "mxbai-embed-large");
+body.put("prompt", text);
+
+String json = restTemplate.postForObject(
+        "http://127.0.0.1:11434/api/embeddings",
+        new HttpEntity&lt;&gt;(body, headers), String.class);
+
+JsonNode arr = objectMapper.readTree(json).get("embedding");
+float[] vector = new float[arr.size()];
+for (int i = 0; i &lt; arr.size(); i++) {
+    vector[i] = (float) arr.get(i).asDouble();
+}</pre>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>为什么选 mxbai-embed-large？</li>
+        <li>1024 维意味着什么？存储多大？</li>
+        <li>embedding 要不要归一化？</li>
+        <li>模型升级后旧向量怎么办？</li>
+        <li>Ollama 挂了怎么办？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：批量 embedding，减少 HTTP 次数。</li>
+        <li>优化：BGE-M3 / 多语言模型；GPU 加速。</li>
+        <li>平替：OpenAI text-embedding-3、Qwen embedding。</li>
+        <li>平替：本地 sentence-transformers + FAISS。</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="step" id="s8">
+    <div class="stepno">STEP 08</div>
+    <h2>BM25 + RRF 混合检索</h2>
+    <p class="goal">目标：语义召回 + 关键词召回互补；中文短 query 不被向量“带偏”。</p>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>BM25</td><td>词频/逆文档频率/长度归一化的稀疏检索算法。</td><td><span class="lvl l4">L4 能改造</span></td><td>k1=1.5、b=0.75；中文 unigram+bigram。</td></tr>
+      <tr><td>RRF</td><td>Reciprocal Rank Fusion，按排名融合多路结果。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>1/(60+rank)</code>；dense/sparse 各 top10。</td></tr>
+      <tr><td>中文分词</td><td>不引第三方分词器，unigram+bigram 兜底。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>RagTokenizer</code> 去停用词、英文按词。</td></tr>
+    </table>
+
+    <h3>关键代码</h3>
+    <pre><span class="c">// BM25</span>
+double idf = Math.log(1d + (n - df + 0.5d) / (df + 0.5d));
+double denom = freq + K1 * (1 - B + B * docLengths.get(i) / avgDocLength);
+score += idf * freq * (K1 + 1) / denom;
+
+<span class="c">// RRF</span>
+for (int i = 0; i &lt; denseTop; i++) {
+    rrf.merge(denseRank.get(i).getKey(), 1d / (60 + i + 1), Double::sum);
+}
+for (int i = 0; i &lt; sparseTop; i++) {
+    rrf.merge(idOf(sparseScores.get(i)), 1d / (60 + i + 1), Double::sum);
+}</pre>
+
+    <h3>为什么加“词法优势修正”</h3>
+    <p>“退款多久到账”这类短 query，BM25 往往比语义向量更准；但纯 BM25 又会把“招牌菜”匹配到“退款规则”。策略是：BM25 第一名明显领先（≥1.5×第二名）时才按词法排序，否则按 RRF。</p>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>BM25 公式里 k1/b 分别控制什么？</li>
+        <li>为什么 RRF 不直接加权分数？</li>
+        <li>dense/sparse 各取多少？topK 怎么定？</li>
+        <li>中文分词怎么做的？</li>
+        <li>为什么会有“词法优势修正”？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：加 cross-encoder rerank；加权 RRF。</li>
+        <li>优化：metadata filter（门店/品类/时间）。</li>
+        <li>平替：Elasticsearch BM25 + kNN；Lucene。</li>
+        <li>平替：Qdrant hybrid search + payload filter。</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="step" id="s9">
+    <div class="stepno">STEP 09</div>
+    <h2>RAG 接入主流程</h2>
+    <p class="goal">目标：只在“知识型问题”走 RAG，别让 RAG 干扰配餐/订单/加购；回答带 sources。</p>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>意图路由</td><td>规则优先，识别 knowledge/cart/order/combo 等。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>knowledgeIntent</code> 命中才 <code>rankChunks</code>。</td></tr>
+      <tr><td>RAG Prompt</td><td>把 top3 知识拼进 system，要求“只依据资料”。</td><td><span class="lvl l3">L3 掌握</span></td><td>回答返回 <code>sources</code>，H5 展示“依据”。</td></tr>
+      <tr><td>兜底</td><td>向量失败/空结果时走关键词匹配。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>rankChunks</code> catch → <code>keywordRank</code>。</td></tr>
+    </table>
+
+    <h3>关键代码</h3>
+    <pre>private List&lt;AiKnowledgeChunk&gt; rankChunks(String message) {
+    try {
+        List&lt;RagHit&gt; hits = ragRetriever.search(message, 3);
+        if (!hits.isEmpty()) {
+            return hits.stream().map(RagHit::getChunk).collect(Collectors.toList());
+        }
+    } catch (Exception e) {
+        log.warn("vector rag failed, fallback keyword: {}", e.getMessage());
+    }
+    return keywordRank(message);
+}</pre>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>怎么防止 RAG 答非所问？</li>
+        <li>知识库没有答案时怎么办？</li>
+        <li>怎么证明回答来自知识库？</li>
+        <li>RAG 和微调怎么选？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：answer grounding、引用校验、拒答策略。</li>
+        <li>优化：query rewrite + rerank + 评测。</li>
+        <li>平替：LangChain RAG、LlamaIndex、Dify。</li>
+        <li>平替：微调小模型做 FAQ（知识稳定时）。</li>
+      </ul></div>
+    </div>
+  </section>
+</div>
+
+<div class="chapter" id="c4">
+  <h1>04 P3.3 AI 下单与模拟支付</h1>
+  <p class="lead">这一阶段解决“AI 能不能把事办完”：从推荐、加购，走到创建订单、跳支付、支付成功。</p>
+
+  <section class="step" id="s10">
+    <div class="stepno">STEP 10</div>
+    <h2>订单预览与确认卡</h2>
+    <p class="goal">目标：AI 不直接下单，先生成“订单预览卡”，用户确认后才创建订单。</p>
+
+    <h3>链路</h3>
+    <div class="flow">
+      购物车 → 默认地址 → 商品金额/打包费/配送费 → <code>orderConfirm</code> JSON → SSE <code>meta</code> → H5 确认卡 → 用户点“确认下单”。
+    </div>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>BigDecimal</td><td>精确十进制金额，避免 float 精度问题。</td><td><span class="lvl l3">L3 掌握</span></td><td>商品金额、打包费、配送费、合计全部 BigDecimal。</td></tr>
+      <tr><td>服务端计价</td><td>金额由后端计算，前端/模型只展示。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>buildOrderConfirm</code> 查购物车/地址/费用。</td></tr>
+      <tr><td>确认式交互</td><td>写操作前让用户明确确认。</td><td><span class="lvl l3">L3 掌握</span></td><td>空购物车/无地址返回 <code>empty/error</code>，不产生脏订单。</td></tr>
+    </table>
+
+    <h3>关键代码</h3>
+    <pre>BigDecimal goodsAmount = BigDecimal.ZERO;
+int count = 0;
+for (CartItem item : cart) {
+    goodsAmount = goodsAmount.add(
+        item.getAmount().multiply(BigDecimal.valueOf(item.getNumber())));
+    count += item.getNumber();
+}
+BigDecimal packAmount = BigDecimal.valueOf(count);
+BigDecimal total = goodsAmount.add(packAmount).add(deliveryFee);</pre>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>金额为什么不能用 double？</li>
+        <li>前端传的价格能信吗？</li>
+        <li>购物车和预览不一致怎么办？</li>
+        <li>空购物车/无地址怎么处理？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：预览 token + TTL，提交时校验同一份。</li>
+        <li>优化：库存/价格二次校验。</li>
+        <li>平替：下单页直接调 OrderService 预览接口。</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="step" id="s11">
+    <div class="stepno">STEP 11</div>
+    <h2>创建订单与事务</h2>
+    <p class="goal">目标：确认后真正创建订单；复用现有 OrderService，不另写一套订单逻辑。</p>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>Spring 事务</td><td>一组数据库操作要么全成功，要么全回滚。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>OrderService.submit</code> 内写 orders/order_detail、清购物车。</td></tr>
+      <tr><td>DTO 复用</td><td>复用现有下单入参，避免 AI 另起协议。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>OrdersSubmitDTO</code>：addressBookId/payMethod/remark/estimatedDeliveryTime。</td></tr>
+      <tr><td>BaseContext</td><td>ThreadLocal 保存当前用户，服务层取 userId。</td><td><span class="lvl l2">L2 会用</span></td><td>AI 接口先设置用户上下文，再调 <code>orderService.submit</code>。</td></tr>
+    </table>
+
+    <h3>关键代码</h3>
+    <pre>OrdersSubmitDTO dto = new OrdersSubmitDTO();
+dto.setAddressBookId(confirm.get("addressBookId"));
+dto.setPayMethod(1);
+dto.setRemark(remark);
+dto.setEstimatedDeliveryTime(LocalDateTime.now().plusHours(1));
+dto.setDeliveryStatus(1);
+dto.setPackAmount(confirm.get("packAmount"));
+dto.setAmount(confirm.get("total"));
+
+OrderSubmitVO vo = orderService.submit(dto);</pre>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>重复点击确认会不会创建两单？</li>
+        <li>订单和购物车清理在同一事务吗？</li>
+        <li>下单失败怎么补偿？</li>
+        <li>AI 线程里 BaseContext 怎么设置？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：幂等键（requestId）防重复提交。</li>
+        <li>优化：Outbox/事务消息，异步通知。</li>
+        <li>平替：状态机/Saga 拆分订单与库存。</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="step" id="s12">
+    <div class="stepno">STEP 12</div>
+    <h2>模拟支付与状态机</h2>
+    <p class="goal">目标：演示环境不接真实微信支付，但保留“待支付→已支付”的状态迁移和幂等语义。</p>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>状态机</td><td>订单状态只能按允许的边迁移。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>status=1,pay_status=0</code> → 支付 → <code>status=2,pay_status=1</code>。</td></tr>
+      <tr><td>条件更新</td><td>SQL 带状态条件，避免重复支付。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>update ... where id=? and status=1 and pay_status=0</code>。</td></tr>
+      <tr><td>模拟支付</td><td>跳过微信 SDK，直接调用支付成功逻辑。</td><td><span class="lvl l2">L2 会用</span></td><td>H5 跳过 <code>uni.requestPayment</code>，调后端支付接口。</td></tr>
+    </table>
+
+    <h3>关键代码</h3>
+    <pre>int rows = orderMapper.payOrder(orderId);
+if (rows == 0) {
+    // 已支付 → 幂等返回；已取消 → 拒绝
+}
+orderMapper.updateStatus(orderId, 2);</pre>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>重复支付怎么防？</li>
+        <li>支付回调和查单谁为准？</li>
+        <li>支付成功但订单状态更新失败怎么办？</li>
+        <li>为什么要条件更新？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：真实微信支付 + 回调验签 + 对账。</li>
+        <li>优化：支付流水表、退款单、幂等键。</li>
+        <li>平替：支付宝沙箱/Stripe test mode。</li>
+      </ul></div>
+    </div>
+  </section>
+</div>
+
+<div class="chapter" id="c5">
+  <h1>05 P3.4 可观测与评测</h1>
+  <p class="lead">这一阶段解决“AI 到底靠不靠谱”：每次回答可追踪、可评测、可反馈。</p>
+
+  <section class="step" id="s13">
+    <div class="stepno">STEP 13</div>
+    <h2>ai_run / ai_tool_call</h2>
+    <p class="goal">目标：一次回答一条 run，一次工具一条 tool_call；能查耗时、意图、状态、错误。</p>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>MyBatis 写入</td><td>业务代码里显式记录 run/tool。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>AiOpsMapper.insertRun/insertToolCall</code>。</td></tr>
+      <tr><td>traceId / runId</td><td>串联消息、run、tool、反馈。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>run_id</code> 加到 <code>ai_tool_call</code>；SSE meta 返回 runId。</td></tr>
+      <tr><td>异步/采样</td><td>观测数据不应阻塞主链路。</td><td><span class="lvl l2">L2 会用</span></td><td>当前同步写；量大可改异步。</td></tr>
+    </table>
+
+    <h3>关键字段</h3>
+    <table class="matrix">
+      <tr><th>表</th><th>关键字段</th><th>用途</th></tr>
+      <tr><td><code>ai_run</code></td><td>intent/tool_name/mode/model/rag_used/latency/status</td><td>回答级观测</td></tr>
+      <tr><td><code>ai_tool_call</code></td><td>run_id/tool_name/request_json/response_json/status/latency</td><td>工具级观测</td></tr>
+    </table>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>为什么不用日志，而要建表？</li>
+        <li>trace 怎么串起来？</li>
+        <li>观测写入影响性能怎么办？</li>
+        <li>敏感信息怎么脱敏？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：异步写、采样、TTL、分区。</li>
+        <li>优化：OpenTelemetry + Langfuse。</li>
+        <li>平替：LangSmith、Phoenix、Grafana Tempo。</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="step" id="s14">
+    <div class="stepno">STEP 14</div>
+    <h2>20 条评测集</h2>
+    <p class="goal">目标：不是“感觉回答不错”，而是有通过率、分数、失败明细。</p>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>规则评测</td><td>按意图/工具/关键词判分，稳定、便宜。</td><td><span class="lvl l3">L3 掌握</span></td><td>20 条用例：意图匹配 + 工具匹配 + 答案关键词。</td></tr>
+      <tr><td>黄金集</td><td>人工确认过的问题/期望，回归基线。</td><td><span class="lvl l3">L3 掌握</span></td><td><code>ai_eval_case</code> 预置 20 条。</td></tr>
+      <tr><td>结果表</td><td>记录批次、通过数、分数、明细。</td><td><span class="lvl l2">L2 会用</span></td><td><code>ai_eval_run</code>：total/passed/score/detail_json。</td></tr>
+    </table>
+
+    <h3>当前结果</h3>
+    <div class="kpi">
+      <div><b>20</b><span>用例</span></div>
+      <div><b>14</b><span>通过</span></div>
+      <div><b>70</b><span>分</span></div>
+      <div><b>6</b><span>失败</span></div>
+    </div>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>评测集怎么来的？会不会过拟合？</li>
+        <li>规则评测和 LLM-as-judge 怎么选？</li>
+        <li>70 分说明什么？下一步怎么提？</li>
+        <li>怎么防评测污染？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：扩充到 100+，分层（意图/工具/RAG/安全）。</li>
+        <li>优化：RAGAS faithfulness/context recall。</li>
+        <li>平替：DeepEval、promptfoo、Langfuse evals。</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="step" id="s15">
+    <div class="stepno">STEP 15</div>
+    <h2>Ops 与用户反馈</h2>
+    <p class="goal">目标：运营/开发能看运行、跑评测、收反馈；用户能对回答点“有用/没用”。</p>
+
+    <h3>技术栈与深度</h3>
+    <table class="tech">
+      <tr><th style="width:17%">技术</th><th style="width:35%">介绍</th><th style="width:9%">深度</th><th style="width:39%">本步骤怎么用</th></tr>
+      <tr><td>原生 HTML/JS</td><td>不引前端框架，快速做运营台。</td><td><span class="lvl l2">L2 会用</span></td><td><code>ops.html</code> + fetch + token header。</td></tr>
+      <tr><td>Nginx 代理</td><td><code>/api/</code> → 后端 <code>/admin/</code>。</td><td><span class="lvl l3">L3 掌握</span></td><td>前端写 <code>/api/ai/ops</code>，避免 <code>/admin/admin</code>。</td></tr>
+      <tr><td>反馈表</td><td>记录 rating/comment/runId。</td><td><span class="lvl l2">L2 会用</span></td><td><code>ai_feedback</code>；H5 按钮写库。</td></tr>
+    </table>
+
+    <h3>Ops 页面</h3>
+    <div class="flow">
+      概览：运行数 / 平均耗时 / 工具运行数 / 成功率<br>
+      运行记录：时间 / 意图 / 工具 / 耗时 / 状态<br>
+      评测：一键跑 20 条，显示通过数/分数<br>
+      用户反馈：最近反馈列表
+    </div>
+
+    <div class="two">
+      <div><h4>面试常问</h4><ul>
+        <li>Ops 怎么做权限隔离？</li>
+        <li>反馈数据怎么闭环到优化？</li>
+        <li>为什么不用现成 Langfuse？</li>
+      </ul></div>
+      <div><h4>优化 / 平替</h4><ul>
+        <li>优化：挂到商户端侧边栏、RBAC、成本面板。</li>
+        <li>优化：失败聚类、告警、采样。</li>
+        <li>平替：Langfuse、Grafana、Metabase。</li>
+      </ul></div>
+    </div>
+  </section>
+</div>
+
+<div class="chapter" id="c6">
+  <h1>06 高频面试题与答题骨架</h1>
+  <p class="lead">下面的问题按“架构 → 工具 → RAG → 下单 → 评测 → 安全”排序。每题给一句答题骨架，不背长篇。</p>
+
+  <div class="qa"><b>1. 为什么不用 Spring AI / LangChain？</b><br>项目是 Boot 2.7.3 + Java 8 语言级别，工具只有 4 个、3 轮以内；手写 loop 更可控、依赖更少。Spring AI 适合新项目/快速接多模型，LangGraph 适合复杂多步编排。</div>
+  <div class="qa"><b>2. Agent 和普通聊天有什么区别？</b><br>聊天只生成文本；Agent 能“决定调用工具 → 读结果 → 再决定”。核心是工具协议、循环上限、错误处理和写操作确认。</div>
+  <div class="qa"><b>3. 工具调用怎么防重复下单？</b><br>模型不能直接下单；先生成 orderConfirm，用户确认后调 <code>/order/submit</code>；服务端加幂等键，订单表条件更新。当前多轮重复下单还没完全防住。</div>
+  <div class="qa"><b>4. 模型把价格说错怎么办？</b><br>价格只从工具/数据库返回；Prompt 明确“以工具为准”；前端展示工具结果；下单时 OrderService 再算一次。</div>
+  <div class="qa"><b>5. SSE 和 WebSocket 怎么选？</b><br>单向推送用 SSE，HTTP 兼容好；需要双向/高频交互用 WebSocket。流式要点：关代理缓冲、UTF-8、心跳、断线重连。</div>
+  <div class="qa"><b>6. 为什么中文 SSE 会变问号？</b><br>SseEmitter 默认按 ISO-8859-1 发文本；改成 UTF-8 字节 + <code>text/plain;charset=UTF-8</code>。</div>
+  <div class="qa"><b>7. RAG 为什么不用向量数据库？</b><br>13 条知识、1024 维约 53KB；MySQL + 内存余弦足够。向量库会多一个进程和运维成本；上千/上万条再换 Qdrant/Milvus。</div>
+  <div class="qa"><b>8. dense 和 BM25 为什么融合？</b><br>dense 抓语义，BM25 抓关键词/专有名词；RRF 按排名融合，不需要分数归一化。</div>
+  <div class="qa"><b>9. RRF 公式是什么？</b><br><code>score = Σ 1/(k + rank)</code>，k 常取 60；只使用排名，鲁棒。</div>
+  <div class="qa"><b>10. 为什么加“词法优势修正”？</b><br>中文短 query 里 BM25 经常更准；但纯 BM25 会误召回。策略是 BM25 第一名明显领先才切词法。</div>
+  <div class="qa"><b>11. 知识更新后向量怎么同步？</b><br>标题+正文 MD5；哈希/模型变化才重新 embedding；重建后 reload 内存缓存。</div>
+  <div class="qa"><b>12. Ollama 挂了怎么办？</b><br>降级 hash-512 向量，BM25 仍可用；但 1024/512 维度不一致时 dense 失效，这是当前限制。</div>
+  <div class="qa"><b>13. 怎么证明回答来自知识库？</b><br>返回 <code>sources</code>，H5 展示“依据”；评测里加“是否命中知识”指标。当前还没做严格引用校验。</div>
+  <div class="qa"><b>14. 20 条评测 70 分说明什么？</b><br>说明主链路可用，但知识类/边界类还有 6 条失败；这是基线，不是上线质量。</div>
+  <div class="qa"><b>15. 规则评测 vs LLM-as-judge？</b><br>规则稳定、便宜、可解释；LLM judge 覆盖开放回答但成本高、会漂移。先规则，再补 judge。</div>
+  <div class="qa"><b>16. AI 下单和普通下单有什么区别？</b><br>入口不同，最终都走 OrderService；AI 多了预览/确认卡和自然语言参数解析，金额/库存仍由服务端校验。</div>
+  <div class="qa"><b>17. 支付怎么防重？</b><br><code>where status=1 and pay_status=0</code> 条件更新；重复请求幂等返回；真实支付还要回调验签/对账。</div>
+  <div class="qa"><b>18. 怎么防 Prompt 注入？</b><br>工具白名单、参数校验、写操作确认、系统提示隔离、不把用户输入当系统指令；高风险操作转人工。</div>
+  <div class="qa"><b>19. 怎么控制 token 成本？</b><br>历史只带最近 6 条、工具结果压缩、max_tokens、缓存 FAQ、按意图路由；当前 token 统计还是 0。</div>
+  <div class="qa"><b>20. 如果知识到 10 万条怎么办？</b><br>换 Qdrant/Milvus/pgvector + ANN；embedding 批量化；chunk 分层；加 rerank；MySQL 只存业务元数据。</div>
+  <div class="qa"><b>21. 如果要做多智能体？</b><br>先拆角色/工具/状态，再考虑 LangGraph/Spring AI Alibaba Graph；当前单 Agent 足够，别为了架构而架构。</div>
+  <div class="qa"><b>22. 这个项目最值得讲的取舍？</b><br>4 端 1 后端、Redis Stream 替 Kafka、MySQL RAG 替向量库、手写 loop 替 Agent 框架、模拟支付替真实支付——都是 2C2G 约束下的取舍。</div>
+</div>
+
+<div class="chapter" id="c7">
+  <h1>07 优化方案与平替矩阵</h1>
+  <p class="lead">“优化”是继续用当前方案做得更好；“平替”是换一个技术路线。两者都要说代价。</p>
+
+  <table class="matrix">
+    <tr><th style="width:12%">模块</th><th style="width:20%">当前方案</th><th style="width:24%">优化方案</th><th style="width:24%">平替方案</th><th style="width:20%">代价/边界</th></tr>
+    <tr><td>模型接入</td><td>RestTemplate + DeepSeek 兼容 API</td><td>重试/熔断/模型路由/流式</td><td>Spring AI、LangChain4j、Qwen/GLM/Ollama</td><td>框架带来抽象与版本成本</td></tr>
+    <tr><td>工具编排</td><td>手写 AgentLoop，最多 3 轮</td><td>只读并行、写串行、幂等键、结构化输出</td><td>LangGraph、Spring AI Alibaba Graph、MCP</td><td>复杂任务才需要；调试更难</td></tr>
+    <tr><td>流式</td><td>SSE + fetch ReadableStream</td><td>心跳、断点续传、代理关缓冲</td><td>WebSocket、gRPC stream</td><td>双向场景才值得换</td></tr>
+    <tr><td>RAG 存储</td><td>MySQL MEDIUMTEXT + 内存检索</td><td>doc/chunk 分表、异步重建、ANN</td><td>Qdrant、Milvus、pgvector、Chroma</td><td>多一个服务；2C2G 内存吃紧</td></tr>
+    <tr><td>Embedding</td><td>Ollama mxbai-embed-large</td><td>批量、GPU、模型版本管理</td><td>OpenAI、BGE-M3、Qwen embedding</td><td>云 API 成本/数据出境</td></tr>
+    <tr><td>检索</td><td>dense+BM25+RRF</td><td>rerank、metadata filter、加权 RRF</td><td>Elasticsearch hybrid、Qdrant hybrid</td><td>ES 内存大；调参复杂</td></tr>
+    <tr><td>评测</td><td>20 条规则评测</td><td>100+ 分层、RAGAS、CI 门禁</td><td>DeepEval、promptfoo、Langfuse evals</td><td>LLM judge 成本/漂移</td></tr>
+    <tr><td>观测</td><td>ai_run/ai_tool_call + Ops</td><td>异步、采样、成本、告警</td><td>Langfuse、LangSmith、OpenTelemetry</td><td>接入成本；数据合规</td></tr>
+    <tr><td>支付</td><td>模拟支付 + 条件更新</td><td>幂等键、回调、对账、退款</td><td>微信支付、支付宝沙箱、Stripe</td><td>资质/证书/回调域名</td></tr>
+    <tr><td>会话</td><td>MySQL 持久化</td><td>最近 N 条 Redis 缓存</td><td>MongoDB、Redis Stream</td><td>一致性/归档复杂</td></tr>
+    <tr><td>部署</td><td>单体 + 2C2G + Nginx</td><td>读写分离、对象存储、CDN</td><td>微服务、K8s、Serverless</td><td>运维成本陡增</td></tr>
+  </table>
+
+  <h3>7.1 最值得先做的 5 个优化</h3>
+  <ol>
+    <li><b>把评测从 70 提到 85+</b>：逐条分析 6 条失败，补知识/修工具路由。</li>
+    <li><b>写操作幂等</b>：AI 下单加 requestId，防重复订单。</li>
+    <li><b>RAG 维度一致</b>：入库/查询固定同一 embedding 模型；Ollama 挂了直接走 BM25，不要混维。</li>
+    <li><b>Ops 挂侧边栏 + 成本</b>：让运营真的能用，而不是一个孤立页面。</li>
+    <li><b>SSE 稳定性</b>：心跳、超时、断线重连、Nginx 缓冲配置。</li>
+  </ol>
+
+  <h3>7.2 什么情况下换方案</h3>
+  <table class="matrix">
+    <tr><th>信号</th><th>建议</th></tr>
+    <tr><td>知识 &gt; 1 万条 / 检索延迟明显</td><td>换向量库 + ANN；MySQL 只存元数据</td></tr>
+    <tr><td>多步任务/人工审批复杂</td><td>LangGraph / 状态机 + 持久化</td></tr>
+    <tr><td>多模型/多供应商</td><td>Spring AI 或自建模型网关</td></tr>
+    <tr><td>需要真实支付</td><td>微信支付/支付宝 + 回调 + 对账</td></tr>
+    <tr><td>需要多人协作运营</td><td>Langfuse + RBAC + 告警</td></tr>
+  </table>
+</div>
+
+<div class="chapter" id="c8">
+  <h1>08 一页纸速记</h1>
+
+  <h3>8.1 四阶段一句话</h3>
+  <div class="flow">
+    <b>P3.1</b>：会话 + 模型 + 4 工具 + AgentLoop + SSE + H5 确认卡。<br>
+    <b>P3.2</b>：13 条知识、1024 维、dense+BM25+RRF、top3、sources。<br>
+    <b>P3.3</b>：预览 → 确认 → 创建订单 → 模拟支付 → 订单 80。<br>
+    <b>P3.4</b>：ai_run/ai_tool_call、20 条评测 14/20、Ops、反馈。
+  </div>
+
+  <h3>8.2 五个必须记住的数字</h3>
+  <ul>
+    <li><b>13</b> 条知识 / <b>1024</b> 维 / <b>7/7</b> 代表 query top1。</li>
+    <li><b>4</b> 个工具 / <b>3</b> 轮上限 / <b>6</b> 条历史。</li>
+    <li><b>20</b> 条评测 / <b>14</b> 通过 / <b>70</b> 分。</li>
+    <li><b>26</b> 次运行 / <b>165</b> 次工具调用 / <b>2</b> 条反馈。</li>
+    <li><b>2C2G</b> 单机：1 个 Spring Boot + MySQL + Redis + Qdrant（可选）。</li>
+  </ul>
+
+  <h3>8.3 三个不要吹</h3>
+  <ul>
+    <li>不要说“高并发 Agent 平台”——当前是单机、小知识量、规则评测。</li>
+    <li>不要说“RAG 已上线生产”——13 条 FAQ，没有文档上传/ANN/引用校验。</li>
+    <li>不要说“真实微信支付”——当前是模拟支付，只保留状态机语义。</li>
+  </ul>
+
+  <h3>8.4 面试 60 秒版</h3>
+  <div class="dark">
+    “P3 我把 AI 做进了外卖业务，而不是只接一个聊天接口。P3.1 用会话表、工具注册和手写 AgentLoop，让模型能查菜单、看购物车、查订单；流式用 SSE，中文按 UTF-8 字节发。P3.2 是轻量 RAG：13 条知识存 MySQL，Ollama 生成 1024 维向量，dense 余弦 + BM25 + RRF 融合，top3 拼上下文。P3.3 让 AI 生成订单预览，用户确认后才创建订单并走模拟支付。P3.4 每次回答写 ai_run、每次工具写 ai_tool_call，20 条评测当前 14 条通过、70 分。最大取舍是 2C2G 下不引向量库和 Agent 框架，先把手写链路和评测跑通。”
+  </div>
+</div>
+
+</body>
+</html>

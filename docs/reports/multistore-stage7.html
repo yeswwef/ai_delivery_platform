@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>多门店改造 · 阶段 7 验收报告</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif; color: #111827; -webkit-print-color-adjust: exact; }
+  .page { width: 210mm; height: 297mm; padding: 22mm 20mm; page-break-after: always; position: relative; background: #fff; }
+  .page:last-child { page-break-after: auto; }
+  .cover { background: #0b1220; color: #fff; }
+  .cover .brand { color: #f5b942; font-size: 9pt; letter-spacing: 1.5px; margin-top: 4mm; }
+  .cover h1 { font-size: 30pt; line-height: 1.28; margin: 58mm 0 6mm; font-weight: 700; }
+  .cover .sub { font-size: 12pt; color: #d1d5db; line-height: 1.9; }
+  .cover .chips { margin-top: 14mm; }
+  .chip { display: inline-block; border: 1px solid rgba(255,255,255,.28); border-radius: 20px; padding: 2mm 5mm; margin: 0 3mm 3mm 0; font-size: 8.5pt; color: #e5e7eb; }
+  .cover .foot { position: absolute; bottom: 18mm; left: 20mm; right: 20mm; display: flex; justify-content: space-between; color: #9ca3af; font-size: 8pt; }
+  h1.sec { font-size: 17pt; margin: 0 0 5mm; padding-bottom: 3mm; border-bottom: 2px solid #f5a623; }
+  h2 { font-size: 12pt; margin: 7mm 0 3mm; color: #1f2937; }
+  p { font-size: 9.6pt; line-height: 1.8; margin: 0 0 3mm; color: #374151; }
+  .lead { background: #fff8e8; border-left: 4px solid #f5a623; padding: 4mm 5mm; font-size: 9.6pt; line-height: 1.8; margin: 0 0 6mm; }
+  table { width: 100%; border-collapse: collapse; margin: 3mm 0 5mm; font-size: 8.6pt; }
+  th { background: #111827; color: #fff; text-align: left; padding: 2.5mm; font-weight: 600; }
+  td { border: 1px solid #e5e7eb; padding: 2.3mm; vertical-align: top; line-height: 1.55; }
+  tr:nth-child(even) td { background: #fbfbfc; }
+  .ok { color: #15803d; font-weight: 700; }
+  .part { color: #b45309; font-weight: 700; }
+  .no { color: #b91c1c; font-weight: 700; }
+  .cards { display: flex; gap: 5mm; margin: 4mm 0 6mm; }
+  .card { flex: 1; border: 1px solid #e5e7eb; border-radius: 3mm; padding: 5mm; }
+  .card .n { font-size: 22pt; font-weight: 700; color: #b45309; line-height: 1; }
+  .card .t { font-size: 8.6pt; color: #6b7280; margin-top: 2mm; }
+  .note { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 2mm; padding: 4mm; font-size: 8.8pt; line-height: 1.7; }
+  code { font-family: Consolas, monospace; background: #f3f4f6; padding: 0.5mm 1.5mm; border-radius: 1mm; font-size: 8.2pt; }
+  .foot { position: absolute; bottom: 10mm; left: 20mm; right: 20mm; color: #9ca3af; font-size: 7.8pt; display: flex; justify-content: space-between; }
+  ul { margin: 1mm 0 4mm; padding-left: 5mm; }
+  li { font-size: 9.2pt; line-height: 1.8; margin-bottom: 1.5mm; }
+</style>
+</head>
+<body>
+
+<div class="page cover">
+  <div class="brand">真香外卖 · AI Native 平台</div>
+  <h1>多门店改造<br>阶段 7 验收报告</h1>
+  <div class="sub">3 家门店 · 8 个商户账号 · 门店级菜单/订单/员工隔离<br>用户选店 · 全部门店历史订单 · 门店账号管理</div>
+  <div class="chips">
+    <span class="chip">V31 迁移</span><span class="chip">3 家门店</span><span class="chip">40 道菜</span><span class="chip">98 笔订单</span><span class="chip">阶段 1–7</span>
+  </div>
+  <div class="foot"><span>v1.0 · 2026-12-09</span><span>只写已验证结果，不把设计写成已完成</span></div>
+</div>
+
+<div class="page">
+  <h1 class="sec">01 结论：阶段 7 到底完成了什么</h1>
+  <div class="lead">
+    多门店主链路已经可演示：用户选店 → 看本店菜单 → 加购 → 下单 → 历史订单可切“当前门店/全部门店”；商户端每个门店独立账号，只能看/操作自己门店的菜品、订单和员工；总部账号可统一管理门店账号。
+  </div>
+  <div class="cards">
+    <div class="card"><div class="n">3</div><div class="t">门店</div></div>
+    <div class="card"><div class="n">8</div><div class="t">商户账号</div></div>
+    <div class="card"><div class="n">40</div><div class="t">菜品</div></div>
+    <div class="card"><div class="n">98</div><div class="t">订单</div></div>
+  </div>
+  <h2>1.1 本阶段完成清单</h2>
+  <table>
+    <tr><th>项</th><th>状态</th><th>结果</th></tr>
+    <tr><td>门店 3 菜品与图片</td><td class="ok">完成</td><td>仓山万达店 6 道菜，独立图片、分类“仓山特色”</td></tr>
+    <tr><td>门店账号管理页</td><td class="ok">完成</td><td>总部可新增、停用、启用、重置密码；门店账号只能看本店</td></tr>
+    <tr><td>全部门店历史订单</td><td class="ok">完成</td><td>历史订单支持“当前门店/全部门店”，全部门店共 98 单</td></tr>
+    <tr><td>门店菜单隔离</td><td class="ok">完成</td><td>金山 27、台江 7、仓山 6；互不串菜</td></tr>
+    <tr><td>门店订单隔离</td><td class="ok">完成</td><td>store1 96 单、store2 2 单、store3 0 单</td></tr>
+    <tr><td>门店员工隔离</td><td class="ok">完成</td><td>store1 6 人、store2 1 人、store3 1 人</td></tr>
+    <tr><td>门店状态</td><td class="ok">完成</td><td>3 家门店均为营业中</td></tr>
+  </table>
+  <div class="note">
+    结论：阶段 7 的“可演示闭环”完成，但仍是单商户、模拟支付、本地图片存储的演示系统，不是生产级多租户 SaaS。
+  </div>
+  <div class="foot"><span>真香外卖 · 多门店阶段 7 验收报告</span><span>02</span></div>
+</div>
+
+<div class="page">
+  <h1 class="sec">02 数据与隔离验证</h1>
+  <h2>2.1 三家门店</h2>
+  <table>
+    <tr><th>门店</th><th>storeId</th><th>菜品</th><th>套餐</th><th>订单</th><th>员工</th><th>状态</th></tr>
+    <tr><td>真香小馆·金山店</td><td>1</td><td>27</td><td>6</td><td>96</td><td>6</td><td>营业中</td></tr>
+    <tr><td>真香小馆·台江店</td><td>2</td><td>7</td><td>0</td><td>2</td><td>1</td><td>营业中</td></tr>
+    <tr><td>真香小馆·仓山万达店</td><td>3</td><td>6</td><td>0</td><td>0</td><td>1</td><td>营业中</td></tr>
+  </table>
+
+  <h2>2.2 商户账号隔离实测</h2>
+  <table>
+    <tr><th>登录账号</th><th>绑定门店</th><th>菜品可见</th><th>订单可见</th><th>员工可见</th></tr>
+    <tr><td>store1admin</td><td>金山店</td><td>27</td><td>96</td><td>6</td></tr>
+    <tr><td>store2admin</td><td>台江店</td><td>7</td><td>2</td><td>1</td></tr>
+    <tr><td>store3admin</td><td>仓山万达店</td><td>6</td><td>0</td><td>1</td></tr>
+  </table>
+
+  <h2>2.3 用户端选店</h2>
+  <p>用户端 <code>/user/store/list</code> 返回 3 家门店；门店卡片包含名称、地址、起送价、配送费、营业时间。选店后写入 <code>currentStoreId</code>，进入本店菜单。</p>
+  <p>菜单、购物车、下单均带 <code>storeId</code>；切换门店后不会看到上一家店的购物车数据。</p>
+
+  <h2>2.4 历史订单</h2>
+  <p>历史订单新增“当前门店 / 全部门店”切换：当前门店只查本店；全部门店不传 <code>storeId</code>，接口返回 98 单。页面按门店名称展示，用户能分辨每笔订单来自哪家店。</p>
+
+  <div class="foot"><span>真香外卖 · 多门店阶段 7 验收报告</span><span>03</span></div>
+</div>
+
+<div class="page">
+  <h1 class="sec">03 门店账号管理</h1>
+  <p>新增总部管理页：<code>http://localhost/store-accounts.html</code>。入口在评价管理 / AgentOps 同一套后台导航中。</p>
+  <h2>3.1 能力</h2>
+  <ul>
+    <li>按门店筛选账号；</li>
+    <li>新增门店账号：姓名、登录账号、初始密码、手机号；</li>
+    <li>停用 / 启用账号；</li>
+    <li>重置密码；</li>
+    <li>门店账号只能管理本店菜品、订单、退款、评价。</li>
+  </ul>
+  <h2>3.2 当前账号</h2>
+  <table>
+    <tr><th>账号</th><th>门店</th><th>角色</th><th>状态</th></tr>
+    <tr><td>admin</td><td>金山店</td><td>总部管理员</td><td>启用</td></tr>
+    <tr><td>store1admin</td><td>金山店</td><td>门店店长</td><td>启用</td></tr>
+    <tr><td>store2admin</td><td>台江店</td><td>门店店长</td><td>启用</td></tr>
+    <tr><td>store3admin</td><td>仓山万达店</td><td>门店店长</td><td>启用</td></tr>
+  </table>
+  <div class="note">
+    门店账号登录后，JWT 中带 <code>storeId</code>；后端 <code>BaseContext</code> 从 JWT 取门店，不信任前端传参。图片、菜品、订单、员工查询都强制加 <code>store_id</code> 条件。
+  </div>
+  <div class="foot"><span>真香外卖 · 多门店阶段 7 验收报告</span><span>04</span></div>
+</div>
+
+<div class="page">
+  <h1 class="sec">04 门店 3 演示数据</h1>
+  <p>仓山万达店新增 6 道菜，图片本地化到 <code>D:\ai_delivery_platform\upload\dish\</code>，菜品 <code>store_id=3</code>。</p>
+  <table>
+    <tr><th>菜品</th><th>价格</th><th>分类</th></tr>
+    <tr><td>黑椒牛排</td><td>¥68</td><td>仓山特色</td></tr>
+    <tr><td>藜麦时蔬碗</td><td>¥26</td><td>仓山特色</td></tr>
+    <tr><td>牛油果沙拉</td><td>¥32</td><td>仓山特色</td></tr>
+    <tr><td>仓山烤盘肉</td><td>¥48</td><td>仓山特色</td></tr>
+    <tr><td>福州芋泥</td><td>¥18</td><td>仓山特色</td></tr>
+    <tr><td>海鲜炒面</td><td>¥28</td><td>仓山特色</td></tr>
+  </table>
+  <p>用户从选店页进入仓山店，只看到以上 6 道菜；切换到金山/台江不会串菜。</p>
+  <h2>4.1 已知取舍</h2>
+  <ul>
+    <li>图片来自 Unsplash，属于演示素材，不是真实菜品图；</li>
+    <li>仓山店没有套餐，只有单菜；</li>
+    <li>菜品描述为演示文案，未做营养/过敏原字段。</li>
+  </ul>
+  <div class="foot"><span>真香外卖 · 多门店阶段 7 验收报告</span><span>05</span></div>
+</div>
+
+<div class="page">
+  <h1 class="sec">05 未完成与风险</h1>
+  <table>
+    <tr><th>项</th><th>状态</th><th>说明</th></tr>
+    <tr><td>多租户 SaaS</td><td class="no">未做</td><td>当前单商户、多门店；没有租户计费、隔离和平台运营台</td></tr>
+    <tr><td>真实支付</td><td class="no">未做</td><td>仍是模拟支付，只保留状态机与幂等语义</td></tr>
+    <tr><td>图片存储</td><td class="part">本地</td><td>存本机磁盘，未接 OSS/CDN</td></tr>
+    <tr><td>优惠券/活动按店</td><td class="part">部分</td><td>券有 store_id，但模板和活动配置还没完整按店运营</td></tr>
+    <tr><td>AI 门店隔离</td><td class="part">基础</td><td>知识块/会话有 storeId 字段，完整对话回归未覆盖全部门店</td></tr>
+    <tr><td>门店 3 数据</td><td class="part">演示</td><td>仅 6 道菜、0 订单，适合演示不适合压测</td></tr>
+    <tr><td>历史订单分页</td><td class="ok">可用</td><td>接口 total=98，页面按 10 条分页；首屏加载正常</td></tr>
+  </table>
+  <div class="note">
+    这份报告把“已交付、可演示、未开始”分开写。不要对面试官说“多门店生产级完成”，准确说法是：单商户多门店闭环完成，生产化还没开始。
+  </div>
+  <div class="foot"><span>真香外卖 · 多门店阶段 7 验收报告</span><span>06</span></div>
+</div>
+
+<div class="page">
+  <h1 class="sec">06 下一步</h1>
+  <ul>
+    <li>补仓山店套餐与更多菜品，做真实菜品图；</li>
+    <li>优惠券/活动按门店配置，补齐券模板与门店库存；</li>
+    <li>AI 对话按 storeId 做完整回归：菜单、订单、评价、知识库；</li>
+    <li>历史订单全部门店做“按门店筛选 + 分页加载”体验；</li>
+    <li>门店账号增加角色（店长/店员）和操作审计；</li>
+    <li>图片存储接 OSS，支付接真实微信支付。</li>
+  </ul>
+  <div class="note" style="margin-top:8mm">
+    验收口径：用户能选店、看本店菜单、下单；门店账号只能看本店数据；总部能管理账号；历史订单能看全部门店。以上均已实测通过。
+  </div>
+  <div class="foot"><span>真香外卖 · 多门店阶段 7 验收报告</span><span>07</span></div>
+</div>
+
+</body>
+</html>

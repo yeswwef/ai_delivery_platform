@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<title>真香外卖 · 用户端概念稿</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:#0E0F14;
+    background-image:radial-gradient(900px 500px at 18% 0%,rgba(255,199,0,.10),transparent 60%),
+                     radial-gradient(900px 600px at 85% 20%,rgba(91,82,181,.16),transparent 60%);
+    color:#fff;font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+    padding:34px 40px 40px;
+  }
+  header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:26px}
+  .brand{display:flex;align-items:center;gap:11px}
+  .brand .mark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#FFC300,#FF9F1A);display:grid;place-items:center;font-size:20px;box-shadow:0 8px 22px rgba(255,170,0,.25)}
+  .brand b{font-size:19px;letter-spacing:.5px}
+  .brand span{font-size:11px;color:#8C8E9C;display:block;margin-top:3px}
+  header .meta{text-align:right;font-size:11px;color:#8C8E9C;line-height:1.8}
+  header .meta b{color:#FFD84D;font-weight:600}
+  .grid{display:grid;grid-template-columns:repeat(3,360px);gap:26px 28px;justify-content:center}
+  .item .cap{display:flex;align-items:baseline;gap:9px;margin-bottom:9px;padding-left:2px}
+  .item .cap i{font-style:normal;font-size:10px;color:#FFD84D;letter-spacing:1.5px;font-weight:700}
+  .item .cap b{font-size:14px;letter-spacing:.3px}
+  .item .cap span{font-size:10px;color:#7F8190;margin-left:auto}
+  .shot{border-radius:46px;overflow:hidden;position:relative;border:1px solid rgba(255,255,255,.14);
+        box-shadow:0 26px 60px rgba(0,0,0,.55),0 0 0 5px rgba(255,255,255,.025);background:#fff}
+  .shot img{display:block;width:100%;height:auto}
+  .foot{display:flex;justify-content:center;gap:26px;margin-top:28px;font-size:10.5px;color:#7F8190;letter-spacing:.3px}
+  .foot b{color:#D6D7DE;font-weight:600}
+  .dot{width:5px;height:5px;border-radius:50%;background:#FFD84D;display:inline-block;margin-right:6px;vertical-align:1px}
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark">🍜</div>
+      <div><b>真香外卖 · 用户端概念稿</b><span>AI-native 超级 App / 点餐只是其中一个模块</span></div>
+    </div>
+    <div class="meta">v1.0 · 2026.12.03<br><b>6 个核心界面</b> · 移动端 390 × 844</div>
+  </header>
+
+  <div class="grid">
+    <div class="item">
+      <div class="cap"><i>01</i><b>首页 · 超级入口</b><span>服务 / AI / 内容</span></div>
+      <div class="shot"><img src="shot-home.png" alt="首页"/></div>
+    </div>
+    <div class="item">
+      <div class="cap"><i>02</i><b>AI 管家</b><span>一句话配餐</span></div>
+      <div class="shot"><img src="shot-ai.png" alt="AI 管家"/></div>
+    </div>
+    <div class="item">
+      <div class="cap"><i>03</i><b>点餐 · 商家菜单</b><span>一个业务模块</span></div>
+      <div class="shot"><img src="shot-menu.png" alt="点餐"/></div>
+    </div>
+    <div class="item">
+      <div class="cap"><i>04</i><b>拼单 · 多人协作</b><span>口味分栏 / AI 分账</span></div>
+      <div class="shot"><img src="shot-group.png" alt="拼单"/></div>
+    </div>
+    <div class="item">
+      <div class="cap"><i>05</i><b>履约 · 实时跟踪</b><span>地图 / 时间线 / 售后</span></div>
+      <div class="shot"><img src="shot-order.png" alt="履约"/></div>
+    </div>
+    <div class="item">
+      <div class="cap"><i>06</i><b>我的 · 偏好与会员</b><span>AI 越用越懂你</span></div>
+      <div class="shot"><img src="shot-profile.png" alt="我的"/></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span><i class="dot"></i><b>AI 管家</b>作为一级 Tab，贯穿推荐、点餐、拼单、售后</span>
+    <span><i class="dot"></i><b>点餐</b>降为一个业务模块，首页承载多服务入口</span>
+    <span><i class="dot"></i><b>4 个端</b>：用户 / 商家 / 骑手 / AgentOps</span>
+  </div>
+</body>
+</html>

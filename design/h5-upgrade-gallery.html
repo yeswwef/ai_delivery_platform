@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>真香外卖 H5 首页改版 · 总览</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #0b1220; color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .wrap { width: 1440px; margin: 0 auto; padding: 42px 48px 34px; }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 26px; }
+  .brand { display: flex; gap: 13px; align-items: center; }
+  .logo {
+    width: 44px; height: 44px; border-radius: 13px; background: #ffc200; color: #1f2430;
+    display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900;
+  }
+  h1 { margin: 0; font-size: 23px; letter-spacing: .4px; }
+  .sub { color: #94a3b8; font-size: 12px; margin-top: 4px; }
+  .meta { text-align: right; color: #94a3b8; font-size: 11px; line-height: 1.7; }
+  .row { display: flex; justify-content: center; gap: 26px; align-items: flex-start; }
+  .row + .row { margin-top: 22px; }
+  .card { width: 340px; }
+  .card img { width: 340px; height: 736px; display: block; border-radius: 26px; box-shadow: 0 18px 46px rgba(0,0,0,.5); }
+  .cap { margin-top: 10px; font-size: 12px; font-weight: 700; }
+  .cap span { color: #94a3b8; font-weight: 400; margin-left: 6px; font-size: 10px; }
+  .flow {
+    margin-top: 30px; border-top: 1px solid rgba(148,163,184,.2); padding-top: 18px;
+    display: flex; align-items: center; justify-content: center; gap: 10px; color: #cbd5e1; font-size: 11px;
+  }
+  .flow b { color: #ffc200; }
+  .flow .box { border: 1px solid rgba(148,163,184,.28); padding: 8px 12px; border-radius: 9px; background: rgba(255,255,255,.03); }
+  .flow .arrow { color: #64748b; }
+  .foot { margin-top: 16px; text-align: center; color: #64748b; font-size: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand">
+      <div class="logo">真</div>
+      <div>
+        <h1>真香外卖 · H5 超级入口改版</h1>
+        <div class="sub">外卖是其中一个模块 · AI 管家贯穿推荐、问答与点餐</div>
+      </div>
+    </div>
+    <div class="meta">v0.2 概念稿 · 2026.12<br>移动端 390 × 844 · 5 个核心界面</div>
+  </div>
+
+  <div class="row">
+    <div class="card"><img src="h5up-home.png" /><div class="cap">01 首页 · 超级入口<span>服务宫格 + 直播/特价团 + 猜你喜欢</span></div></div>
+    <div class="card"><img src="h5up-ai.png" /><div class="cap">02 AI 管家<span>问答 → 配餐 → 加入购物车</span></div></div>
+    <div class="card"><img src="h5up-group.png" /><div class="cap">03 团购<span>原外卖套餐并入，商家只维护一份</span></div></div>
+  </div>
+
+  <div class="row">
+    <div class="card"><img src="h5up-review.png" /><div class="cap">04 点评<span>评分 / 晒图 / 商家回复</span></div></div>
+    <div class="card"><img src="h5up-menu.png" /><div class="cap">05 外卖购买页<span>保留现有页面，只换入口</span></div></div>
+  </div>
+
+  <div class="flow">
+    <span class="box"><b>首页</b></span><span class="arrow">→</span>
+    <span class="box">外卖</span><span class="box">团购</span><span class="box">点评</span><span class="box">AI 管家</span>
+    <span class="arrow">→</span>
+    <span class="box">共享：用户 / 地址 / 订单 / 支付 / 优惠券</span>
+  </div>
+  <div class="foot">概念稿：交互稿 `design/h5-upgrade-mockups.html` · 方案 `docs/plans/user-h5-upgrade.md`</div>
+</div>
+</body>
+</html>

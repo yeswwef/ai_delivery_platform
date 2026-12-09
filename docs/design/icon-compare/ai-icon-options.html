@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>真香外卖 · 右上角 AI 图标候选</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 48px 56px 56px;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #f4f1ea; color: #1f2937;
+  }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; margin-bottom: 34px; }
+  .kicker { font-size: 12px; letter-spacing: 3px; color: #b45309; font-weight: 700; margin-bottom: 10px; }
+  h1 { margin: 0; font-size: 34px; letter-spacing: 1px; }
+  .sub { margin-top: 12px; font-size: 15px; color: #6b7280; line-height: 1.7; }
+  .legend { font-size: 13px; color: #6b7280; text-align: right; line-height: 2; white-space: nowrap; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+  .card {
+    background: #fff; border-radius: 22px; padding: 22px 22px 18px;
+    box-shadow: 0 10px 30px rgba(31, 41, 55, .06);
+    border: 1px solid #ece7dc;
+  }
+  .card.recommend { border-color: #f5a623; box-shadow: 0 12px 34px rgba(245, 166, 35, .16); }
+  .tag {
+    display: inline-block; font-size: 11px; font-weight: 700; color: #92400e;
+    background: #fff4d8; border-radius: 999px; padding: 4px 10px; margin-bottom: 12px;
+  }
+  .tag.gray { color: #4b5563; background: #f3f4f6; }
+  .stage {
+    height: 138px; border-radius: 16px; background: #ffc200;
+    display: flex; align-items: center; justify-content: center; gap: 24px;
+    position: relative; overflow: hidden;
+  }
+  .stage:after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle at 15% 0%, rgba(255,255,255,.38), transparent 55%);
+    pointer-events: none;
+  }
+  .stage .hint { position: absolute; left: 14px; top: 10px; font-size: 10px; color: rgba(31,41,55,.55); letter-spacing: 1px; }
+  .big { width: 86px; height: 86px; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(80,45,0,.22)); }
+  .ai-btn {
+    width: 76px; height: 76px; border-radius: 50%; background: #1f2937;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 18px rgba(31,41,55,.25);
+  }
+  .ai-btn img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 4px 5px rgba(0,0,0,.25)); }
+  .ai-btn.small img { width: 40px; height: 40px; }
+  .name { margin-top: 16px; font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .desc { margin-top: 6px; font-size: 13px; color: #6b7280; line-height: 1.65; }
+  .row { display: flex; gap: 10px; margin-top: 12px; }
+  .pill { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: #f7f4ed; color: #6b7280; }
+  .note {
+    margin-top: 26px; background: #fff8e6; border-left: 5px solid #f5a623;
+    border-radius: 12px; padding: 16px 18px; font-size: 13px; line-height: 1.8; color: #4b5563;
+  }
+  .note b { color: #92400e; }
+  .footer { margin-top: 22px; font-size: 11px; color: #9ca3af; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <div class="kicker">AI ENTRY · ICON OPTIONS</div>
+      <h1>右上角 AI 图标：6 个候选</h1>
+      <div class="sub">与首页 10 个服务入口同一套 3Dicons，深色按钮里展示；左边大图看细节，右边看实际 76px 按钮效果。</div>
+    </div>
+    <div class="legend">
+      <div>● 3Dicons · CC0</div>
+      <div>黄色背景 / 深色按钮</div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card recommend">
+      <div class="tag">推荐 A</div>
+      <div class="stage"><span class="hint">头像细节</span><img class="big" src="ai-options/opt-chat-star.png"><div class="ai-btn"><img src="ai-options/opt-chat-star.png"></div></div>
+      <div class="name">聊天气泡 + 星星</div>
+      <div class="desc">最像“AI 助手”：有对话感，星星代表智能；小尺寸下也能看出不是普通客服。</div>
+      <div class="row"><span class="pill">对话</span><span class="pill">智能</span><span class="pill">推荐</span></div>
+    </div>
+
+    <div class="card">
+      <div class="tag gray">B</div>
+      <div class="stage"><span class="hint">头像细节</span><img class="big" src="ai-options/opt-chat.png"><div class="ai-btn"><img src="ai-options/opt-chat.png"></div></div>
+      <div class="name">纯聊天气泡</div>
+      <div class="desc">最稳，语义直接；缺点是和“客服/消息”太像，AI 感弱一些。</div>
+      <div class="row"><span class="pill">稳妥</span><span class="pill">对话</span></div>
+    </div>
+
+    <div class="card">
+      <div class="tag gray">C</div>
+      <div class="stage"><span class="hint">头像细节</span><img class="big" src="ai-options/opt-bulb-chat.png"><div class="ai-btn"><img src="ai-options/opt-bulb-chat.png"></div></div>
+      <div class="name">灯泡 + 小气泡</div>
+      <div class="desc">“懂你想法的 AI 管家”，适合强调推荐、配餐、灵感；比气泡更 AI。</div>
+      <div class="row"><span class="pill">灵感</span><span class="pill">配餐</span></div>
+    </div>
+
+    <div class="card">
+      <div class="tag gray">D</div>
+      <div class="stage"><span class="hint">头像细节</span><img class="big" src="ai-options/opt-bulb.png"><div class="ai-btn"><img src="ai-options/opt-bulb.png"></div></div>
+      <div class="name">纯 3D 灯泡</div>
+      <div class="desc">最亮、最容易被看到；但与“点外卖”的业务关联弱，容易像设置/提示。</div>
+      <div class="row"><span class="pill">醒目</span><span class="pill">联想</span></div>
+    </div>
+
+    <div class="card">
+      <div class="tag gray">E</div>
+      <div class="stage"><span class="hint">头像细节</span><img class="big" src="ai-options/opt-star.png"><div class="ai-btn"><img src="ai-options/opt-star.png"></div></div>
+      <div class="name">3D 星标</div>
+      <div class="desc">延续现在“✦”的星标记忆，升级成 3D；但更像收藏/评分，AI 语义最弱。</div>
+      <div class="row"><span class="pill">延续现状</span><span class="pill">星标</span></div>
+    </div>
+
+    <div class="card">
+      <div class="tag gray">F</div>
+      <div class="stage"><span class="hint">头像细节</span><img class="big" src="ai-options/opt-rocket.png"><div class="ai-btn"><img src="ai-options/opt-rocket.png"></div></div>
+      <div class="name">3D 火箭</div>
+      <div class="desc">强调“快、帮你跑腿”；和首页“跑腿”图标重复，不建议做 AI 主入口。</div>
+      <div class="row"><span class="pill">快</span><span class="pill">重复风险</span></div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>我的建议：A。</b>它是唯一同时表达“对话 + 智能”的组合，在 46px 深色按钮里仍然有辨识度；B 太像消息，C 更偏配餐灵感，D 太像提示，E 像收藏，F 与跑腿重复。<br>
+    如果只想单图标不叠加，选 B 最稳。
+  </div>
+  <div class="footer">图标仅用于本项目 UI 选型；A/B/C/E/F 来自 3dicons（CC0），组合徽标为本地合成。</div>
+</body>
+</html>

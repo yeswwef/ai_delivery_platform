@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>真香外卖 · 面试技术清单</title>
+<style>
+  @page { size: A4; margin: 15mm 14mm 15mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: #1f2937; background: #fff;
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Segoe UI", sans-serif;
+    font-size: 10.2pt; line-height: 1.75;
+  }
+  .cover {
+    height: 262mm; padding: 22mm 18mm;
+    background: linear-gradient(150deg, #0b1220 0%, #172554 58%, #312e81 100%);
+    color: #fff; border-radius: 2mm; page-break-after: always; position: relative; overflow: hidden;
+  }
+  .cover::after {
+    content: ""; position: absolute; right: -40mm; top: -35mm; width: 130mm; height: 130mm;
+    background: radial-gradient(circle, rgba(255,194,0,.35), transparent 62%);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 11pt; letter-spacing: 1px; opacity: .92; }
+  .brand .mark {
+    width: 30px; height: 30px; border-radius: 8px; background: #ffc200; color: #1f2937;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 17px;
+  }
+  .cover h1 { margin: 55mm 0 0; font-size: 34pt; line-height: 1.25; letter-spacing: 2px; }
+  .cover h2 { margin: 5mm 0 0; font-size: 15pt; font-weight: 500; color: #c7d2fe; letter-spacing: 1px; }
+  .cover .line { width: 44mm; height: 3px; background: #ffc200; margin: 10mm 0 8mm; }
+  .cover p { color: #cbd5e1; font-size: 10.5pt; max-width: 135mm; }
+  .cover .meta { position: absolute; left: 18mm; bottom: 20mm; font-size: 9pt; color: #94a3b8; line-height: 2; }
+  .cover .tags { margin-top: 12mm; display: flex; gap: 8px; flex-wrap: wrap; }
+  .cover .tag { border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); padding: 5px 10px; border-radius: 999px; font-size: 8.5pt; color: #e2e8f0; }
+
+  h1.sec {
+    font-size: 18pt; margin: 0 0 4mm; padding: 0 0 2.5mm;
+    border-bottom: 2px solid #ffc200; letter-spacing: .5px;
+  }
+  h2 { font-size: 12.5pt; margin: 6mm 0 2mm; color: #111827; }
+  h3 { font-size: 10.8pt; margin: 4mm 0 1.5mm; color: #1e3a8a; }
+  p { margin: 1.6mm 0; }
+  .muted { color: #64748b; font-size: 9pt; }
+  .small { font-size: 8.8pt; }
+  .page-break { page-break-before: always; }
+  .avoid { page-break-inside: avoid; }
+
+  .lead {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 2.5mm;
+    padding: 4mm 5mm; margin: 4mm 0; font-size: 9.8pt;
+  }
+  .warn {
+    background: #fffbeb; border-left: 4px solid #f59e0b;
+    padding: 3.5mm 4.5mm; margin: 3mm 0; border-radius: 0 2mm 2mm 0;
+  }
+  .good { background: #ecfdf5; border-left: 4px solid #10b981; padding: 3.5mm 4.5mm; margin: 3mm 0; border-radius: 0 2mm 2mm 0; }
+  .bad { background: #fef2f2; border-left: 4px solid #ef4444; padding: 3.5mm 4.5mm; margin: 3mm 0; border-radius: 0 2mm 2mm 0; }
+
+  table { width: 100%; border-collapse: collapse; margin: 2.5mm 0 4mm; font-size: 8.9pt; page-break-inside: auto; }
+  tr { page-break-inside: avoid; }
+  th { background: #0f172a; color: #fff; text-align: left; padding: 2.2mm 2.4mm; font-weight: 600; }
+  td { border-bottom: 1px solid #e5e7eb; padding: 2.1mm 2.4mm; vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #f8fafc; }
+  code {
+    background: #f1f5f9; color: #0f172a; padding: 1px 4px; border-radius: 3px;
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: 8.8pt;
+  }
+  pre {
+    background: #0b1220; color: #e2e8f0; padding: 3.5mm 4mm; border-radius: 2mm;
+    font-family: "SFMono-Regular", Consolas, monospace; font-size: 8.2pt; line-height: 1.65;
+    overflow: hidden; white-space: pre-wrap; page-break-inside: avoid; margin: 2mm 0 3mm;
+  }
+  pre .k { color: #fbbf24; }
+  pre .c { color: #94a3b8; }
+  ul, ol { margin: 1.5mm 0 2.5mm 5mm; padding: 0; }
+  li { margin: 1mm 0; }
+  .toc { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm 10mm; margin-top: 6mm; }
+  .toc div { border-bottom: 1px dotted #cbd5e1; padding: 2.2mm 0; font-size: 9.5pt; }
+  .toc b { color: #1e3a8a; margin-right: 4mm; }
+  .tag2 { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 7.5pt; font-weight: 700; }
+  .done { background: #dcfce7; color: #166534; }
+  .plan { background: #e0e7ff; color: #3730a3; }
+  .star { color: #f59e0b; font-weight: 900; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .card { border: 1px solid #e2e8f0; border-radius: 2mm; padding: 3.5mm 4mm; background: #fff; }
+  .card h4 { margin: 0 0 1.5mm; font-size: 10pt; color: #1e3a8a; }
+  .quote { font-size: 11pt; font-weight: 700; color: #1e3a8a; line-height: 1.7; }
+  footer { margin-top: 5mm; border-top: 1px solid #e5e7eb; padding-top: 2mm; color: #94a3b8; font-size: 7.8pt; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="brand"><span class="mark">真</span> 真香外卖 · AI Native 平台</div>
+  <h1>面试技术清单</h1>
+  <h2>已落地 · 设计中 · 追问答法</h2>
+  <div class="line"></div>
+  <p>只写能自圆其说的技术。已实现的说细节，设计中的说取舍，没做的直接承认——这比堆名词更加分。</p>
+  <div class="tags">
+    <span class="tag">Spring Boot</span>
+    <span class="tag">MySQL / 事务</span>
+    <span class="tag">Flyway</span>
+    <span class="tag">JWT</span>
+    <span class="tag">Vue2 / uni-app</span>
+    <span class="tag">2C2G</span>
+  </div>
+  <div class="meta">版本 v1.0 · 2026-12<br>适用：复试 / 后端 / 全栈 / AI 应用岗</div>
+</section>
+
+<h1 class="sec">使用说明：先划清边界</h1>
+<div class="lead">
+  这份清单把内容分成三类：<b>已落地</b>（能演示、能讲代码）、<b>设计中</b>（能讲方案、不能讲实现）、<b>不要吹</b>（一问就穿帮）。面试时先亮边界，再展开细节。
+</div>
+
+<table>
+  <thead><tr><th style="width:24%">类别</th><th>内容</th><th style="width:22%">面试口径</th></tr></thead>
+  <tbody>
+    <tr><td><span class="tag2 done">已落地</span></td><td>P1 首页、P2 团购闭环、商户端核销、Flyway 迁移、H5 端、条件更新防超卖、唯一键幂等</td><td>可演示、可讲代码与 SQL</td></tr>
+    <tr><td><span class="tag2 plan">设计中</span></td><td>AI 对话、RAG、Agent、AgentOps、骑手端、真实支付、Outbox/Redis Stream</td><td>只讲方案与取舍，明确“还没写”</td></tr>
+    <tr><td><span class="tag2" style="background:#fee2e2;color:#991b1b">不要吹</span></td><td>Kafka、Redis 分布式锁、微服务、RAG 已上线、高并发压测</td><td>没做就说没做，别编数字</td></tr>
+  </tbody>
+</table>
+
+<div class="warn">
+  <b>一句话原则：</b>面试官不反感“没做过”，反感“说不清”。把“为什么这么做、不这么做会怎样”讲清楚，比堆技术名词有效。
+</div>
+
+<h2>这份清单怎么用</h2>
+<ol>
+  <li><b>先背“技术栈速查表”</b>：知道每个技术落在哪个模块、解决什么问题。</li>
+  <li><b>再练 5 个项目故事</b>：每个 3–5 分钟，按“背景 → 做法 → 为什么 → 追问”讲。</li>
+  <li><b>最后过追问题库</b>：不会的标记出来，回到代码/文档补证据。</li>
+  <li><b>面试前 10 分钟</b>：只看“红线”和“30 秒自我介绍”。</li>
+</ol>
+
+<footer>真香外卖 · 面试技术清单 · v1.0</footer>
+
+<div class="page-break"></div>
+<h1 class="sec">目录</h1>
+<div class="toc">
+  <div><b>01</b> 技术栈速查表</div>
+  <div><b>02</b> 五个项目故事</div>
+  <div><b>03</b> Flyway 与老库演进</div>
+  <div><b>04</b> 团购数据建模</div>
+  <div><b>05</b> 防超卖与幂等</div>
+  <div><b>06</b> 双端鉴权</div>
+  <div><b>07</b> 设计中可谈的 AI 架构</div>
+  <div><b>08</b> 高频追问 15 题</div>
+  <div><b>09</b> 简历与自我介绍</div>
+  <div><b>10</b> 不要吹的红线</div>
+  <div><b>11</b> 3 天 / 7 天复习计划</div>
+  <div><b>12</b> 一页纸速记</div>
+</div>
+
+<h2 style="margin-top:12mm">项目一句话</h2>
+<div class="quote">“真香外卖是一个 4 端 1 后端的 AI Native 外卖平台：用户端做超级入口与团购，商家端做经营与核销，骑手端做履约，AgentOps 做 AI 运营；后端是模块化单体，2C2G 可部署。”</div>
+
+<div class="lead" style="margin-top:8mm">
+  <b>已落地范围：</b>P1 用户端首页（美团式入口、AI 管家入口、团购/点评/我的 Tab）与 P2 团购闭环（套餐、下单、模拟支付、发券、核销、核销记录）。<br>
+  <b>未落地：</b>AI 对话/RAG/Agent、骑手端、真实微信支付。
+</div>
+
+<footer>真香外卖 · 面试技术清单 · v1.0</footer>
+
+<div class="page-break"></div>
+<h1 class="sec">01 技术栈速查表</h1>
+
+<table>
+  <thead><tr><th style="width:18%">技术</th><th style="width:30%">落点</th><th>面试可谈</th></tr></thead>
+  <tbody>
+    <tr><td>Java 17 + Spring Boot 2.7.3</td><td>单体后端，模块化分包</td><td>为什么保留 2.7.3、不盲目升 3.x；升级成本与收益</td></tr>
+    <tr><td>Spring MVC + 拦截器 + JWT</td><td>商户端 Cookie、用户端 Header</td><td>双端鉴权隔离、无状态、Token 过期</td></tr>
+    <tr><td>MyBatis + PageHelper</td><td>团购套餐、券、核销记录分页</td><td>SQL 可控、联表、分页插件原理</td></tr>
+    <tr><td>MySQL 8 事务 + 索引</td><td>下单、扣库存、发券、核销</td><td>ACID、行锁、条件更新、唯一键、回滚</td></tr>
+    <tr><td>条件 UPDATE</td><td><code>stock=stock-? WHERE stock>=?</code></td><td>原子性、影响行数、为什么比“先查再减”安全</td></tr>
+    <tr><td>唯一键 + 幂等</td><td><code>voucher.order_id</code> 唯一、支付查 <code>pay_status</code></td><td>防重复发券、<code>DuplicateKeyException</code></td></tr>
+    <tr><td>Flyway</td><td>老库 baseline v1 → v2</td><td>增量演进、版本可追溯、回滚思路</td></tr>
+    <tr><td>ZXing</td><td>团购券二维码 Base64</td><td>二维码生成、不依赖文件服务</td></tr>
+    <tr><td><code>@Scheduled</code></td><td>过期券定时标记</td><td>定时任务、幂等、批量更新</td></tr>
+    <tr><td>Redis</td><td>现有外卖链路缓存</td><td>缓存一致性；<b>P2 扣库存没用 Redis</b></td></tr>
+    <tr><td>Vue2 + uni-app</td><td>用户端 H5、团购页</td><td>条件编译、H5/小程序差异、路由</td></tr>
+    <tr><td>原生 JS + fetch</td><td>商户端核销模块</td><td>无源码构建产物下的运行时扩展</td></tr>
+    <tr><td>Nginx</td><td>静态资源 + <code>/api</code> 反代</td><td>反向代理、前后端分离部署</td></tr>
+    <tr><td>2C2G 架构取舍</td><td>单体 + MySQL + Redis + Qdrant</td><td>为什么不引入 Kafka/Nacos/ES</td></tr>
+  </tbody>
+</table>
+
+<div class="good">
+  <b>速记：</b>“一个单体、两条鉴权链、三张核心表（setmeal / orders / voucher）、四个技术关键词：条件更新、唯一键、Flyway、运行时路由注入。”
+</div>
+
+<footer>真香外卖 · 面试技术清单 · v1.0</footer>
+
+<div class="page-break"></div>
+<h1 class="sec">02 五个项目故事</h1>
+
+<h2>故事 1：老库怎么接 Flyway</h2>
+<p><b>背景：</b>课程库是手工建的，没有迁移历史；直接上 Flyway 会报“非空 schema 没有 history”。</p>
+<p><b>做法：</b><code>baseline-on-migrate=true</code>，<code>baseline-version=1</code>；把当前结构记为 v1，再写 <code>V2__p2_group_buy.sql</code> 做团购扩展。</p>
+<pre><span class="c"># application.yml</span>
+spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    baseline-version: 1
+    validate-on-migrate: false</pre>
+<p><b>为什么：</b>新环境一键建库；老环境不重复建表；每次变更可追溯、可回滚。</p>
+<p><b>追问：</b>baseline 原理？版本冲突怎么办？生产回滚怎么做？——答：baseline 只写一条 v1 记录，不执行 SQL；冲突靠版本号唯一；回滚用反向 SQL/备份，Flyway 社区版不做自动回滚。</p>
+
+<h2>故事 2：团购为什么复用 setmeal</h2>
+<p><b>背景：</b>外卖套餐已存在，团购也需要套餐，但不想让商家维护两份商品。</p>
+<p><b>做法：</b>给 <code>setmeal</code> 加 <code>channel</code>、<code>original_price</code>、<code>valid_days</code>、<code>use_rules</code>、<code>stock</code>、<code>sold</code>；订单用 <code>orders.biz_type</code> 区分外卖/团购。</p>
+<p><b>为什么：</b>一套商品、一套菜品明细；改价/改描述只改一处；下单时按 <code>channel='GROUP'</code> 过滤。</p>
+<p><b>追问：</b>字段膨胀怎么办？后续拆表怎么迁？——答：先按 channel 做逻辑隔离，量大了按 channel 拆表/拆库，订单侧用 biz_type 路由。</p>
+
+<div class="warn"><b>面试表达：</b>“我不是为了省事硬塞字段，而是团购和外卖的套餐结构 80% 重合，先复用、后拆分，避免双写不一致。”</div>
+
+<footer>真香外卖 · 面试技术清单 · v1.0</footer>
+
+<div class="page-break"></div>
+<h1 class="sec">03 防超卖与幂等</h1>
+
+<h2>3.1 防超卖：条件 UPDATE</h2>
+<pre><span class="k">UPDATE</span> setmeal
+<span class="k">SET</span> stock = stock - #{quantity},
+    sold  = sold + #{quantity}
+<span class="k">WHERE</span> id = #{id}
+  <span class="k">AND</span> channel = <span class="c">'GROUP'</span>
+  <span class="k">AND</span> status = 1
+  <span class="k">AND</span> stock &gt;= #{quantity}</pre>
+<ul>
+  <li>返回 0 行 = 库存不足，抛业务异常，事务回滚。</li>
+  <li>不需要“先 select 再 update”，避免并发窗口。</li>
+  <li>按主键更新，行锁；事务要短，避免锁等待。</li>
+</ul>
+
+<h2>3.2 为什么不用 Redis 锁</h2>
+<table>
+  <thead><tr><th style="width:24%">方案</th><th>优点</th><th>代价</th></tr></thead>
+  <tbody>
+    <tr><td>DB 条件更新</td><td>强一致、实现简单、可审计</td><td>高并发下 DB 压力大</td></tr>
+    <tr><td>Redis Lua 预扣</td><td>抗高并发、响应快</td><td>最终一致、对账/回补复杂</td></tr>
+    <tr><td>Redisson 锁</td><td>串行化、易理解</td><td>锁粒度/续期/死锁，吞吐低</td></tr>
+  </tbody>
+</table>
+<p><b>口径：</b>当前单机团购并发低，DB 条件更新是“够用且正确”的选择；秒杀级再上 Redis Lua + 异步落库。</p>
+
+<h2>3.3 防重复发券</h2>
+<ul>
+  <li>支付前判断 <code>orders.pay_status</code>，已支付直接返回。</li>
+  <li><code>voucher.order_id</code> 唯一键兜底，重复插入抛 <code>DuplicateKeyException</code>。</li>
+  <li>发券与订单状态更新在同一事务。</li>
+</ul>
+
+<h2>3.4 防重复核销</h2>
+<pre><span class="k">UPDATE</span> voucher
+<span class="k">SET</span> status = <span class="c">'USED'</span>, used_at = #{now}, used_by = #{operatorId}
+<span class="k">WHERE</span> code = #{code}
+  <span class="k">AND</span> status = <span class="c">'UNUSED'</span>
+  <span class="k">AND</span> valid_end &gt;= #{now}</pre>
+<p>返回 0 行即“已核销/已过期/不存在”；成功失败都写 <code>voucher_verify_log</code>。</p>
+
+<div class="good"><b>一句话：</b>“并发安全不一定要上锁，把判断条件放进 UPDATE 的 WHERE 里，让数据库替我做原子判断。”</div>
+
+<footer>真香外卖 · 面试技术清单 · v1.0</footer>
+
+<div class="page-break"></div>
+<h1 class="sec">04 双端鉴权与接口隔离</h1>
+
+<table>
+  <thead><tr><th style="width:16%">端</th><th style="width:22%">Token 位置</th><th>校验</th><th style="width:26%">路由</th></tr></thead>
+  <tbody>
+    <tr><td>商户端</td><td>Cookie <code>token</code></td><td>管理端 JWT 拦截器</td><td>Nginx <code>/api</code> → 后端 <code>/admin</code></td></tr>
+    <tr><td>用户端</td><td>Header <code>authentication</code></td><td>用户端 JWT 拦截器</td><td>Nginx <code>/user</code> → 后端 <code>/user</code></td></tr>
+  </tbody>
+</table>
+
+<h2>为什么双端不共用一个 Token 方案</h2>
+<ul>
+  <li>商户端是浏览器后台，Cookie 更自然，能配合 HttpOnly/SameSite（当前为演示简化）。</li>
+  <li>用户端是 H5/小程序，Header 更通用，避免跨域 Cookie 限制。</li>
+  <li>两套密钥/拦截器隔离，商户 Token 不能调用户接口，反之亦然。</li>
+</ul>
+
+<h2>追问：JWT 怎么注销？</h2>
+<p>当前是无状态、靠过期时间；如果要“立即失效”，加 Redis 黑名单或 refresh token 轮换。不要声称已经做了 refresh。</p>
+
+<h2>追问：Token 泄露怎么办？</h2>
+<p>缩短过期时间、HTTPS、HttpOnly Cookie、绑定设备/指纹、异常登录风控；这些是方案，不是当前已实现。</p>
+
+<div class="warn"><b>别吹：</b>项目没有用 Spring Security 全链路，也没有 BCrypt（课程代码是明文/MD5 注释）。被问到就承认：“当前是拦截器 + JWT，密码存储是课程遗留，生产要换 BCrypt/Argon2。”</div>
+
+<footer>真香外卖 · 面试技术清单 · v1.0</footer>
+
+<div class="page-break"></div>
+<h1 class="sec">05 商户端核销：遗留系统怎么渐进改造</h1>
+
+<p><b>背景：</b>商户端只有打包后的 Vue2 构建产物，没有源码；不能 npm build，也不能大改。</p>
+<p><b>做法：</b>运行时补丁——新增 <code>voucher-admin.js</code>（Vue2 render 函数组件）和 CSS，在 <code>app.js</code> 前加载；在路由表注入 <code>/voucher</code>，侧边栏自动生成“团购核销”菜单。</p>
+<p><b>结果：</b>菜单与工作台同级，核销、记录、搜索、分页都在 SPA 内容区完成；每次成功/失败写 <code>voucher_verify_log</code>。</p>
+
+<h2>为什么不用 iframe</h2>
+<ul>
+  <li>iframe 仍是“网页套网页”，路由/权限/样式都割裂。</li>
+  <li>render 组件能复用商户端布局、登录态和菜单高亮。</li>
+  <li>代价：依赖构建产物，升级/重新打包会丢补丁，所以要记录并尽快迁源码。</li>
+</ul>
+
+<h2>面试怎么讲</h2>
+<div class="quote">“这是一个遗留系统改造问题：没有源码，我选择最小侵入的运行时扩展，先让业务跑起来；同时明确这是临时方案，拿到源码后迁成正式页面组件。”</div>
+
+<div class="good"><b>加分点：</b>能说清“临时方案的边界和退出策略”，比假装架构很干净更加分。</div>
+
+<footer>真香外卖 · 面试技术清单 · v1.0</footer>
+
+<div class="page-break"></div>
+<h1 class="sec">06 设计中可谈的 AI 架构</h1>
+
+<div class="warn">以下内容<b>未写代码</b>，只能讲方案与取舍。面试官问“实现了吗”，直接说“设计完成，代码还没落地”。</div>
+
+<h2>6.1 四端一后端</h2>
+<table>
+  <thead><tr><th style="width:16%">端</th><th>职责</th><th style="width:26%">形态</th></tr></thead>
+  <tbody>
+    <tr><td>用户端</td><td>超级入口、AI 点餐、团购、点评、履约</td><td>uni-app 小程序 + H5</td></tr>
+    <tr><td>商家端</td><td>菜单、订单、库存、经营 Copilot、核销</td><td>Vue3 后台</td></tr>
+    <tr><td>骑手端</td><td>接单、到店、取餐、送达、异常</td><td>uni-app H5/小程序</td></tr>
+    <tr><td>AgentOps</td><td>Trace、评测、审批、Prompt/工具管理</td><td>商家端 <code>/ops</code> 路由</td></tr>
+  </tbody>
+</table>
+
+<h2>6.2 技术取舍</h2>
+<table>
+  <thead><tr><th style="width:26%">选择</th><th>理由</th></tr></thead>
+  <tbody>
+    <tr><td>Spring Boot 3.5 + Spring AI 1.1</td><td>稳定线；Boot 4.2 + Spring AI 2.1 作为 v2，不混升级</td></tr>
+    <tr><td>Redis Stream + Outbox</td><td>替代 Kafka，2C2G 可跑；保留替换接口</td></tr>
+    <tr><td>Qdrant</td><td>约 100MB；Milvus 4G+ 排除；pgvector 备选</td></tr>
+    <tr><td>自研状态机 + Tool Calling</td><td>不引入 LangGraph/Spring AI Alibaba Graph，降低运行时复杂度</td></tr>
+    <tr><td>Nginx + Resilience4j</td><td>不引入 Gateway/Sentinel 控制台</td></tr>
+  </tbody>
+</table>
+
+<h2>6.3 RAG 链路（设计）</h2>
+<pre>Tika 解析 → 500–800 字分块 → Embedding → Qdrant
+                ↘ MySQL FULLTEXT ngram
+                  两路召回 → RRF 融合 → rerank → Prompt</pre>
+
+<h2>6.4 Agent（设计）</h2>
+<ul>
+  <li>工具：查菜单、查库存、算价、加购、下单、查订单、售后。</li>
+  <li>写操作必须二次确认；下单/退款走 HITL 审批。</li>
+  <li>AgentOps：traceId、工具调用日志、黄金评测集、CI 门禁。</li>
+</ul>
+
+<footer>真香外卖 · 面试技术清单 · v1.0</footer>
+
+<div class="page-break"></div>
+<h1 class="sec">07 高频追问 15 题</h1>
+
+<table>
+  <thead><tr><th style="width:5%">#</th><th style="width:34%">问题</th><th>回答要点</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>项目哪里用了分布式？</td><td>目前没有，单机模块化单体；分布式事务/消息是后续设计，不硬编。</td></tr>
+    <tr><td>2</td><td>为什么不用 Redis 扣库存？</td><td>当前并发低，DB 条件更新强一致；秒杀再上 Redis Lua + 异步落库。</td></tr>
+    <tr><td>3</td><td>怎么防重复支付？</td><td><code>pay_status</code> 判断 + <code>voucher.order_id</code> 唯一键 + 事务。</td></tr>
+    <tr><td>4</td><td>怎么防重复核销？</td><td>条件 UPDATE，影响行数 0 即失败；失败也写日志。</td></tr>
+    <tr><td>5</td><td>Flyway baseline 是什么？</td><td>老库已有结构，先记为 v1，再增量迁移，避免重复建表。</td></tr>
+    <tr><td>6</td><td>JWT 怎么注销？</td><td>当前无状态靠过期；可加 Redis 黑名单/refresh token。</td></tr>
+    <tr><td>7</td><td>2C2G 怎么部署？</td><td>Nginx + 单体 + MySQL + Redis + Qdrant；构建放 CI，不跑 Kafka/ES。</td></tr>
+    <tr><td>8</td><td>商户端为什么是 patch？</td><td>没有 Vue 源码，只能运行时注入；临时方案，后续迁源码。</td></tr>
+    <tr><td>9</td><td>唯一键冲突怎么处理？</td><td>捕获 <code>DuplicateKeyException</code>，查已有券返回，保证幂等。</td></tr>
+    <tr><td>10</td><td>事务边界怎么划？</td><td>下单/扣库存/发券在同一个 <code>@Transactional</code>；外部调用不放事务内。</td></tr>
+    <tr><td>11</td><td>库存回补怎么做？</td><td>取消/超时回补 <code>stock=stock+?</code>，与订单状态更新同事务；幂等防重复回补。</td></tr>
+    <tr><td>12</td><td>券过期怎么处理？</td><td><code>@Scheduled</code> 批量更新 <code>UNUSED → EXPIRED</code>，加索引与限流。</td></tr>
+    <tr><td>13</td><td>RAG 怎么防幻觉？</td><td>召回来源引用、低置信度拒答、工具校验价格/库存、评测集回归。</td></tr>
+    <tr><td>14</td><td>Agent 怎么防乱调用？</td><td>工具白名单、参数校验、权限/金额阈值、HITL、审计日志。</td></tr>
+    <tr><td>15</td><td>你最大的技术难点？</td><td>不是写功能，是在“无源码 + 2C2G + 老库”约束下做取舍，并保证可回滚。</td></tr>
+  </tbody>
+</table>
+
+<div class="warn"><b>答不上来时：</b>“这块我目前只做到 X，Y 还没验证；我的思路是……但需要压测/验证。”——诚实 + 思路，比编答案安全。</div>
+
+<footer>真香外卖 · 面试技术清单 · v1.0</footer>
+
+<div class="page-break"></div>
+<h1 class="sec">08 简历与自我介绍</h1>
+
+<h2>8.1 30 秒自我介绍</h2>
+<div class="lead">
+  “我做了一个 AI Native 外卖平台，4 个逻辑端、1 个模块化单体后端，2C2G 可部署。已落地 P1 用户端首页和 P2 团购闭环：用 Flyway 做老库增量迁移，用条件 UPDATE + 唯一键保证库存和发券一致性，商户端核销记录全量入库。AI 部分完成了 RAG/Agent/AgentOps 的架构设计，代码还在迭代。”
+</div>
+
+<h2>8.2 简历 bullet（可直接用）</h2>
+<ul>
+  <li>基于 Spring Boot + MyBatis + MySQL 实现团购交易闭环，使用条件 UPDATE + 唯一键 + 事务保证库存与发券一致性，避免超卖与重复发券。</li>
+  <li>使用 Flyway 对老库做 baseline + 增量迁移，支撑团购模块平滑上线，迁移历史可追溯。</li>
+  <li>设计并实现商户端团购核销子模块，核销成功/失败全量落日志，支持分页检索与幂等校验。</li>
+  <li>完成 AI Native 架构设计：四端一后端、Spring AI + RAG + MCP + AgentOps，给出 2C2G 资源取舍与 12 周落地路线。</li>
+</ul>
+
+<h2>8.3 项目介绍结构（1 分钟）</h2>
+<ol>
+  <li><b>是什么：</b>AI Native 外卖平台，4 端 1 后端。</li>
+  <li><b>做了什么：</b>P1 首页、P2 团购、商户核销。</li>
+  <li><b>技术亮点：</b>Flyway、条件更新、唯一键幂等、双端 JWT。</li>
+  <li><b>取舍：</b>2C2G 不引入 Kafka/ES，模块化单体。</li>
+  <li><b>结果：</b>团购闭环可演示，核销记录可查。</li>
+</ol>
+
+<div class="good"><b>不要背简历：</b>用“问题 → 选择 → 结果”讲，每句话都能被追问三层。</div>
+
+<footer>真香外卖 · 面试技术清单 · v1.0</footer>
+
+<div class="page-break"></div>
+<h1 class="sec">09 不要吹的红线</h1>
+
+<table>
+  <thead><tr><th style="width:28%">不要说</th><th>事实</th><th style="width:32%">可以怎么说</th></tr></thead>
+  <tbody>
+    <tr><td>“用了 Kafka/RocketMQ”</td><td>没接</td><td>“设计了 Outbox + Redis Stream，代码未落地”</td></tr>
+    <tr><td>“用了 Redis 分布式锁”</td><td>P2 没用</td><td>“用 DB 条件更新；锁方案做过对比”</td></tr>
+    <tr><td>“RAG/Agent 已上线”</td><td>只有设计</td><td>“完成架构设计与评测方案，代码在迭代”</td></tr>
+    <tr><td>“微服务架构”</td><td>模块化单体</td><td>“模块化单体，按边界预留拆分”</td></tr>
+    <tr><td>“高并发/万级 QPS”</td><td>没压测</td><td>“单机低并发，做了并发安全，没做压测”</td></tr>
+    <tr><td>“用了 Spring Security”</td><td>拦截器 + JWT</td><td>“Spring MVC 拦截器 + JWT”</td></tr>
+    <tr><td>“密码 BCrypt”</td><td>课程遗留明文</td><td>“生产要换 BCrypt/Argon2”</td></tr>
+  </tbody>
+</table>
+
+<div class="bad"><b>面试官最反感的三件事：</b>编数字、把设计说成实现、被追问就改口。宁可说“没做”，也不要前后矛盾。</div>
+
+<h2>被问住了怎么办</h2>
+<ol>
+  <li>先确认问题：“你问的是并发安全还是幂等？”</li>
+  <li>说边界：“这块我做到 X，Y 还没验证。”</li>
+  <li>给思路：“如果继续做，我会先……再……”</li>
+  <li>不要沉默，也不要编。</li>
+</ol>
+
+<footer>真香外卖 · 面试技术清单 · v1.0</footer>
+
+<div class="page-break"></div>
+<h1 class="sec">10 3 天 / 7 天复习计划</h1>
+
+<div class="two-col">
+  <div class="card">
+    <h4>3 天冲刺</h4>
+    <p><b>Day 1：</b>技术栈表 + 5 个项目故事，每个故事录 3 分钟音频。</p>
+    <p><b>Day 2：</b>15 题追问，不会的写 3 行答案；过一遍 SQL/事务/索引。</p>
+    <p><b>Day 3：</b>自我介绍 + 简历 bullet + 红线；找人模拟面试 1 次。</p>
+  </div>
+  <div class="card">
+    <h4>7 天稳扎</h4>
+    <p><b>Day 1–2：</b>项目代码/ SQL 复盘，能画出下单、支付、核销三条时序。</p>
+    <p><b>Day 3–4：</b>MySQL 事务/索引/锁、JWT、Flyway 原理，各写一页笔记。</p>
+    <p><b>Day 5：</b>AI 架构（RAG/Agent/AgentOps）只练“设计口径”。</p>
+    <p><b>Day 6：</b>模拟追问三层：为什么→不这么做会怎样→怎么验证。</p>
+    <p><b>Day 7：</b>复盘错题，准备 3 个“我踩过的坑”。</p>
+  </div>
+</div>
+
+<h2>必须能白板画出来的三条链路</h2>
+<ol>
+  <li><b>下单：</b>校验套餐 → 条件扣库存 → 创建订单/明细 → 返回订单号。</li>
+  <li><b>支付：</b>查订单 → 判断 <code>pay_status</code> → 更新状态 → 发券（唯一键）→ 返回券码。</li>
+  <li><b>核销：</b>查券 → 条件 UPDATE → 写日志 → 返回结果。</li>
+</ol>
+
+<div class="good"><b>练习方法：</b>不看代码，白板画这三条链路；画不出来，说明还没真掌握。</div>
+
+<footer>真香外卖 · 面试技术清单 · v1.0</footer>
+
+<div class="page-break"></div>
+<h1 class="sec">11 一页纸速记</h1>
+
+<div class="lead">
+  <b>项目：</b>真香外卖，4 端 1 后端，模块化单体，2C2G。<br>
+  <b>已落地：</b>P1 首页、P2 团购、商户核销、Flyway、条件更新、唯一键幂等。<br>
+  <b>未落地：</b>AI 对话/RAG/Agent、骑手端、真实支付。
+</div>
+
+<table>
+  <thead><tr><th style="width:22%">关键词</th><th>一句话</th></tr></thead>
+  <tbody>
+    <tr><td>Flyway</td><td>baseline v1 + 增量 v2，老库平滑演进。</td></tr>
+    <tr><td>防超卖</td><td><code>UPDATE ... WHERE stock>=?</code>，影响行数判断。</td></tr>
+    <tr><td>防重发券</td><td><code>pay_status</code> + <code>voucher.order_id</code> 唯一键。</td></tr>
+    <tr><td>防重核销</td><td><code>UPDATE ... WHERE status='UNUSED'</code>。</td></tr>
+    <tr><td>双端鉴权</td><td>商户 Cookie、用户 Header，两套拦截器。</td></tr>
+    <tr><td>商户端</td><td>无源码构建产物，运行时路由注入 + render 组件。</td></tr>
+    <tr><td>2C2G</td><td>不引 Kafka/ES/Gateway，模块化单体。</td></tr>
+    <tr><td>AI 设计</td><td>Spring AI + RAG + MCP + AgentOps，代码未落地。</td></tr>
+  </tbody>
+</table>
+
+<div class="quote" style="margin-top:8mm">“我没把项目吹成微服务或高并发，它是一个在真实约束下做取舍的单体项目；但我能讲清楚每条 SQL、每个状态、每个取舍。”</div>
+
+<footer>真香外卖 · 面试技术清单 · v1.0 · 完</footer>
+
+</body>
+</html>

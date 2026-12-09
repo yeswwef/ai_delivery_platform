@@ -1,0 +1,43 @@
+sky:
+  upload:
+    dir: D:/ai_delivery_platform/upload
+  qdrant:
+    host: ${QDRANT_HOST:127.0.0.1}
+    grpc-port: ${QDRANT_GRPC_PORT:6334}
+    collection: ${QDRANT_COLLECTION:sky_knowledge}
+  ai:
+    api-key: ${DEEPSEEK_API_KEY:}
+    persona:
+      name: 真香 AI 管家
+      roles: 调度员,订单专家,售后专家,汇总员
+    embedding:
+      enabled: true
+      base-url: http://127.0.0.1:11434
+      model: mxbai-embed-large
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 课程虚拟机 MySQL（CentOS 192.168.40.133），使用前请先启动虚拟机
+    host: 192.168.40.133
+    port: 3306
+    database: sky_take_out
+    username: root
+    password: 1234
+  alioss:
+    bucket-name: java-ai-cjy666
+    endpoint: https://oss-cn-beijing.aliyuncs.com
+    access-key-id: your-access-key-id
+    access-key-secret: your-access-key-secret
+  redis:
+    host: localhost
+    port: 6379
+    database: 0
+  wechat:
+    appid: wxe077b798aac03acf
+    secret: 72aa5535cd5c2ab34ddf22923cec6876
+    mchid: 1561414331
+    mchSerialNo: 4B3B3DC35414AD50B1B755BAF8DE9CC7CF407606
+    privateKeyFilePath: D:\pay\apiclient_key.pem
+    apiV3Key: CZBK51236435wxpay435434323FFDuv3
+    weChatPayCertFilePath: D:\pay\wechatpay_166D96F876F45C7D07CE98952A96EC980368ACFC.pem
+    notifyUrl: https://f1b45d5.r3.cpolar.top/notify/paySuccess
+    refundNotifyUrl: https://f1b45d5.r3.cpolar.top/notify/refundSuccess

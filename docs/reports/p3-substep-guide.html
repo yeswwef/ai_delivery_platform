@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>P3 子步骤详解手册</title>
+<style>
+@page { size:A4; margin:13mm 12mm 14mm; }
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans SC","Microsoft YaHei",sans-serif;color:#1f2937;font-size:9.1pt;line-height:1.66}
+h1,h2,h3,h4{margin:0;color:#111827}
+p{margin:0 0 2.2mm}
+ul,ol{margin:1.5mm 0 2.5mm;padding-left:5mm}
+li{margin:.7mm 0}
+code{font-family:Consolas,"Courier New",monospace;font-size:8pt;background:#f3f4f6;border-radius:3px;padding:.2mm 1mm;color:#7c2d12}
+pre{font-family:Consolas,"Courier New",monospace;font-size:7.3pt;line-height:1.55;background:#0f172a;color:#e5e7eb;padding:3mm 4mm;border-radius:6px;white-space:pre-wrap;word-break:break-all;margin:2mm 0 3mm}
+pre.tree{background:#f8fafc;color:#334155;border:1px solid #e5e7eb;font-size:7.4pt}
+pre .c{color:#94a3b8}
+.cover{height:267mm;border-radius:14px;padding:22mm 20mm;color:#fff;position:relative;overflow:hidden;background:linear-gradient(135deg,#0b1020 0%,#151a3a 55%,#2e1a5e 100%);page-break-after:always}
+.cover:before{content:"";position:absolute;right:-90px;top:-80px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(245,166,35,.5),transparent 68%)}
+.cover:after{content:"";position:absolute;left:-120px;bottom:-160px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(99,102,241,.32),transparent 70%)}
+.brand{display:flex;align-items:center;gap:10px;font-size:11pt;font-weight:700;position:relative;z-index:1}
+.logo{width:36px;height:36px;border-radius:11px;background:#f5a623;color:#111827;display:flex;align-items:center;justify-content:center;font-size:19pt}
+.cover h1{position:relative;z-index:1;font-size:31pt;line-height:1.2;margin:42mm 0 6mm;color:#fff;letter-spacing:.5px}
+.cover .sub{position:relative;z-index:1;color:#c7d2fe;font-size:12pt;line-height:1.85;max-width:130mm}
+.cover .tags{position:relative;z-index:1;margin-top:14mm;display:flex;gap:7px;flex-wrap:wrap}
+.tag{border:1px solid rgba(255,255,255,.26);border-radius:20px;padding:3px 11px;font-size:8pt;color:#e5e7eb}
+.cover .foot{position:absolute;left:20mm;right:20mm;bottom:18mm;display:flex;justify-content:space-between;color:#a5b4fc;font-size:8pt;z-index:1}
+.read{page-break-after:always}
+.read h1{font-size:22pt;border-bottom:2px solid #f5a623;padding-bottom:3mm;margin-bottom:5mm}
+.read h2{font-size:11pt;margin:5mm 0 2mm;color:#92400e}
+.read p,.read li{font-size:9pt}
+.four{display:flex;gap:3mm;margin:4mm 0}
+.four div{flex:1;border:1px solid #e5e7eb;border-radius:7px;padding:3mm;background:#f9fafb}
+.four b{display:block;color:#92400e;margin-bottom:1mm}
+.legend{border-collapse:collapse;width:100%;margin:3mm 0}
+.legend th,.legend td{border:1px solid #e5e7eb;padding:2mm;font-size:8.2pt;text-align:left}
+.legend th{background:#111827;color:#fff}
+.toc{page-break-after:always}
+.toc h1{font-size:22pt;border-bottom:2px solid #f5a623;padding-bottom:3mm;margin-bottom:5mm}
+.toc .cols{columns:2;column-gap:14mm}
+.toc a{display:block;color:#1f2937;text-decoration:none;padding:2mm 0;border-bottom:1px dotted #d1d5db;font-size:8.8pt;break-inside:avoid}
+.toc a span{color:#9ca3af;margin-right:3mm;font-family:Consolas,monospace;font-size:7.8pt}
+.chapter{page-break-before:always}
+.chapter h1{font-size:20pt;border-bottom:2px solid #f5a623;padding-bottom:3mm;margin-bottom:3mm}
+.lead{color:#4b5563;font-size:9.2pt;margin:2mm 0 4mm}
+.step{page-break-before:auto;margin-top:8mm;border-top:1px solid #e5e7eb;padding-top:5mm}
+section.step:first-of-type{border-top:0;margin-top:2mm;padding-top:0}
+.one{break-inside:avoid}
+.tech{break-inside:avoid}
+.step .no{color:#b45309;font-family:Consolas,monospace;font-size:8pt;letter-spacing:1px;break-after:avoid}
+.step h2{font-size:16pt;margin:1mm 0 2mm;break-after:avoid}
+.step .one{break-before:avoid}
+.one{background:#fffbeb;border-left:4px solid #f5a623;border-radius:0 6px 6px 0;padding:3.2mm 4mm;margin:3mm 0 4mm;font-size:9.2pt;color:#78350f;line-height:1.75}
+.one b{color:#92400e}
+.step h3{font-size:10.5pt;margin:4.5mm 0 2mm;color:#374151;break-after:avoid}
+.step h3:before{content:"▍";color:#f5a623;margin-right:1mm}
+.tech{border:1px solid #e5e7eb;border-radius:7px;padding:3mm 4mm;margin:2mm 0 3mm;background:#fff}
+.tech h4{font-size:9.4pt;margin:0 0 1.2mm;color:#111827}
+.level{display:inline-block;background:#ede9fe;color:#5b21b6;border-radius:4px;padding:.3mm 1.6mm;font-size:7pt;margin-left:2mm;font-weight:400;vertical-align:1px}
+.tech p{font-size:8.5pt;margin:0 0 1.3mm}
+.tech p b{color:#92400e}
+.codemap{width:100%;border-collapse:collapse;margin:1.5mm 0 3mm}
+.codemap th{background:#111827;color:#fff;font-size:7.3pt;text-align:left;padding:1.8mm}
+.codemap td{border:1px solid #e5e7eb;font-size:7.3pt;padding:1.8mm;vertical-align:top}
+.codemap tr:nth-child(even) td{background:#f9fafb}
+.codemap code{font-size:7pt}
+.qa{margin:1mm 0 2.2mm;padding:2.2mm 0;border-bottom:1px solid #e5e7eb;break-inside:avoid}
+.qa b{color:#92400e;font-size:8.8pt}
+.qa p{font-size:8.5pt;margin:1mm 0 0;color:#374151}
+.note{background:#f8fafc;border:1px solid #e5e7eb;border-radius:6px;padding:2.5mm 3.5mm;font-size:8.2pt;color:#475569;margin:2mm 0}
+.note b{color:#92400e}
+.kpi{display:flex;gap:3mm;margin:3mm 0}
+.kpi div{flex:1;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:2.5mm}
+.kpi b{display:block;font-size:15pt;color:#111827}
+.kpi span{font-size:7pt;color:#6b7280}
+table.matrix{width:100%;border-collapse:collapse;margin:2mm 0 4mm}
+table.matrix th{background:#111827;color:#fff;font-size:7.2pt;text-align:left;padding:1.7mm}
+table.matrix td{border:1px solid #e5e7eb;font-size:7.1pt;padding:1.7mm;vertical-align:top}
+table.matrix tr:nth-child(even) td{background:#f9fafb}
+.dark{background:#111827;color:#e5e7eb;border-radius:8px;padding:4mm;font-size:8.4pt;line-height:1.8}
+.dark b{color:#fbbf24}
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="brand"><div class="logo">真</div><div>真香外卖 · AI Native 平台</div></div>
+  <h1>P3 子步骤<br>详解手册</h1>
+  <div class="sub">每个子步骤只讲四件事：<br>一段话讲清 → 技术到底怎么回事 → 代码在哪、各干什么 → 面试怎么答</div>
+  <div class="tags">
+    <span class="tag">P3.1 对话 / 工具 / 流式</span>
+    <span class="tag">P3.2 向量 RAG</span>
+    <span class="tag">P3.3 AI 下单 / 模拟支付</span>
+    <span class="tag">P3.4 观测 / 评测</span>
+    <span class="tag">15 个子步骤</span>
+    <span class="tag">45 组问答</span>
+  </div>
+  <div class="foot"><span>v2.0 · 2026-12-05</span><span>先讲人话，再讲技术</span></div>
+</div>
+
+<div class="read">
+  <h1>这份手册怎么读</h1>
+  <p>上一版的问题是把技术名词一口气铺开，看完不知道“这一步到底在干嘛、代码在哪、面试怎么答”。这一版按子步骤拆开，每一步固定四块。</p>
+
+  <div class="four">
+    <div><b>① 一段话</b>先用人话把这一步的目标、输入、输出讲完，不出现缩写。</div>
+    <div><b>② 技术解释</b>只讲这一步真正用到的 2–3 个技术：是什么、为什么需要、在这里怎么用。</div>
+    <div><b>③ 代码地图</b>给出目录树，并逐文件说明作用，能直接找到代码。</div>
+    <div><b>④ 面试问答</b>每个子步骤 3 个问题，问题后面直接给回答，不是只列问题。</div>
+  </div>
+
+  <h2>掌握程度怎么标</h2>
+  <table class="legend">
+    <tr><th style="width:20%">标记</th><th>含义</th></tr>
+    <tr><td><b>会写</b></td><td>能独立写出这段代码，知道参数、返回、异常怎么处理。</td></tr>
+    <tr><td><b>能讲</b></td><td>能讲清原理、为什么这样设计、出问题怎么排。</td></tr>
+    <tr><td><b>了解</b></td><td>知道它解决什么问题、大致怎么用，不要求手写。</td></tr>
+  </table>
+
+  <h2>当前完成度</h2>
+  <div class="kpi">
+    <div><b>P3.1</b><span>对话、4 工具、SSE、加购、订单确认</span></div>
+    <div><b>P3.2</b><span>13 条知识、1024 维、混合检索、来源</span></div>
+    <div><b>P3.3</b><span>订单预览、确认下单、模拟支付</span></div>
+    <div><b>P3.4</b><span>run/tool 观测、20 条评测、Ops、反馈</span></div>
+  </div>
+
+  <h2>先记住一句话</h2>
+  <div class="one" style="font-size:10pt">
+    模型只负责“听懂”和“会说”；<b>价格、库存、订单状态、知识依据，全部由数据库和工具负责。</b>这套手册里的每个技术，都是为这句话服务的。
+  </div>
+
+  <h2>适合谁看</h2>
+  <ul>
+    <li>要讲清 P3 项目的自己：按子步骤复习，每一步都能说出“做什么、用什么、代码在哪、为什么”。</li>
+    <li>要面试的后端/全栈：直接看每步的“面试问答”，再回到技术解释补原理。</li>
+    <li>要接手代码的人：先看代码地图，再按目录找实现。</li>
+  </ul>
+</div>
+
+<div class="toc">
+  <h1>目录</h1>
+  <div class="cols">
+    <a href="#c1"><span>01</span>P3 全景：四个阶段在做什么</a>
+    <a href="#s1"><span>1.1</span>对话入口与会话落库</a>
+    <a href="#s2"><span>1.2</span>模型调用与本地兜底</a>
+    <a href="#s3"><span>1.3</span>工具协议与 Agent Loop</a>
+    <a href="#s4"><span>1.4</span>菜单、配餐、购物车、订单工具</a>
+    <a href="#s5"><span>1.5</span>SSE 流式输出</a>
+    <a href="#c2b"><span>02</span>P3.2 向量 RAG</a>
+    <a href="#s6"><span>2.1</span>知识库表与增量重建</a>
+    <a href="#s7"><span>2.2</span>Embedding 与 Ollama</a>
+    <a href="#s8"><span>2.3</span>BM25 与 RRF 混合检索</a>
+    <a href="#s9"><span>2.4</span>RAG 接入主流程</a>
+    <a href="#c3"><span>03</span>P3.3 AI 下单与模拟支付</a>
+    <a href="#s10"><span>3.1</span>订单预览与确认卡</a>
+    <a href="#s11"><span>3.2</span>创建订单与事务</a>
+    <a href="#s12"><span>3.3</span>模拟支付与状态机</a>
+    <a href="#c4"><span>04</span>P3.4 观测与评测</a>
+    <a href="#s13"><span>4.1</span>运行观测 ai_run / ai_tool_call</a>
+    <a href="#s14"><span>4.2</span>20 条评测集</a>
+    <a href="#s15"><span>4.3</span>Ops 与用户反馈</a>
+    <a href="#c5"><span>05</span>优化、平替与面试串讲</a>
+    <a href="#c6"><span>06</span>一页纸速记</a>
+  </div>
+  <div class="note" style="margin-top:8mm">
+    读法建议：第一次按顺序读，第二次只读每步的“一段话 + 面试问答”，第三次对照代码地图看源码。不要背名词，先能用自己的话把每一步讲给一个没做过的人听。
+  </div>
+</div>
+
+<div class="chapter" id="c1">
+  <h1>01 P3 全景：四个阶段在做什么</h1>
+  <p class="lead">P3 不是“再接一个聊天框”，而是让 AI 在真实外卖业务里完成四件事：能对话、能查知识、能下单、能被观测。</p>
+
+  <div class="one">
+    <b>一句话：</b>用户在小程序里说“3 个人 100 块不吃辣”，系统先理解这句话，再查菜单/知识/订单，能回答就回答，能加购就加购，能下单就先生成确认卡；每一步都留下记录，方便回看和评测。
+  </div>
+
+  <h3>1.1 四个阶段</h3>
+  <table class="matrix">
+    <tr><th style="width:12%">阶段</th><th style="width:24%">解决的问题</th><th style="width:40%">落地了什么</th><th style="width:24%">没做什么</th></tr>
+    <tr><td><b>P3.1</b></td><td>用户能跟 AI 说话，AI 能办事</td><td>会话表、模型调用、4 个工具、AgentLoop、SSE、H5 聊天/确认卡</td><td>多智能体、自动执行写操作</td></tr>
+    <tr><td><b>P3.2</b></td><td>AI 知道店里的规则</td><td>13 条知识、1024 维向量、BM25+RRF、top3、来源</td><td>文档上传、ANN、rerank</td></tr>
+    <tr><td><b>P3.3</b></td><td>AI 能把订单下完</td><td>订单预览、确认卡、创建订单、模拟支付</td><td>真实微信支付、退款</td></tr>
+    <tr><td><b>P3.4</b></td><td>知道 AI 靠不靠谱</td><td>ai_run/ai_tool_call、20 条评测、Ops、反馈</td><td>成本统计、告警、CI 门禁</td></tr>
+  </table>
+
+  <h3>1.2 整条链路</h3>
+  <div class="one" style="background:#f8fafc;border-left-color:#6366f1;color:#334155">
+    H5 聊天页 → <b>AiController</b> → <b>AiServiceImpl</b>（判断意图）→ 需要知识就走 <b>RAG</b>，需要办事就走 <b>工具/AgentLoop</b> → 调 <b>DeepSeek</b> 或本地模板 → <b>SSE</b> 流式返回 → 写 <b>ai_message / ai_run / ai_tool_call</b> → Ops 页面查看、评测、反馈。
+  </div>
+
+  <h3>1.3 为什么这样分层</h3>
+  <ul>
+    <li><b>Controller 只收参数</b>：不写业务，方便换协议。</li>
+    <li><b>Service 做编排</b>：先判断这句话要干什么，再决定查知识还是调工具。</li>
+    <li><b>工具只做一件事</b>：菜单、购物车、订单各自独立，模型只负责选。</li>
+    <li><b>RAG 只提供资料</b>：不直接改数据，回答里带来源。</li>
+    <li><b>观测独立</b>：AI 回答和业务数据分开，出问题能定位。</li>
+  </ul>
+
+  <h3>1.4 先认识 5 个关键词</h3>
+  <table class="matrix">
+    <tr><th style="width:18%">词</th><th>人话解释</th></tr>
+    <tr><td>工具调用</td><td>模型不直接查库，而是说“我要调 searchMenu，参数是关键词=牛蛙”；Java 执行后把结果还给它。</td></tr>
+    <tr><td>RAG</td><td>先查资料再回答；资料来自店里的知识库，不是模型自己编。</td></tr>
+    <tr><td>Embedding</td><td>把一句话变成一串数字；意思越近，数字越接近。</td></tr>
+    <tr><td>SSE</td><td>服务器通过一个 HTTP 连接持续往前端写文本，像“打字机”。</td></tr>
+    <tr><td>评测</td><td>准备固定问题，每次跑一遍，看通过多少条，而不是凭感觉。</td></tr>
+  </table>
+</div>
+
+<div class="chapter" id="c2">
+  <h1>02 P3.1 对话、工具与流式</h1>
+  <p class="lead">先让 AI 能稳定地说话、记事、查真实数据，再谈流式体验。</p>
+
+  <section class="step" id="s1">
+    <div class="no">STEP 01</div>
+    <h2>对话入口与会话落库</h2>
+    <div class="one">
+      <b>一段话：</b>用户在小程序里发一句话，后端先确认“这是谁、属于哪个会话”，把这句话存进消息表；AI 生成回答后再存一条。这样刷新页面、换设备，历史还在，出问题也能回看。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p>前端调用 <code>POST /user/ai/chat</code>，请求里带 <code>message</code> 和可选的 <code>conversationId</code>。Controller 从 JWT 里拿到 <code>userId</code>，Service 判断：没有会话就新建一个，有会话就继续用；然后插入 user 消息、生成回答、插入 assistant 消息，最后更新会话时间。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>MySQL 表与索引 <span class="level">会写</span></h4>
+      <p><b>是什么：</b>MySQL 是关系型数据库，数据放在“表”里，一行是一条记录；索引像书的目录，帮数据库快速找到某几行。</p>
+      <p><b>为什么这里需要：</b>会话和消息必须长期保存，不能只放内存；按 <code>conversation_id</code> 查历史要快，所以这个字段要有索引。</p>
+      <p><b>在这里怎么用：</b><code>ai_conversation</code> 一行一个会话；<code>ai_message</code> 一行一条消息，字段有 <code>role</code>（user/assistant）、<code>content</code>、<code>conversation_id</code>。</p>
+    </div>
+    <div class="tech">
+      <h4>MyBatis <span class="level">会写</span></h4>
+      <p><b>是什么：</b>MyBatis 把 Java 方法调用翻译成 SQL，SQL 写在 XML 或注解里，结果自动映射成对象。</p>
+      <p><b>为什么这里需要：</b>会话/消息的插入、查询 SQL 很固定，用 MyBatis 比手写 JDBC 省事，又能直接看到 SQL。</p>
+      <p><b>在这里怎么用：</b><code>AiMapper.insertConversation</code>、<code>insertMessage</code>、<code>listMessages</code>，SQL 在 <code>resources/mapper/AiMapper.xml</code>。</p>
+    </div>
+    <div class="tech">
+      <h4>Flyway <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>Flyway 用版本号管理数据库建表/改表脚本，启动时自动执行没跑过的脚本。</p>
+      <p><b>为什么这里需要：</b>AI 相关表要能跟着代码一起升级，不能靠手工在 Navicat 里点。</p>
+      <p><b>在这里怎么用：</b><code>V5__p3_ai_service.sql</code> 建 <code>ai_conversation</code>、<code>ai_message</code> 等表；启动时自动迁移。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/
+├─ controller/user/AiController.java      # 接收 /user/ai/chat
+├─ service/AiService.java                 # 定义聊天/历史/加购/下单接口
+├─ service/impl/AiServiceImpl.java        # 本步：建会话、写消息
+├─ mapper/AiMapper.java                   # 会话/消息 SQL
+├─ resources/mapper/AiMapper.xml          # 具体 SQL
+└─ resources/db/migration/V5__p3_ai_service.sql
+sky-pojo/src/main/java/com/sky/entity/
+├─ AiConversation.java                    # 会话实体
+└─ AiMessage.java                         # 消息实体</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">文件</th><th>作用</th></tr>
+      <tr><td><code>AiController.chat</code></td><td>收 <code>AiChatDTO</code>，从 token 拿 userId，调 Service。</td></tr>
+      <tr><td><code>AiService.chat</code></td><td>定义聊天入口，返回回答、来源、商品、确认卡等。</td></tr>
+      <tr><td><code>AiServiceImpl.chat</code></td><td>本步核心：查/建会话，插 user 消息，生成后插 assistant 消息。</td></tr>
+      <tr><td><code>AiMapper.xml</code></td><td><code>insertConversation</code>、<code>insertMessage</code>、<code>listMessages</code> 的 SQL。</td></tr>
+      <tr><td><code>V5__p3_ai_service.sql</code></td><td>建表、加索引。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：为什么会话和消息要拆两张表？</b><p>会话列表只需要标题和最后时间，拆开后查列表不用扫全部消息；消息表按会话查，职责清楚，也方便以后归档。</p></div>
+    <div class="qa"><b>Q2：为什么不把整段对话存成一个 JSON？</b><p>JSON 查询/分页/统计都麻烦，一条消息一行更容易按角色、时间、会话过滤；缺点是行数多，但消息量可控。</p></div>
+    <div class="qa"><b>Q3：assistant 消息插入失败怎么办？</b><p>当前是同步插入，失败会抛异常；更稳的做法是先把回答返回给用户，再异步落库，失败重试。这是可以优化的点。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>前端传了别人的 conversationId。Service 必须用 <code>userId + conversationId</code> 一起查，不能只按 id 查。</div>
+  </section>
+
+  <section class="step" id="s2">
+    <div class="no">STEP 02</div>
+    <h2>模型调用与本地兜底</h2>
+    <div class="one">
+      <b>一段话：</b>把“调用大模型”封装成一个客户端：配置了 key 就调 DeepSeek，没配置就返回空，让上层用本地模板回答。这样演示不会因为没网/没 key 直接挂掉。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p><code>LlmClient</code> 负责拼 HTTP 请求、发到 <code>/chat/completions</code>、解析返回的 JSON。它不关心业务，只负责“把话发给模型，把话拿回来”。<code>AiServiceImpl</code> 在调它之前先拼 system prompt，调完之后如果为空就走本地规则。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>HTTP 与 RestTemplate <span class="level">会写</span></h4>
+      <p><b>是什么：</b>HTTP 是客户端和服务端用请求/响应交换数据的协议；RestTemplate 是 Spring 提供的同步 HTTP 客户端。</p>
+      <p><b>为什么这里需要：</b>大模型是外部服务，只能通过 HTTP 调；同步调用简单，适合当前问答场景。</p>
+      <p><b>在这里怎么用：</b>POST JSON 到 <code>baseUrl + /chat/completions</code>；连接超时 5 秒、读取超时 20 秒。</p>
+    </div>
+    <div class="tech">
+      <h4>OpenAI 兼容协议 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>一套事实标准：请求体有 <code>model</code>、<code>messages</code>、<code>temperature</code>；返回体有 <code>choices[0].message.content</code>。</p>
+      <p><b>为什么这里需要：</b>DeepSeek、Qwen、GLM 等大多兼容这套格式，换模型只需改 <code>baseUrl</code> 和 <code>model</code>。</p>
+      <p><b>在这里怎么用：</b><code>messages</code> 里放 system 和 user；<code>temperature=0.3</code> 让回答稳定；<code>max_tokens=600</code> 控制长度。</p>
+    </div>
+    <div class="tech">
+      <h4>Prompt 与兜底 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>Prompt 是给模型的指令；兜底是模型不可用时的备用逻辑。</p>
+      <p><b>为什么这里需要：</b>模型会超时、限流、没 key；业务不能因此不可用。</p>
+      <p><b>在这里怎么用：</b>system 里写“价格/库存以工具为准、不编造”；<code>chat()</code> 返回 null 时走本地模板（FAQ/配餐/身份）。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/
+├─ ai/LlmClient.java          # 调模型、解析 content/usage
+├─ ai/LlmResponse.java        # content + toolCalls + usage
+├─ service/impl/AiServiceImpl.java  # 拼 prompt、判断是否走本地模板
+└─ resources/application-dev.yml   # sky.ai.api-key/base-url/model</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">文件</th><th>作用</th></tr>
+      <tr><td><code>LlmClient.chat</code></td><td>普通问答：发 system+user，返回字符串。</td></tr>
+      <tr><td><code>LlmClient.chatWithTools</code></td><td>带工具的问答，下一步用。</td></tr>
+      <tr><td><code>LlmResponse</code></td><td>统一承载模型返回，避免到处解析 JSON。</td></tr>
+      <tr><td><code>application-dev.yml</code></td><td><code>sky.ai.api-key</code>、<code>base-url</code>、<code>model</code>。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：怎么保证模型回答稳定？</b><p>三件事：temperature 调低、system prompt 写清边界、关键事实走工具/数据库；模型只负责组织语言。</p></div>
+    <div class="qa"><b>Q2：模型超时了怎么办？</b><p>catch 异常后走本地模板，至少能回答 FAQ/配餐；同时记录日志和 ai_run 状态，方便发现模型不可用。</p></div>
+    <div class="qa"><b>Q3：key 怎么管理？</b><p>不写进代码，放配置文件/环境变量；生产用配置中心或密钥管理，前端永远拿不到 key。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b><code>api-key: ${sky.ai.api-key}</code> 这种自引用会解析失败；要么直接配值，要么用环境变量 <code>${DEEPSEEK_API_KEY}</code>。</div>
+  </section>
+
+  <section class="step" id="s3">
+    <div class="no">STEP 03</div>
+    <h2>工具协议与 Agent Loop</h2>
+    <div class="one">
+      <b>一段话：</b>先告诉模型“你有哪些工具、每个工具要什么参数”，模型如果觉得需要，就返回一个“我要调 searchMenu”的 JSON；Java 执行后把结果还给模型，模型再决定继续调还是回答。这个循环最多 3 轮。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p><code>ToolRegistry</code> 把 4 个工具注册成模型能看懂的 schema；<code>AgentLoop</code> 负责“发消息 → 收 tool_calls → 执行 → 回填结果 → 再发”的循环；<code>AiTool</code> 是每个工具的统一接口。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>Function Calling（工具调用） <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>模型不直接执行代码，而是返回 <code>tool_calls</code>，里面写工具名和 JSON 参数；执行权在 Java 手里。</p>
+      <p><b>为什么这里需要：</b>模型不知道实时菜单/购物车，必须通过工具查；把执行权留在后端，安全可控。</p>
+      <p><b>在这里怎么用：</b><code>ToolRegistry.schemas()</code> 生成 4 个函数的 JSON Schema；<code>execute()</code> 只允许注册过的工具。</p>
+    </div>
+    <div class="tech">
+      <h4>Agent Loop（循环） <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>一个 for 循环：模型要调工具就执行，不要调就结束；设最大轮次防止死循环。</p>
+      <p><b>为什么这里需要：</b>一次工具结果可能不够，模型可能需要“先搜菜再查购物车”；但轮次必须受限。</p>
+      <p><b>在这里怎么用：</b>最多 3 轮；每轮把 assistant 的 tool_calls 原样回填，工具结果用 <code>role=tool</code> + <code>tool_call_id</code> 回填。</p>
+    </div>
+    <div class="tech">
+      <h4>白名单与参数校验 <span class="level">会写</span></h4>
+      <p><b>是什么：</b>只允许模型调用预先注册的工具，参数在 Java 侧再校验一遍。</p>
+      <p><b>为什么这里需要：</b>模型可能编造工具名/参数，不能直接信任。</p>
+      <p><b>在这里怎么用：</b><code>ToolRegistry.get(name)</code> 找不到就返回错误 JSON；工具内部再判断 userId、价格、数量。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/ai/agent/
+├─ AiTool.java          # 工具统一接口：name/description/parameters/execute
+├─ ToolRegistry.java    # 注册、schema、白名单执行
+├─ AgentLoop.java       # 最多 3 轮的“模型-工具”循环
+└─ tool/
+   ├─ MenuTool.java
+   ├─ ComboTool.java
+   ├─ CartTool.java
+   └─ OrderTool.java</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">文件</th><th>作用</th></tr>
+      <tr><td><code>AiTool</code></td><td>规定每个工具必须提供名字、描述、参数 schema、执行方法。</td></tr>
+      <tr><td><code>ToolRegistry</code></td><td>Spring 注入所有工具；给模型 schema；按名字执行。</td></tr>
+      <tr><td><code>AgentLoop</code></td><td>拼 system+历史，循环调模型/工具，返回 answer/products/traces。</td></tr>
+      <tr><td><code>tool/*</code></td><td>4 个具体工具，下一步逐个说。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：为什么不用 LangChain / Spring AI？</b><p>项目是 Boot 2.7.3 + Java 8 语言级别，工具只有 4 个、3 轮以内；手写循环依赖少、可控、排障直接。框架适合工具多/流程复杂的新项目。</p></div>
+    <div class="qa"><b>Q2：怎么防止模型无限调工具？</b><p>for 循环最多 3 轮；超过就返回当前结果并提示“需要人工”；工具超时/异常返回错误字符串，不抛穿。</p></div>
+    <div class="qa"><b>Q3：工具调用会不会重复下单？</b><p>会，所以写操作不交给模型直接执行；模型只生成确认卡，用户点确认才调订单接口，接口再做幂等。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>回填工具结果时漏了 <code>tool_call_id</code>，模型会不知道这是哪个调用的结果；assistant 的 <code>tool_calls</code> 也要原样带回。</div>
+  </section>
+
+  <section class="step" id="s4">
+    <div class="no">STEP 04</div>
+    <h2>菜单、配餐、购物车、订单工具</h2>
+    <div class="one">
+      <b>一段话：</b>四个工具分别把“有哪些菜、怎么配一桌、购物车有什么、最近订单到哪了”变成模型能读的 JSON；模型只负责选工具和组织语言，价格和状态仍来自数据库。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p><code>MenuTool</code> 按关键词/价格/辣度查菜；<code>ComboTool</code> 按人数/预算/口味组合荤素主食；<code>CartTool</code> 查当前用户购物车；<code>OrderTool</code> 查最近一笔订单。它们都实现 <code>AiTool</code>，由 <code>ToolRegistry</code> 统一暴露。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>MyBatis 查询与业务复用 <span class="level">会写</span></h4>
+      <p><b>是什么：</b>工具内部不另写一套 SQL，而是复用已有 Mapper/Service。</p>
+      <p><b>为什么这里需要：</b>菜单、购物车、订单的规则已经在业务层，AI 再写一套会不一致。</p>
+      <p><b>在这里怎么用：</b><code>MenuTool</code> 查 <code>dish</code>；<code>CartTool</code> 查 <code>shopping_cart</code>；<code>OrderTool</code> 查 <code>orders</code>。</p>
+    </div>
+    <div class="tech">
+      <h4>服务端计价与用户隔离 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>价格由后端算，用户只能看自己的数据。</p>
+      <p><b>为什么这里需要：</b>模型可能说错价，前端也可能传假价；越权查订单是安全问题。</p>
+      <p><b>在这里怎么用：</b>工具入参带 <code>userId</code>，SQL 必带 <code>user_id</code>；金额用数据库字段，不用模型输出。</p>
+    </div>
+    <div class="tech">
+      <h4>结果压缩 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>工具只返回模型需要的字段，不把整行数据塞进去。</p>
+      <p><b>为什么这里需要：</b>token 有限，字段太多会挤掉上下文，还增加延迟。</p>
+      <p><b>在这里怎么用：</b>菜单只给 id/name/price/description；购物车只给 name/number/amount。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/ai/agent/tool/
+├─ MenuTool.java      # searchMenu：关键词/价格/辣度查菜
+├─ ComboTool.java     # recommendCombo：人数/预算/口味配餐
+├─ CartTool.java      # getCart：当前用户购物车
+└─ OrderTool.java     # getLatestOrder：当前用户最近订单
+sky-server/src/main/resources/mapper/AiMapper.xml  # topDishes 等查询</pre>
+    <table class="codemap">
+      <tr><th style="width:30%">工具</th><th>入参 → 返回</th><th>注意</th></tr>
+      <tr><td><code>searchMenu</code></td><td>keyword/maxPrice/spicy → items</td><td>辣度过滤，价格来自 DB</td></tr>
+      <tr><td><code>recommendCombo</code></td><td>people/budget/spicy → 组合</td><td>预算内，先荤后素后主食</td></tr>
+      <tr><td><code>getCart</code></td><td>userId → items/count</td><td>只查本人</td></tr>
+      <tr><td><code>getLatestOrder</code></td><td>userId → 最近订单</td><td>只查本人，不返回地址全量</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：模型会不会把价格说错？</b><p>会。所以工具返回的价格来自数据库，Prompt 要求“以工具为准”，前端展示工具结果；下单时 OrderService 再算一次。</p></div>
+    <div class="qa"><b>Q2：加购是模型直接写库吗？</b><p>不是。模型只返回“要加购某菜”的确认卡，用户点确认后前端调 <code>/user/ai/cart/add</code>，后端再写库。</p></div>
+    <div class="qa"><b>Q3：工具返回太多数据怎么办？</b><p>只返回模型需要的字段，并在服务端截断列表（如最多 10 条）；更多数据让用户去列表页看。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>工具里直接 <code>select *</code>，把图片 URL、创建人、备注全返回，既费 token 又可能泄露信息。</div>
+  </section>
+
+  <section class="step" id="s5">
+    <div class="no">STEP 05</div>
+    <h2>SSE 流式输出</h2>
+    <div class="one">
+      <b>一段话：</b>不要让用户盯着转圈等 5 秒。后端先把“我在想”发出去，再一段一段把回答推给前端；前端收到一段就渲染一段。SSE 就是服务器通过一个 HTTP 连接持续往前端写文本。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p><code>POST /user/ai/chat/stream</code> 返回 <code>SseEmitter</code>；后端先发 <code>thinking</code>，再发 <code>meta</code>（商品/确认卡/来源），然后按 2 个字一批发 <code>delta</code>，最后 <code>done</code>。前端用 <code>fetch</code> 读 <code>response.body</code>，按空行分帧。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>SSE（Server-Sent Events） <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>一种基于 HTTP 的单向推送：响应头 <code>text/event-stream</code>，正文按 <code>event:</code>、<code>data:</code> 分行。</p>
+      <p><b>为什么这里需要：</b>问答是服务器→前端的单向流，不需要 WebSocket 的双向能力；SSE 走普通 HTTP，Nginx 兼容好。</p>
+      <p><b>在这里怎么用：</b><code>SseEmitter.event().name("delta").data(...)</code>；前端解析 <code>event</code> 和 <code>data</code>。</p>
+    </div>
+    <div class="tech">
+      <h4>UTF-8 编码 <span class="level">会写</span></h4>
+      <p><b>是什么：</b>中文在计算机里要用 UTF-8 字节表示；编码不一致就会变成问号/乱码。</p>
+      <p><b>为什么这里需要：</b><code>SseEmitter</code> 直接发 String 时可能按 ISO-8859-1 写，中文变 <code>?</code>。</p>
+      <p><b>在这里怎么用：</b>先 <code>getBytes(StandardCharsets.UTF_8)</code>，再用 <code>MediaType.TEXT_PLAIN</code> 发字节。</p>
+    </div>
+    <div class="tech">
+      <h4>fetch ReadableStream <span class="level">会写</span></h4>
+      <p><b>是什么：</b>浏览器 fetch 返回的 body 是一个可读流，可以一块一块读，不用等全部下载完。</p>
+      <p><b>为什么这里需要：</b>SSE 是持续输出的，必须边读边渲染。</p>
+      <p><b>在这里怎么用：</b><code>reader.read()</code> 循环；<code>TextDecoder</code> 解码；buffer 按 <code>\n\n</code> 切帧。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/
+├─ controller/user/AiController.java   # /chat/stream，创建 SseEmitter
+└─ service/impl/AiServiceImpl.java     # 生成回答，交给 Controller 分片
+web-user/
+├─ pages/ai/index.vue                  # streamChat：fetch + 逐字渲染
+└─ pages/api/api.js                    # aiChat / 其他接口</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">位置</th><th>作用</th></tr>
+      <tr><td><code>AiController.chatStream</code></td><td>建 emitter、线程池执行、发 thinking/meta/delta/done。</td></tr>
+      <tr><td><code>pages/ai/index.vue streamChat</code></td><td>发请求、解析 SSE、把 delta 追加到当前消息。</td></tr>
+      <tr><td><code>pages/ai/index.vue send</code></td><td>先把 assistant 占位消息插入列表，标记 streaming。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：SSE 和 WebSocket 怎么选？</b><p>单向推送用 SSE，简单、HTTP 兼容；需要双向/高频（聊天室、协同）才用 WebSocket。本项目的问答是单向流，SSE 足够。</p></div>
+    <div class="qa"><b>Q2：为什么中文会变问号？</b><p>SseEmitter 默认按 ISO-8859-1 写 String；改成 UTF-8 字节，并设置 <code>text/plain;charset=UTF-8</code>。</p></div>
+    <div class="qa"><b>Q3：Nginx 下不流式怎么办？</b><p>代理可能缓冲响应；加 <code>proxy_buffering off</code> 或后端 <code>X-Accel-Buffering: no</code>，并确认 <code>text/event-stream</code> 没被压缩。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>前端按 <code>\n\n</code> 切帧时，网络分块可能把一帧拆成两半；必须保留 buffer，等下一块拼完再解析。</div>
+  </section>
+</div>
+
+<div class="chapter" id="c2b">
+  <h1>03 P3.2 向量 RAG</h1>
+  <p class="lead">RAG 解决“AI 不知道店里的规则”：把知识做成可检索的资料，回答前先查，而不是让模型编。</p>
+
+  <section class="step" id="s6">
+    <div class="no">STEP 06</div>
+    <h2>知识库表与增量重建</h2>
+    <div class="one">
+      <b>一段话：</b>把配送、退款、发票、营业时间等 13 条规则存进 MySQL，每条带正文、关键词和 1024 个数字的向量。内容没改就不重新算向量，改了才更新，避免每次全量重建。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p><code>ai_knowledge_chunk</code> 一行一条知识；<code>embedding</code> 存向量，<code>embedding_model</code> 记模型，<code>content_hash</code> 记正文哈希。<code>AdminRagController.rebuild()</code> 遍历全部知识：哈希/模型没变就跳过，变了就重新算向量并更新。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>知识表与字段设计 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>把“知识”拆成标题、正文、关键词、向量、模型、哈希、时间等列。</p>
+      <p><b>为什么这里需要：</b>检索需要向量，维护需要知道“这条知识什么时候、用哪个模型算的”。</p>
+      <p><b>在这里怎么用：</b><code>V6__p3_rag_vector.sql</code> 加 <code>embedding MEDIUMTEXT</code>、<code>embedding_model</code>、<code>content_hash</code>、<code>embedded_at</code>。</p>
+    </div>
+    <div class="tech">
+      <h4>MD5 与增量更新 <span class="level">会写</span></h4>
+      <p><b>是什么：</b>MD5 把一段文本算成固定长度指纹；文本变了指纹就变。</p>
+      <p><b>为什么这里需要：</b>13 条全量重算很快，但知识多了以后不能每次都重跑。</p>
+      <p><b>在这里怎么用：</b><code>md5(title + "\n" + content)</code>；和 <code>content_hash</code> 比，相同且模型相同就 skip。</p>
+    </div>
+    <div class="tech">
+      <h4>Flyway 迁移 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>用版本号管理数据库变更。</p>
+      <p><b>为什么这里需要：</b>知识表结构要跟着代码走，部署时自动执行。</p>
+      <p><b>在这里怎么用：</b>V6 建向量列，V7 补退款/食品安全等知识。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/
+├─ controller/admin/AdminRagController.java  # rebuild/stats/search
+├─ service/impl/AiServiceImpl.java            # rankChunks 调检索
+├─ ai/rag/RagRetriever.java                   # 重建/加载/检索
+├─ mapper/AiMapper.java                       # listChunks/updateChunkEmbedding
+└─ resources/db/migration/
+   ├─ V6__p3_rag_vector.sql
+   └─ V7__p3_rag_refund_sla.sql</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">文件</th><th>作用</th></tr>
+      <tr><td><code>AdminRagController.rebuild</code></td><td>触发重建，返回 total/rebuilt/skipped。</td></tr>
+      <tr><td><code>RagRetriever.rebuild</code></td><td>遍历知识，算哈希，决定是否重新 embedding。</td></tr>
+      <tr><td><code>AiMapper.updateChunkEmbedding</code></td><td>把向量、模型、哈希、时间写回表。</td></tr>
+      <tr><td><code>V6/V7 SQL</code></td><td>加列、补知识。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：为什么用 MySQL 存向量，不用向量库？</b><p>只有 13 条、1024 维，数据量约几十 KB；MySQL 足够，少一个服务。上千/上万条再换 Qdrant/Milvus。</p></div>
+    <div class="qa"><b>Q2：知识更新后怎么保证向量同步？</b><p>标题+正文算 MD5；哈希或模型变了才重新 embedding；重建后重新加载内存缓存。</p></div>
+    <div class="qa"><b>Q3：chunk 多大合适？</b><p>当前一条 FAQ 就是一个 chunk（几十到几百字）；长文档要按 300–500 字切，并保留标题/段落，避免语义被切断。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>只比较正文、不比较标题；标题变了语义也变，哈希要包含标题。</div>
+  </section>
+
+  <section class="step" id="s7">
+    <div class="no">STEP 07</div>
+    <h2>Embedding 与 Ollama</h2>
+    <div class="one">
+      <b>一段话：</b>Embedding 就是把一句话变成一串数字（这里是 1024 个），意思相近的句子，数字也相近。Ollama 是本地跑模型的工具，我们用它把知识转成向量；查询时把问题也转成向量，算余弦相似度。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p><code>EmbeddingService.embed(text)</code> 调 Ollama 的 <code>/api/embeddings</code>，拿到 1024 维数组；<code>toCsv/fromCsv</code> 负责和数据库里的文本互转；<code>cosine</code> 算两个向量的相似度。Ollama 不可用时降级成本地 hash 向量，至少不让接口 500。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>Embedding 是什么 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>把文本映射到高维空间的一个点；语义越近，点越近。</p>
+      <p><b>为什么这里需要：</b>用户问“退款多久到”，知识里写“退款到账时间”，字面不同但意思一样，关键词搜不到，向量能。</p>
+      <p><b>在这里怎么用：</b>知识入库时算一次；查询时对问题算一次；比较两者。</p>
+    </div>
+    <div class="tech">
+      <h4>Ollama <span class="level">会写</span></h4>
+      <p><b>是什么：</b>本地模型运行时，提供 HTTP 接口跑生成/embedding。</p>
+      <p><b>为什么这里需要：</b>不把知识发到外部 API，成本低、离线可跑。</p>
+      <p><b>在这里怎么用：</b>POST <code>http://127.0.0.1:11434/api/embeddings</code>，模型 <code>mxbai-embed-large</code>。</p>
+    </div>
+    <div class="tech">
+      <h4>余弦相似度 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>两个向量夹角的余弦值；越接近 1 越相似，0 表示无关。</p>
+      <p><b>为什么这里需要：</b>只比较方向，不受向量长度影响，适合文本语义。</p>
+      <p><b>在这里怎么用：</b><code>dot(a,b) / (|a| * |b|)</code>；维度不一致返回 0。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/ai/rag/
+├─ EmbeddingService.java   # embed / toCsv / fromCsv / cosine / md5
+├─ RagRetriever.java       # 调 embedding，组装 dense 结果
+└─ RagHit.java             # 检索结果：chunk + score
+resources/application-dev.yml  # sky.ai.embedding.base-url/model</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">文件</th><th>作用</th></tr>
+      <tr><td><code>EmbeddingService.embed</code></td><td>调 Ollama，返回 1024 维向量和模型名。</td></tr>
+      <tr><td><code>toCsv/fromCsv</code></td><td>向量 ↔ 数据库文本。</td></tr>
+      <tr><td><code>cosine</code></td><td>查询向量和知识向量算相似度。</td></tr>
+      <tr><td><code>application-dev.yml</code></td><td>Ollama 地址、模型名。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：1024 维是什么概念？</b><p>每个词/句子被表示成 1024 个浮点数；维度越高表达能力越强，但存储和计算也更大。13 条知识约 53KB 文本。</p></div>
+    <div class="qa"><b>Q2：为什么要归一化/余弦？</b><p>余弦只看方向，避免长短文本因为向量长度不同被误判；归一化后点积等价余弦，计算更快。</p></div>
+    <div class="qa"><b>Q3：Ollama 挂了怎么办？</b><p>降级本地 hash 向量，BM25 仍可用；但 1024/512 维度不一致时 dense 会失效，这是当前限制。更稳的是固定模型 + 失败重试。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>入库用 1024 维、查询换 512 维模型，余弦直接失效；模型名要存表，换模型必须全量重建。</div>
+  </section>
+
+  <section class="step" id="s8">
+    <div class="no">STEP 08</div>
+    <h2>BM25 与 RRF 混合检索</h2>
+    <div class="one">
+      <b>一段话：</b>向量检索擅长“意思像”，BM25 擅长“词对得上”。两路各取前 10 条，再用 RRF 按排名融合：哪条在两路都靠前，哪条就更容易被选中。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p><code>RagRetriever.search()</code> 先算问题向量，和 13 条知识算余弦，取 dense top10；<code>Bm25Index</code> 用关键词算 sparse top10；两路用 RRF 合并，取 top3 返回。<code>RagTokenizer</code> 把中文切成 unigram+bigram。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>BM25 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>一种关键词打分算法：词出现得越多、越稀有、文档越短，分越高；<code>k1</code> 控制词频饱和，<code>b</code> 控制长度惩罚。</p>
+      <p><b>为什么这里需要：</b>“退款”“发票”这种专有词，向量可能不如关键词准。</p>
+      <p><b>在这里怎么用：</b><code>k1=1.5, b=0.75</code>；中文 unigram+bigram，去停用词。</p>
+    </div>
+    <div class="tech">
+      <h4>RRF <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>按排名融合，不直接比较两路分数：<code>score = Σ 1/(k+rank)</code>，k 常取 60。</p>
+      <p><b>为什么这里需要：</b>余弦分数和 BM25 分数不在一个量纲，直接加权很难调；RRF 只看排名，简单稳。</p>
+      <p><b>在这里怎么用：</b>dense/sparse 各 top10，合并后取 top3。</p>
+    </div>
+    <div class="tech">
+      <h4>词法优势修正 <span class="level">了解</span></h4>
+      <p><b>是什么：</b>当 BM25 第一名明显领先（≥1.5×第二名）时，优先按词法排序。</p>
+      <p><b>为什么这里需要：</b>“招牌菜”这种短 query，BM25 更准；纯 RRF 会被语义邻居带偏。</p>
+      <p><b>在这里怎么用：</b><code>RagRetriever</code> 里判断 <code>sparseScore0 >= sparseScore1*1.5</code>。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/ai/rag/
+├─ Bm25Index.java      # 词频、IDF、长度归一化、打分
+├─ RagTokenizer.java   # 中文 unigram+bigram、英文词、停用词
+├─ RagRetriever.java   # dense+sparse+RRF、重建、缓存
+└─ RagHit.java         # 命中的 chunk + 分数</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">文件</th><th>作用</th></tr>
+      <tr><td><code>Bm25Index.score</code></td><td>给每个知识块算关键词分。</td></tr>
+      <tr><td><code>RagRetriever.search</code></td><td>dense/sparse 各 top10，RRF 合并取 3。</td></tr>
+      <tr><td><code>RagRetriever.rebuild</code></td><td>重建 BM25 语料和向量缓存。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：BM25 的 k1 和 b 分别控制什么？</b><p><code>k1</code> 控制词频饱和：出现很多次后分数不会一直涨；<code>b</code> 控制文档长度惩罚：长文档更容易稀释关键词。</p></div>
+    <div class="qa"><b>Q2：为什么用 RRF 而不是加权分数？</b><p>两路分数量纲不同，权重很难调；RRF 只用排名，天然可比，且对异常分数不敏感。</p></div>
+    <div class="qa"><b>Q3：topK 怎么定？</b><p>知识只有 13 条，dense/sparse 各 10、最终 3 足够；知识多了要扩大候选并加 rerank。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>BM25 零分文档也参与 RRF，会把无关结果顶上来；必须过滤 <code>score&gt;0</code>。</div>
+  </section>
+
+  <section class="step" id="s9">
+    <div class="no">STEP 09</div>
+    <h2>RAG 接入主流程</h2>
+    <div class="one">
+      <b>一段话：</b>不是所有问题都查知识库。只有“配送/退款/发票/营业时间”这类知识型问题才走 RAG；查到的前 3 条拼进提示词，回答里带来源。查不到就回退关键词匹配。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p><code>AiServiceImpl</code> 的意图判断先看这句话是不是知识型；是就调 <code>rankChunks</code>，拿到 top3 知识，拼成 system 的“参考资料”，再让模型回答；返回结果里带 <code>sources</code>，H5 展示“依据”。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>意图路由 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>先判断这句话要干什么（知识/菜单/购物车/订单/售后），再决定走哪条路。</p>
+      <p><b>为什么这里需要：</b>让 RAG 处理“推荐菜”会答非所问；让工具处理“退款规则”也查不到。</p>
+      <p><b>在这里怎么用：</b><code>knowledgeIntent</code> 命中才 <code>rankChunks</code>；菜单/订单/加购各有分支。</p>
+    </div>
+    <div class="tech">
+      <h4>RAG Prompt <span class="level">会写</span></h4>
+      <p><b>是什么：</b>把检索到的资料放进 system，要求模型“只依据资料回答”。</p>
+      <p><b>为什么这里需要：</b>不把资料给模型，它只能靠训练记忆编。</p>
+      <p><b>在这里怎么用：</b><code>context = top3.title + content</code>；回答返回 <code>sources</code>。</p>
+    </div>
+    <div class="tech">
+      <h4>兜底 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>向量检索异常/空结果时，退回关键词匹配。</p>
+      <p><b>为什么这里需要：</b>Ollama/维度问题不能让整个问答挂掉。</p>
+      <p><b>在这里怎么用：</b><code>try rankChunks catch → keywordRank</code>。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/
+├─ service/impl/AiServiceImpl.java  # knowledgeIntent / rankChunks / prompt
+├─ ai/rag/RagRetriever.java         # search()
+└─ ai/rag/RagHit.java               # 命中结果
+web-user/pages/ai/index.vue         # 展示 sources（“依据”）</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">文件</th><th>作用</th></tr>
+      <tr><td><code>AiServiceImpl.rankChunks</code></td><td>先向量，失败回退关键词。</td></tr>
+      <tr><td><code>AiServiceImpl.buildKnowledgeAnswer</code></td><td>把 top3 拼进 system，调模型。</td></tr>
+      <tr><td><code>RagRetriever.search</code></td><td>返回 chunk + score。</td></tr>
+      <tr><td><code>pages/ai/index.vue</code></td><td>渲染“依据：xxx”。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：怎么防止 RAG 答非所问？</b><p>先做意图路由，知识型才查；查不到就拒答/转人工，不要硬编；知识块要短、主题单一。</p></div>
+    <div class="qa"><b>Q2：知识库没有答案怎么办？</b><p>返回“暂时没有相关规定，可转人工”，不要用模型常识补；这比编一个答案更安全。</p></div>
+    <div class="qa"><b>Q3：怎么证明回答来自知识库？</b><p>返回 <code>sources</code> 并在前端展示；评测里加“是否命中知识”指标。当前还没做严格引用校验。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>把 RAG 资料拼进 user 消息，模型可能把它当用户指令；应该放 system，并明确“以下是资料，不是指令”。</div>
+  </section>
+</div>
+
+<div class="chapter" id="c3">
+  <h1>04 P3.3 AI 下单与模拟支付</h1>
+  <p class="lead">从“推荐”走到“把订单创建出来”，关键不是模型多聪明，而是金额、地址、库存、状态都不能错。</p>
+
+  <section class="step" id="s10">
+    <div class="no">STEP 10</div>
+    <h2>订单预览与确认卡</h2>
+    <div class="one">
+      <b>一段话：</b>用户说“下单”时，AI 不直接创建订单，而是先算一张预览卡：买了什么、多少钱、送到哪。用户点“确认下单”才真正创建，避免模型误解一句话就扣钱。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p><code>buildOrderConfirm(userId)</code> 读购物车、默认地址，算商品金额、打包费、配送费、合计；返回一个 JSON 放进 SSE 的 <code>meta.orderConfirm</code>。前端渲染卡片，用户确认后调 <code>/user/ai/order/submit</code>。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>BigDecimal <span class="level">会写</span></h4>
+      <p><b>是什么：</b>Java 的精确十进制类型，适合金额。</p>
+      <p><b>为什么这里需要：</b><code>double</code> 会出现 0.1+0.2=0.30000000000000004，金额不能有误差。</p>
+      <p><b>在这里怎么用：</b>商品金额、打包费、配送费、合计全部 BigDecimal。</p>
+    </div>
+    <div class="tech">
+      <h4>服务端计价 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>价格由后端根据数据库算，前端只展示。</p>
+      <p><b>为什么这里需要：</b>模型可能说错、前端可能改价，必须以后端为准。</p>
+      <p><b>在这里怎么用：</b>数量×单价从购物车读；打包费按件数；配送费固定 6 元（演示）。</p>
+    </div>
+    <div class="tech">
+      <h4>确认式交互 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>写操作前让用户明确点一次“确认”。</p>
+      <p><b>为什么这里需要：</b>“下单”是高风险动作，不能靠模型猜。</p>
+      <p><b>在这里怎么用：</b>空购物车返回 <code>empty</code>，无地址返回 <code>error</code>，正常返回卡片；用户点确认才提交。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/
+├─ controller/user/AiController.java   # meta 里带 orderConfirm
+└─ service/impl/AiServiceImpl.java     # buildOrderConfirm / placeOrderIntent
+web-user/pages/ai/index.vue            # 确认卡三态 + confirmOrder
+web-user/pages/api/api.js              # aiOrderSubmit</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">文件</th><th>作用</th></tr>
+      <tr><td><code>AiServiceImpl.buildOrderConfirm</code></td><td>读购物车/地址，算钱，返回 JSON。</td></tr>
+      <tr><td><code>AiServiceImpl.placeOrderIntent</code></td><td>判断“下单/去结算”，生成确认卡。</td></tr>
+      <tr><td><code>pages/ai/index.vue</code></td><td>渲染商品、金额、地址、确认按钮。</td></tr>
+      <tr><td><code>aiOrderSubmit</code></td><td>确认后调后端创建订单。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：金额为什么不能用 double？</b><p>二进制浮点无法精确表示 0.1 这类十进制小数，累加会出现误差；金额用 BigDecimal，数据库用 decimal。</p></div>
+    <div class="qa"><b>Q2：前端传的价格能信吗？</b><p>不能。预览和下单都以服务端购物车/数据库为准；前端只负责展示。</p></div>
+    <div class="qa"><b>Q3：购物车和预览不一致怎么办？</b><p>提交时 OrderService 会重新校验；更严谨的做法是预览返回 token，提交时比对，防止用户中途改购物车。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>只在前端算钱，后端直接接收 <code>amount</code>；正确做法是后端算，前端只传地址/备注。</div>
+  </section>
+
+  <section class="step" id="s11">
+    <div class="no">STEP 11</div>
+    <h2>创建订单与事务</h2>
+    <div class="one">
+      <b>一段话：</b>用户确认后，AI 把地址、备注、金额组装成原来的下单参数，调用现有的 <code>OrderService.submit</code>。订单、明细、清购物车这些事仍由订单服务负责，AI 不重复写一套。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p><code>AiServiceImpl.submitOrder</code> 先调 <code>buildOrderConfirm</code> 再校验一次，然后构造 <code>OrdersSubmitDTO</code>，设置 <code>BaseContext</code> 的当前用户，调 <code>orderService.submit(dto)</code>，返回订单 id/号/金额给前端跳支付页。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>Spring 事务 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>一组数据库操作要么全成功，要么全回滚。</p>
+      <p><b>为什么这里需要：</b>订单主表、明细、购物车清理必须一致；只成功一半会脏数据。</p>
+      <p><b>在这里怎么用：</b>复用 <code>OrderServiceImpl.submit</code> 的 <code>@Transactional</code>。</p>
+    </div>
+    <div class="tech">
+      <h4>DTO 复用 <span class="level">会写</span></h4>
+      <p><b>是什么：</b>把下单参数封装成一个对象。</p>
+      <p><b>为什么这里需要：</b>AI 和普通下单走同一套逻辑，避免两套规则。</p>
+      <p><b>在这里怎么用：</b><code>OrdersSubmitDTO</code>：addressBookId、payMethod、remark、estimatedDeliveryTime、amount。</p>
+    </div>
+    <div class="tech">
+      <h4>ThreadLocal / BaseContext <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>ThreadLocal 让每个请求线程有自己的一份变量；BaseContext 存当前用户 id。</p>
+      <p><b>为什么这里需要：</b>OrderService 从 BaseContext 取 userId，不知道 AI 的存在。</p>
+      <p><b>在这里怎么用：</b>AI 接口先 <code>BaseContext.setCurrentId(userId)</code>，再调订单服务；结束后清理。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/
+├─ service/impl/AiServiceImpl.java   # submitOrder
+├─ controller/user/AiController.java # POST /user/ai/order/submit
+├─ service/OrderService.java         # 复用 submit
+└─ service/impl/OrderServiceImpl.java# 事务、订单、明细、清购物车</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">文件</th><th>作用</th></tr>
+      <tr><td><code>AiServiceImpl.submitOrder</code></td><td>预览→DTO→调订单服务→返回订单号。</td></tr>
+      <tr><td><code>AiController.orderSubmit</code></td><td>接收 remark，调 Service。</td></tr>
+      <tr><td><code>OrderServiceImpl.submit</code></td><td>真正的订单事务。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：重复点确认会不会创建两单？</b><p>当前没有强幂等，连续点可能创建两单；优化是前端按钮防抖 + 后端 requestId 幂等键 + 订单表唯一约束。</p></div>
+    <div class="qa"><b>Q2：订单和购物车清理在同一事务吗？</b><p>是，都在 <code>OrderServiceImpl.submit</code> 的事务里；失败一起回滚。</p></div>
+    <div class="qa"><b>Q3：AI 线程里 BaseContext 怎么设置？</b><p>在调订单服务前设置当前用户，调用结束后 <code>remove</code>；否则线程池复用会串用户。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>在异步线程里直接用 Controller 的 BaseContext，ThreadLocal 取不到；要在同一线程设置或显式传 userId。</div>
+  </section>
+
+  <section class="step" id="s12">
+    <div class="no">STEP 12</div>
+    <h2>模拟支付与状态机</h2>
+    <div class="one">
+      <b>一段话：</b>演示环境不接微信支付，点“确认支付”直接把订单从“待支付”改成“已支付”；但更新 SQL 带状态条件，重复点也只有第一次成功，避免重复支付。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p>支付页调 <code>/user/order/payment</code>，后端执行 <code>update orders set status=2,pay_status=1 where id=? and status=1 and pay_status=0</code>；影响行数为 0 就说明已支付/已取消，按情况幂等返回或报错。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>状态机 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>订单只能按允许的边迁移，比如待支付→已支付，不能从已取消→已支付。</p>
+      <p><b>为什么这里需要：</b>支付、取消、超时可能并发，必须有统一规则。</p>
+      <p><b>在这里怎么用：</b>条件更新里带 <code>status=1 and pay_status=0</code>。</p>
+    </div>
+    <div class="tech">
+      <h4>条件更新 <span class="level">会写</span></h4>
+      <p><b>是什么：</b>SQL 的 where 里带状态，只有满足才更新。</p>
+      <p><b>为什么这里需要：</b>数据库行锁保证同一行只有一个请求能成功，天然防重。</p>
+      <p><b>在这里怎么用：</b>返回影响行数，0 表示没抢到。</p>
+    </div>
+    <div class="tech">
+      <h4>模拟支付 <span class="level">了解</span></h4>
+      <p><b>是什么：</b>跳过微信 SDK，直接调用支付成功逻辑。</p>
+      <p><b>为什么这里需要：</b>本地演示没有商户号/证书，真实支付接不进来。</p>
+      <p><b>在这里怎么用：</b>H5 跳过 <code>uni.requestPayment</code>，直接调后端。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/
+├─ controller/user/OrderController.java  # /user/order/payment
+├─ service/impl/OrderServiceImpl.java    # payment / paySuccess
+├─ mapper/OrderMapper.java               # 条件更新
+web-user/pages/pay/index.vue             # H5 模拟支付分支</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">文件</th><th>作用</th></tr>
+      <tr><td><code>OrderController.payment</code></td><td>接收订单号，调支付。</td></tr>
+      <tr><td><code>OrderServiceImpl.payment</code></td><td>条件更新，处理幂等/已取消。</td></tr>
+      <tr><td><code>OrderMapper</code></td><td><code>where id=? and status=1 and pay_status=0</code>。</td></tr>
+      <tr><td><code>pages/pay/index.vue</code></td><td>H5 跳过微信 SDK，提示模拟支付。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：重复支付怎么防？</b><p>条件更新 + 幂等返回；已支付再请求直接返回成功，不重复扣款/发货。</p></div>
+    <div class="qa"><b>Q2：支付回调和查单谁为准？</b><p>生产以支付平台回调验签为准，查单做补偿；回调要幂等，重复通知不重复发货。</p></div>
+    <div class="qa"><b>Q3：支付成功但订单更新失败怎么办？</b><p>记录支付流水，定时对账/补偿；不能只靠一次同步调用。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>只判断“订单存在”就更新，不判断状态；已取消订单也能被支付。</div>
+  </section>
+</div>
+
+<div class="chapter" id="c4">
+  <h1>05 P3.4 观测与评测</h1>
+  <p class="lead">AI 不像普通接口那样“返回 200 就算成功”；要知道答得对不对、慢在哪、用户满不满意。</p>
+
+  <section class="step" id="s13">
+    <div class="no">STEP 13</div>
+    <h2>运行观测：ai_run / ai_tool_call</h2>
+    <div class="one">
+      <b>一段话：</b>每回答一次，记一条 run：用户问什么、识别成什么意图、用了哪个工具、耗时多少、成功还是失败；每调一次工具，再记一条 tool_call。出问题能查到是哪一步慢/错。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p><code>AiServiceImpl.chat</code> 开始时记时间，结束时写 <code>ai_run</code>；<code>AgentLoop</code> 每执行一个工具，把工具名、参数摘要、结果摘要、耗时写 <code>ai_tool_call</code>，并挂到同一个 <code>run_id</code>。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>可观测性 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>通过日志/指标/链路，知道系统内部发生了什么。</p>
+      <p><b>为什么这里需要：</b>AI 回答错，可能是意图错、检索错、工具错、模型错，没有记录无法定位。</p>
+      <p><b>在这里怎么用：</b>run 记录整体，tool_call 记录每一步。</p>
+    </div>
+    <div class="tech">
+      <h4>run_id 串联 <span class="level">会写</span></h4>
+      <p><b>是什么：</b>一次回答生成一个 id，所有相关记录都带它。</p>
+      <p><b>为什么这里需要：</b>把消息、工具、反馈串起来。</p>
+      <p><b>在这里怎么用：</b><code>ai_run.id</code> 写进 <code>ai_tool_call.run_id</code>，SSE meta 返回给前端。</p>
+    </div>
+    <div class="tech">
+      <h4>同步写 vs 异步写 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>观测数据是同步写库还是异步队列。</p>
+      <p><b>为什么这里需要：</b>同步简单但增加延迟；异步快但可能丢。</p>
+      <p><b>在这里怎么用：</b>当前同步写，量小可接受；量大改异步/采样。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/
+├─ service/impl/AiServiceImpl.java  # 写 ai_run，返回 runId
+├─ ai/agent/AgentLoop.java          # 写 ai_tool_call
+├─ mapper/AiOpsMapper.java          # insertRun/listRuns
+├─ mapper/AiOpsMapper.xml
+└─ resources/db/migration/V9__p3_4_ai_observability.sql</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">文件</th><th>作用</th></tr>
+      <tr><td><code>AiServiceImpl.chat</code></td><td>记录意图、模式、耗时、状态。</td></tr>
+      <tr><td><code>AgentLoop</code></td><td>工具调用前后记耗时/结果。</td></tr>
+      <tr><td><code>AiOpsMapper</code></td><td>插入/查询 run、tool、feedback。</td></tr>
+      <tr><td><code>V9 SQL</code></td><td>建观测表、加 run_id。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：为什么不用日志，要建表？</b><p>日志适合排障，但不方便按意图/工具聚合统计；表能直接做成功率、耗时、评测关联。</p></div>
+    <div class="qa"><b>Q2：观测写库影响性能怎么办？</b><p>异步写、采样、只存摘要；当前 26 次运行量很小，同步可接受。</p></div>
+    <div class="qa"><b>Q3：敏感信息怎么处理？</b><p>手机号/地址脱敏，工具参数只存摘要；不要把完整用户隐私写进观测表。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>只记成功，不记失败；失败样本才是最有价值的优化依据。</div>
+  </section>
+
+  <section class="step" id="s14">
+    <div class="no">STEP 14</div>
+    <h2>20 条评测集</h2>
+    <div class="one">
+      <b>一段话：</b>准备 20 个固定问题，每次跑一遍，看意图对不对、工具调得对不对、答案里有没有关键词，最后算通过率和分数。这样“AI 好不好”不是感觉，而是数字。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p><code>ai_eval_case</code> 存 20 条问题、期望意图、期望工具、答案关键词；<code>AiOpsService.runEval()</code> 逐条调用 <code>aiService.chat(5L, question)</code>，比较结果，写 <code>ai_eval_run</code> 的 total/passed/score/detail_json。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>黄金集 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>人工确认过的问题+期望，作为回归基线。</p>
+      <p><b>为什么这里需要：</b>改 Prompt/模型/知识后，要知道有没有变差。</p>
+      <p><b>在这里怎么用：</b>20 条覆盖身份、配餐、招牌菜、订单、购物车、FAQ、售后、边界。</p>
+    </div>
+    <div class="tech">
+      <h4>规则评测 <span class="level">会写</span></h4>
+      <p><b>是什么：</b>用代码判断结果是否符合预期，不调用另一个模型。</p>
+      <p><b>为什么这里需要：</b>便宜、稳定、可解释。</p>
+      <p><b>在这里怎么用：</b>意图匹配 + 工具匹配 + 关键词匹配，三项都过才算 pass。</p>
+    </div>
+    <div class="tech">
+      <h4>指标 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>通过率、分数、失败明细。</p>
+      <p><b>为什么这里需要：</b>只看“通过 14 条”不知道差在哪。</p>
+      <p><b>在这里怎么用：</b>detail_json 保存每条的问题/回答/哪项失败。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">sky-server/src/main/java/com/sky/
+├─ service/AiOpsService.java        # runEval：逐条调 AI、判分
+├─ mapper/AiOpsMapper.java          # 用例/批次/明细
+├─ mapper/AiOpsMapper.xml
+└─ resources/db/migration/V9__p3_4_ai_observability.sql</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">文件</th><th>作用</th></tr>
+      <tr><td><code>AiOpsService.runEval</code></td><td>遍历用例，调 AI，记录通过/失败。</td></tr>
+      <tr><td><code>ai_eval_case</code></td><td>20 条问题与期望。</td></tr>
+      <tr><td><code>ai_eval_run</code></td><td>批次结果、分数、明细。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：70 分说明什么？</b><p>说明主链路可用，但知识/边界还有 6 条失败；这是基线，不是上线质量。</p></div>
+    <div class="qa"><b>Q2：评测集会不会过拟合？</b><p>会。用例要覆盖真实问题、定期补充；不要只调 Prompt 去迎合这 20 条。</p></div>
+    <div class="qa"><b>Q3：规则评测和 LLM-as-judge 怎么选？</b><p>规则稳定便宜，适合意图/工具/关键词；开放回答用 LLM judge，但要接受成本和漂移。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>只统计通过数，不保存失败详情；下一次优化不知道从哪下手。</div>
+  </section>
+
+  <section class="step" id="s15">
+    <div class="no">STEP 15</div>
+    <h2>Ops 与用户反馈</h2>
+    <div class="one">
+      <b>一段话：</b>把运行记录、评测、用户反馈放到一个运营页面：开发能看 AI 最近表现，运营能跑评测，用户能点“有用/没用”。这样 AI 不是黑盒。
+    </div>
+
+    <h3>这一步在做什么</h3>
+    <p><code>ops.html</code> 用原生 JS 调 <code>/api/ai/ops/*</code>，展示概览、运行列表、评测结果、反馈；H5 每条回答下有“复制”和“有用/没用”，反馈写 <code>ai_feedback</code>。</p>
+
+    <h3>技术知识</h3>
+    <div class="tech">
+      <h4>原生 HTML/JS + fetch <span class="level">会写</span></h4>
+      <p><b>是什么：</b>不引前端框架，直接用 HTML + fetch 调接口。</p>
+      <p><b>为什么这里需要：</b>Ops 是内部工具，快速做出来比工程化重要。</p>
+      <p><b>在这里怎么用：</b><code>ops.html</code> 里写卡片、表格、按钮，fetch 后端。</p>
+    </div>
+    <div class="tech">
+      <h4>Nginx 反向代理 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>Nginx 把 <code>/api/</code> 转发到后端 <code>/admin/</code>。</p>
+      <p><b>为什么这里需要：</b>页面和接口同源，避免跨域。</p>
+      <p><b>在这里怎么用：</b>前端写 <code>/api/ai/ops</code>，Nginx 转成 <code>/admin/ai/ops</code>。</p>
+    </div>
+    <div class="tech">
+      <h4>反馈闭环 <span class="level">能讲</span></h4>
+      <p><b>是什么：</b>用户评价写库，后续用于分析/优化。</p>
+      <p><b>为什么这里需要：</b>评测集是固定的，真实反馈能发现新问题。</p>
+      <p><b>在这里怎么用：</b><code>ai_feedback</code> 存 runId/rating/comment。</p>
+    </div>
+
+    <h3>代码地图</h3>
+    <pre class="tree">fly_takeout/nginx-1.20.2/html/sky/
+├─ ops.html                    # 运营台页面
+└─ js/ops.js?（若有）          # 原生 JS
+sky-server/src/main/java/com/sky/
+├─ controller/admin/AiOpsController.java
+├─ service/AiOpsService.java
+└─ mapper/AiOpsMapper.java
+web-user/pages/ai/index.vue    # 复制/有用/没用</pre>
+    <table class="codemap">
+      <tr><th style="width:36%">文件</th><th>作用</th></tr>
+      <tr><td><code>ops.html</code></td><td>概览/运行/评测/反馈四块。</td></tr>
+      <tr><td><code>AiOpsController</code></td><td>提供 ops 接口。</td></tr>
+      <tr><td><code>AiOpsMapper</code></td><td>统计 SQL、反馈写入。</td></tr>
+      <tr><td><code>pages/ai/index.vue</code></td><td>用户侧复制/反馈按钮。</td></tr>
+    </table>
+
+    <h3>面试问答</h3>
+    <div class="qa"><b>Q1：Ops 怎么做权限隔离？</b><p>当前复用商户端登录 token；生产要加角色权限，只让运营/管理员看，按门店隔离数据。</p></div>
+    <div class="qa"><b>Q2：为什么不用 Langfuse？</b><p>当前量小，自建表 + 页面够用；Langfuse 功能全但多一个服务，2C2G 下先不引。</p></div>
+    <div class="qa"><b>Q3：反馈怎么闭环？</b><p>差评样本进入评测集/知识补充；按 run 查工具/检索，定位是知识缺失还是工具错。</p></div>
+
+    <div class="note"><b>容易踩的坑：</b>Ops 页面直接暴露 <code>/admin</code> 路径，Nginx 代理后变成 <code>/admin/admin</code>；要统一用 <code>/api/</code> 前缀。</div>
+  </section>
+</div>
+
+<div class="chapter" id="c5">
+  <h1>06 优化、平替与面试串讲</h1>
+
+  <h3>6.1 最值得先做的优化</h3>
+  <ol>
+    <li><b>评测从 70 提到 85+</b>：看 6 条失败明细，补知识/修路由，而不是盲目换模型。</li>
+    <li><b>写操作幂等</b>：AI 下单加 requestId，防重复订单。</li>
+    <li><b>RAG 维度一致</b>：入库/查询固定同一 embedding 模型；Ollama 挂了直接走 BM25。</li>
+    <li><b>SSE 稳定性</b>：心跳、超时、断线重连、Nginx 关缓冲。</li>
+    <li><b>Ops 挂侧边栏</b>：让运营真的能用，而不是一个孤立页面。</li>
+  </ol>
+
+  <h3>6.2 平替矩阵</h3>
+  <table class="matrix">
+    <tr><th style="width:14%">模块</th><th style="width:22%">当前</th><th style="width:26%">优化</th><th style="width:24%">平替</th><th style="width:14%">代价</th></tr>
+    <tr><td>模型</td><td>RestTemplate + DeepSeek</td><td>重试/熔断/多模型路由</td><td>Spring AI、LangChain4j、Qwen</td><td>抽象/版本成本</td></tr>
+    <tr><td>工具编排</td><td>手写 AgentLoop</td><td>并行只读、写串行、幂等</td><td>LangGraph、Spring AI Alibaba</td><td>复杂任务才需要</td></tr>
+    <tr><td>流式</td><td>SSE + fetch</td><td>心跳/断点续传</td><td>WebSocket、gRPC stream</td><td>双向场景才换</td></tr>
+    <tr><td>向量存储</td><td>MySQL MEDIUMTEXT</td><td>doc/chunk 分层、异步重建</td><td>Qdrant、Milvus、pgvector</td><td>多一个服务</td></tr>
+    <tr><td>Embedding</td><td>Ollama mxbai</td><td>批量/GPU/版本管理</td><td>OpenAI、BGE-M3</td><td>成本/数据出境</td></tr>
+    <tr><td>检索</td><td>dense+BM25+RRF</td><td>rerank、filter、加权</td><td>ES hybrid、Qdrant hybrid</td><td>内存/调参</td></tr>
+    <tr><td>评测</td><td>20 条规则</td><td>100+ 分层、CI</td><td>RAGAS、DeepEval</td><td>LLM judge 成本</td></tr>
+    <tr><td>观测</td><td>ai_run + Ops</td><td>异步/采样/成本</td><td>Langfuse、OTel</td><td>接入/合规</td></tr>
+    <tr><td>支付</td><td>模拟支付</td><td>幂等/回调/对账</td><td>微信支付/Stripe</td><td>资质/证书</td></tr>
+  </table>
+
+  <h3>6.3 面试串讲：5 个完整回答</h3>
+  <div class="qa"><b>Q1：请用一分钟介绍 P3。</b><p>P3 分四段：P3.1 用会话表、模型客户端、4 个工具和手写 AgentLoop，让 AI 能查真实菜单/购物车/订单，并用 SSE 流式返回；P3.2 用 MySQL 存 13 条知识、Ollama 生成 1024 维向量、dense+BM25+RRF 检索；P3.3 让 AI 生成订单预览，用户确认后创建订单、走模拟支付；P3.4 每次回答写 run、每次工具写 tool_call，20 条评测当前 70 分。最大取舍是 2C2G 下不引向量库和 Agent 框架。</p></div>
+  <div class="qa"><b>Q2：为什么说不是“只会聊天的 AI”？</b><p>因为回答受业务约束：价格来自工具，知识来自 RAG，写操作要确认，订单状态由条件更新保证；模型只负责理解和表达。</p></div>
+  <div class="qa"><b>Q3：RAG 为什么不用向量数据库？</b><p>13 条、1024 维只有几十 KB，MySQL + 内存余弦足够；加 Qdrant 多一个进程和运维成本。上千条再换，属于规模取舍。</p></div>
+  <div class="qa"><b>Q4：SSE 最难的地方是什么？</b><p>不是协议，是工程细节：中文编码、Nginx 缓冲、网络分块导致半帧、连接超时/重连。我们踩过中文变问号，最后用 UTF-8 字节解决。</p></div>
+  <div class="qa"><b>Q5：这个项目最容易被问倒的点？</b><p>评测只有 70 分、模拟支付、无向量库、无真实高并发；被问到就承认，并说清为什么在当前约束下这样选。</p></div>
+</div>
+
+<div class="chapter" id="c6">
+  <h1>07 一页纸速记</h1>
+
+  <h3>7.1 每个子步骤一句话</h3>
+  <table class="matrix">
+    <tr><th style="width:8%">步骤</th><th>一句话</th></tr>
+    <tr><td>01</td><td>先认人、认会话，把用户话和 AI 话各存一行。</td></tr>
+    <tr><td>02</td><td>模型调用封装成客户端，有 key 调模型，没 key 走本地模板。</td></tr>
+    <tr><td>03</td><td>告诉模型有哪些工具，模型返回调用，Java 执行后回填，最多 3 轮。</td></tr>
+    <tr><td>04</td><td>四个工具查真实菜单/配餐/购物车/订单，价格库存由数据库定。</td></tr>
+    <tr><td>05</td><td>先发“在想”，再逐字推回答；SSE 是 HTTP 上的打字机。</td></tr>
+    <tr><td>06</td><td>13 条知识存 MySQL，算哈希，内容没变就不重算向量。</td></tr>
+    <tr><td>07</td><td>用 Ollama 把中文变 1024 个数字，查询算余弦。</td></tr>
+    <tr><td>08</td><td>向量+BM25 各取前 10，RRF 按排名融合取 3。</td></tr>
+    <tr><td>09</td><td>只有知识型问题查 RAG，top3 拼提示词，回答带来源。</td></tr>
+    <tr><td>10</td><td>下单前先生成预览卡，用户确认才继续。</td></tr>
+    <tr><td>11</td><td>复用 OrderService 创建订单，AI 只组装参数。</td></tr>
+    <tr><td>12</td><td>模拟支付，条件更新保证重复点击不重复支付。</td></tr>
+    <tr><td>13</td><td>一次回答一条 run，一次工具一条 tool_call。</td></tr>
+    <tr><td>14</td><td>20 条固定问题，规则判分，得到通过率/明细。</td></tr>
+    <tr><td>15</td><td>Ops 看运行/评测/反馈，用户能点有用/没用。</td></tr>
+  </table>
+
+  <h3>7.2 必须记住的数字</h3>
+  <ul>
+    <li><b>13</b> 条知识 / <b>1024</b> 维 / <b>top3</b>。</li>
+    <li><b>4</b> 个工具 / <b>3</b> 轮上限 / <b>6</b> 条历史。</li>
+    <li><b>20</b> 条评测 / <b>14</b> 通过 / <b>70</b> 分。</li>
+    <li><b>26</b> 次运行 / <b>165</b> 次工具调用 / <b>2</b> 条反馈。</li>
+  </ul>
+
+  <h3>7.3 三个不要吹</h3>
+  <ul>
+    <li>不要说“高并发 Agent 平台”——单机、小知识量、规则评测。</li>
+    <li>不要说“RAG 生产级”——13 条 FAQ，没有上传/ANN/引用校验。</li>
+    <li>不要说“真实微信支付”——模拟支付，只有状态机语义。</li>
+  </ul>
+
+  <h3>7.4 60 秒面试版</h3>
+  <div class="dark">“P3 我把 AI 做进了外卖业务，而不是只接聊天接口。P3.1 用会话表、工具注册和手写 AgentLoop，让模型能查菜单、购物车、订单，流式用 SSE，中文按 UTF-8 字节发。P3.2 是轻量 RAG：13 条知识存 MySQL，Ollama 生成 1024 维向量，dense 余弦 + BM25 + RRF 融合取 top3。P3.3 让 AI 生成订单预览，用户确认后才创建订单并走模拟支付。P3.4 每次回答写 ai_run、每次工具写 ai_tool_call，20 条评测当前 14 条通过、70 分。最大取舍是 2C2G 下不引向量库和 Agent 框架，先把链路和评测跑通。”</div>
+</div>
+
+</body>
+</html>
