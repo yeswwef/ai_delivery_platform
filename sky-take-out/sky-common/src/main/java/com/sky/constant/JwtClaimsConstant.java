@@ -9,5 +9,8 @@ public class JwtClaimsConstant {
     public static final String NAME = "name";
     public static final String MERCHANT_ID = "merchantId";
     public static final String STORE_ID = "storeId";
+    public static final String ROLE = "role";
+    public static final String DATA_SCOPE = "dataScope";
+    public static final String TOKEN_VERSION = "tokenVersion";
 
 }

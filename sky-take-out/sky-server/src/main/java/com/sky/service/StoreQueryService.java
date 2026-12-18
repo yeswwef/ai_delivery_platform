@@ -51,6 +51,42 @@ public class StoreQueryService {
         return store;
     }
 
+    /** 当前请求门店，不依赖用户是否说出门店别名。 */
+    public Store currentStore(Long storeId) {
+        if (storeId == null) {
+            throw new IllegalArgumentException("\u7f3a\u5c11\u5f53\u524d\u95e8\u5e97\u4e0a\u4e0b\u6587");
+        }
+        return getById(storeId);
+    }
+
+    public Map<String, Object> storeInfo(Long storeId) {
+        Store store = currentStore(storeId);
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("storeId", store.getId());
+        out.put("storeName", store.getName());
+        out.put("address", store.getAddress());
+        out.put("phone", store.getPhone());
+        out.put("openTime", store.getOpenTime());
+        out.put("closeTime", store.getCloseTime());
+        out.put("deliveryFee", store.getDeliveryFee());
+        out.put("minDeliveryAmount", store.getMinDeliveryAmount());
+        return out;
+    }
+
+    public String storeInfoAnswer(Long storeId) {
+        Store store = currentStore(storeId);
+        return store.getName() + "\uff1a" + (store.getAddress() == null ? "" : store.getAddress())
+                + "\uff1b\u8425\u4e1a\u65f6\u95f4 " + store.getOpenTime() + "-" + store.getCloseTime()
+                + "\uff1b\u914d\u9001\u8d39 \u00a5" + store.getDeliveryFee()
+                + "\uff1b\u8d77\u9001 \u00a5" + store.getMinDeliveryAmount() + "\u3002";
+    }
+
+    public String attributionAnswer(Long lastStoreId, Long currentStoreId) {
+        Store store = currentStore(lastStoreId != null ? lastStoreId : currentStoreId);
+        return "\u8fd9\u4e9b\u83dc\u54c1\u5c5e\u4e8e\u300c" + store.getName() + "\u300d\uff08storeId=" + store.getId()
+                + "\uff09\uff0c\u5730\u5740\uff1a" + store.getAddress() + "\u3002";
+    }
+
     public List<Store> search(String keyword) {
         List<Store> all = storeMapper.listActive();
         if (keyword == null || keyword.isBlank()) {
@@ -70,6 +106,7 @@ public class StoreQueryService {
         query.setStoreId(storeId);
         query.setStatus(1);
         List<Dish> dishes = dishMapper.list(query);
+        Store store = storeMapper.getById(storeId);
         List<Map<String, Object>> items = new ArrayList<>();
         for (Dish dish : dishes) {
             if (maxPrice != null && dish.getPrice() != null && dish.getPrice().compareTo(BigDecimal.valueOf(maxPrice)) > 0) {
@@ -86,10 +123,17 @@ public class StoreQueryService {
             item.put("price", dish.getPrice());
             item.put("image", dish.getImage());
             item.put("description", dish.getDescription());
+            // 结构化属性：属性类问题按字段过滤，不再让模型从菜名猜。
+            item.put("spicyLevel", dish.getSpicyLevel());
+            item.put("cookingMethod", dish.getCookingMethod());
+            item.put("isFried", dish.getIsFried());
+            item.put("ingredients", dish.getIngredients());
+            item.put("taste", dish.getTaste());
             item.put("type", "dish");
             item.put("storeId", storeId);
+            item.put("storeName", store == null ? null : store.getName());
             items.add(item);
-            if (items.size() >= 6) {
+            if (items.size() >= 50) {
                 break;
             }
         }
@@ -98,6 +142,36 @@ public class StoreQueryService {
 
     public List<Map<String, Object>> promotions(Long storeId) {
         return storeQueryMapper.listPromotions(storeId);
+    }
+
+    /**
+     * 门店事实优先：配送费/起送价/营业时间/电话，直接读 store 表，
+     * 不让通用知识库的“配送费 6 元”覆盖当前店配置。
+     */
+    public String currentStoreFactAnswer(Long storeId, String message) {
+        if (message == null || storeId == null) {
+            return null;
+        }
+        Store store = currentStore(storeId);
+        if (containsAny(message, "配送费", "配送多少钱", "配送得多少钱", "配送要多少钱", "配送费多少", "运费", "配送贵不贵")) {
+            return store.getName() + "：配送费 ¥" + (store.getDeliveryFee() == null ? "0" : store.getDeliveryFee())
+                    + "，起送 ¥" + (store.getMinDeliveryAmount() == null ? "0" : store.getMinDeliveryAmount()) + "。";
+        }
+        if (containsAny(message, "起送", "最低多少", "多少钱起送")) {
+            return store.getName() + "：起送 ¥" + (store.getMinDeliveryAmount() == null ? "0" : store.getMinDeliveryAmount())
+                    + "，配送费 ¥" + (store.getDeliveryFee() == null ? "0" : store.getDeliveryFee()) + "。";
+        }
+        if (containsAny(message, "营业时间", "几点开门", "几点关门", "营业到")) {
+            String open = store.getOpenTime() == null ? "-" :
+                    store.getOpenTime().format(DateTimeFormatter.ofPattern("HH:mm"));
+            String close = store.getCloseTime() == null ? "-" :
+                    store.getCloseTime().format(DateTimeFormatter.ofPattern("HH:mm"));
+            return store.getName() + "：营业时间 " + open + "-" + close + "。";
+        }
+        if (containsAny(message, "电话", "联系电话", "商家电话")) {
+            return store.getName() + "：电话 " + safe(store.getPhone()) + "。";
+        }
+        return null;
     }
 
     public Map<String, Object> tryAnswer(String message) {

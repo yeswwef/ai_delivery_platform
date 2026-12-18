@@ -5,6 +5,8 @@ public class BaseContext {
     public static ThreadLocal<Long> threadLocal = new ThreadLocal<>();
     public static ThreadLocal<Long> merchantThreadLocal = new ThreadLocal<>();
     public static ThreadLocal<Long> storeThreadLocal = new ThreadLocal<>();
+    public static ThreadLocal<String> roleThreadLocal = new ThreadLocal<>();
+    public static ThreadLocal<String> dataScopeThreadLocal = new ThreadLocal<>();
 
     public static void setCurrentId(Long id) {
         threadLocal.set(id);
@@ -34,9 +36,27 @@ public class BaseContext {
         return storeThreadLocal.get();
     }
 
+    public static void setRole(String role) {
+        roleThreadLocal.set(role);
+    }
+
+    public static String getRole() {
+        return roleThreadLocal.get();
+    }
+
+    public static void setDataScope(String dataScope) {
+        dataScopeThreadLocal.set(dataScope);
+    }
+
+    public static String getDataScope() {
+        return dataScopeThreadLocal.get();
+    }
+
     public static void clear() {
         threadLocal.remove();
         merchantThreadLocal.remove();
         storeThreadLocal.remove();
+        roleThreadLocal.remove();
+        dataScopeThreadLocal.remove();
     }
 }

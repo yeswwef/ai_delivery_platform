@@ -17,16 +17,20 @@ public class AdminCouponService {
     @Autowired
     private AdminCouponMapper mapper;
 
-    private boolean hq() {
-        return BaseContext.getCurrentId() != null && BaseContext.getCurrentId() == 1L;
+    private boolean platformAdmin() {
+        return "PLATFORM_ADMIN".equals(BaseContext.getRole());
     }
 
-    private Long storeId() {
-        return BaseContext.getStoreId() == null ? 1L : BaseContext.getStoreId();
+    private Long requireStoreId() {
+        Long storeId = BaseContext.getStoreId();
+        if (storeId == null) {
+            throw new BaseException("当前账号未绑定门店");
+        }
+        return storeId;
     }
 
     public List<Map<String, Object>> list() {
-        return mapper.list(storeId(), hq());
+        return mapper.list(platformAdmin() ? null : requireStoreId(), platformAdmin());
     }
 
     public void create(CouponTemplateDTO dto) {
@@ -35,15 +39,23 @@ public class AdminCouponService {
         if (dto.getDailyLimit() == null || dto.getDailyLimit() <= 0) throw new BaseException("每日发放量必须大于 0");
         if (dto.getValidDays() == null || dto.getValidDays() <= 0) throw new BaseException("有效天数必须大于 0");
         if (dto.getMinAmount() == null) dto.setMinAmount(BigDecimal.ZERO);
-        boolean all = hq() && "ALL".equalsIgnoreCase(dto.getScope());
-        dto.setScope(all ? "ALL" : "STORE");
-        dto.setStoreId(all ? 0L : storeId());
+        boolean all = platformAdmin() && ("ALL".equalsIgnoreCase(dto.getScope()) || "PLATFORM".equalsIgnoreCase(dto.getScope()));
+        dto.setScope(all ? "PLATFORM" : "STORE");
+        dto.setStoreId(all ? null : requireStoreId());
         dto.setStatus(1);
         mapper.insert(dto);
     }
 
     public void updateStatus(Long id, Integer status) {
         if (status == null || (status != 0 && status != 1)) throw new BaseException("状态不合法");
-        mapper.updateStatus(id, status, storeId(), hq());
+        mapper.updateStatus(id, status, platformAdmin() ? null : requireStoreId(), platformAdmin());
+    }
+
+    public List<Map<String, Object>> stats() {
+        return mapper.stats();
+    }
+
+    public List<Map<String, Object>> details(Long templateId) {
+        return mapper.couponDetails(templateId);
     }
 }

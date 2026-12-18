@@ -5,6 +5,7 @@ import com.sky.dto.OrdersPaymentDTO;
 import com.sky.dto.OrdersSubmitDTO;
 import com.sky.result.PageResult;
 import com.sky.result.Result;
+import com.sky.service.IdempotencyService;
 import com.sky.service.OrderService;
 import com.sky.vo.OrderPaymentVO;
 import com.sky.vo.OrderStatisticsVO;
@@ -22,10 +23,16 @@ import jakarta.websocket.server.PathParam;
 public class OrderController {
     @Autowired
     private OrderService orderService;
+    @Autowired
+    private IdempotencyService idempotencyService;
 
     @PostMapping("/submit")
-    public Result<OrderSubmitVO> submit(@RequestBody OrdersSubmitDTO ordersSubmitDTO){
-        log.info("提交订单 {}",ordersSubmitDTO);
+    public Result<OrderSubmitVO> submit(@RequestBody OrdersSubmitDTO ordersSubmitDTO,
+                                        @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey) {
+        log.info("提交订单 {} idempotencyKey={}", ordersSubmitDTO, idempotencyKey);
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            return Result.success(idempotencyService.submitOrder(ordersSubmitDTO, idempotencyKey.trim()));
+        }
         OrderSubmitVO orderSubmitVO=orderService.submit(ordersSubmitDTO);
         return Result.success(orderSubmitVO);
     }

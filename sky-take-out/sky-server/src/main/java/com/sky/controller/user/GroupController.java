@@ -58,4 +58,9 @@ public class GroupController {
     public Result<List<VoucherVO>> myVouchers(@RequestParam(required = false) String status) {
         return Result.success(groupService.myVouchers(status));
     }
+
+    @GetMapping("/order/count")
+    public Result<Integer> myGroupOrderCount() {
+        return Result.success(groupService.countMyGroupOrders());
+    }
 }

@@ -1,0 +1,72 @@
+# 生产 / 容器环境配置：全部通过环境变量注入，不写死本机地址与密钥
+sky:
+  upload:
+    dir: ${SKY_UPLOAD_DIR:/app/upload}
+  qdrant:
+    host: ${QDRANT_HOST:qdrant}
+    grpc-port: ${QDRANT_GRPC_PORT:6334}
+    collection: ${QDRANT_COLLECTION:sky_knowledge}
+  ai:
+    api-key: ${DEEPSEEK_API_KEY:}
+    base-url: ${AI_BASE_URL:https://api.deepseek.com}
+    model: ${AI_MODEL:deepseek-chat}
+    router:
+      enabled: true
+      shadow: false
+      tool-shadow: true
+      confidence-threshold: 0.75
+      llm-fallback: true
+      routes:
+        direct: true
+        rag: true
+        tool: true
+        workflow: true
+        clarify: true
+        handoff: true
+      tools:
+        store: true
+        menu: true
+        order: true
+        cart: true
+        combo: true
+        place-order: false
+    persona:
+      name: 真香 AI 管家
+      roles: 调度员,订单专家,售后专家,汇总员
+    embedding:
+      enabled: ${AI_EMBEDDING_ENABLED:false}
+      base-url: ${OLLAMA_BASE_URL:http://127.0.0.1:11434}
+      model: ${AI_EMBEDDING_MODEL:mxbai-embed-large}
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    host: ${MYSQL_HOST:mysql}
+    port: ${MYSQL_PORT:3306}
+    database: ${MYSQL_DATABASE:sky_take_out}
+    username: ${MYSQL_USER:sky}
+    password: ${MYSQL_PASSWORD:change-me-app}
+  alioss:
+    bucket-name: ${ALIOSS_BUCKET_NAME:}
+    endpoint: ${ALIOSS_ENDPOINT:}
+    access-key-id: ${ALIOSS_ACCESS_KEY_ID:}
+    access-key-secret: ${ALIOSS_ACCESS_KEY_SECRET:}
+  redis:
+    host: ${REDIS_HOST:redis}
+    port: ${REDIS_PORT:6379}
+    database: ${REDIS_DATABASE:0}
+  wechat:
+    appid: ${WECHAT_APPID:}
+    secret: ${WECHAT_SECRET:}
+    mchid: ${WECHAT_MCH_ID:}
+    mchSerialNo: ${WECHAT_MCH_SERIAL_NO:}
+    privateKeyFilePath: ${WECHAT_PRIVATE_KEY_FILE:}
+    apiV3Key: ${WECHAT_API_V3_KEY:}
+    weChatPayCertFilePath: ${WECHAT_CERT_FILE:}
+    notifyUrl: ${WECHAT_NOTIFY_URL:}
+    refundNotifyUrl: ${WECHAT_REFUND_NOTIFY_URL:}
+  jwt:
+    admin-secret-key: ${JWT_ADMIN_SECRET:itcast}
+    admin-ttl: ${JWT_ADMIN_TTL:7200000}
+    admin-token-name: ${JWT_ADMIN_TOKEN_NAME:token}
+    user-secret-key: ${JWT_USER_SECRET:itcast}
+    user-ttl: ${JWT_USER_TTL:7200000}
+    user-token-name: ${JWT_USER_TOKEN_NAME:authentication}

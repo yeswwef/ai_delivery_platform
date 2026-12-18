@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import com.sky.security.RequirePermission;
 
 /**
  * P3.4 AI 运营台接口。
@@ -15,6 +16,7 @@ import java.util.Map;
 @Slf4j
 @RestController
 @RequestMapping("/admin/ai/ops")
+@RequirePermission("ai:ops")
 public class AiOpsController {
 
     @Autowired
@@ -35,9 +37,14 @@ public class AiOpsController {
         return Result.success(aiOpsService.runDetail(id));
     }
 
+    @GetMapping("/router-report")
+    public Result<Map<String, Object>> routerReport() {
+        return Result.success(aiOpsService.routerReport());
+    }
+
     @PostMapping("/eval/run")
-    public Result<Map<String, Object>> eval() {
-        return Result.success(aiOpsService.runEval());
+    public Result<Map<String, Object>> eval(@RequestParam(required = false) String split) {
+        return Result.success(aiOpsService.runEval(split));
     }
 
     @GetMapping("/eval/runs")

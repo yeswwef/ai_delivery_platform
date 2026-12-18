@@ -7,6 +7,7 @@ import com.sky.review.dto.ReviewReplyDTO;
 import com.sky.review.service.ReviewService;
 import com.sky.review.vo.ReviewPageVO;
 import com.sky.result.Result;
+import com.sky.security.RequirePermission;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,6 +20,7 @@ public class AdminReviewController {
 
     private final ReviewService reviewService;
 
+    @RequirePermission("review:read")
     @GetMapping("/page")
     public Result<ReviewPageVO> page(@RequestParam(required = false) String status,
                                      @RequestParam(required = false) Integer star,
@@ -28,17 +30,20 @@ public class AdminReviewController {
         return Result.success(reviewService.adminPage(requireStoreId(), status, star, keyword, page, size));
     }
 
+    @RequirePermission("review:read")
     @GetMapping("/stats")
     public Result<Map<String, Object>> stats() {
         return Result.success(reviewService.stats(requireStoreId()));
     }
 
+    @RequirePermission("review:reply")
     @PostMapping("/{id}/reply")
     public Result<Void> reply(@PathVariable Long id, @RequestBody ReviewReplyDTO dto) {
         reviewService.reply(id, BaseContext.getCurrentId(), dto);
         return Result.success();
     }
 
+    @RequirePermission("review:audit")
     @PostMapping("/{id}/audit")
     public Result<Void> audit(@PathVariable Long id, @RequestBody ReviewAuditDTO dto) {
         reviewService.audit(id, dto);

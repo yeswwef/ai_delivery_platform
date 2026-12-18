@@ -21,6 +21,7 @@ import java.util.List;
 public class GroupSetmealVO implements Serializable {
 
     private Long id;
+    private Long storeId;
     private Long categoryId;
     private String name;
     private BigDecimal price;

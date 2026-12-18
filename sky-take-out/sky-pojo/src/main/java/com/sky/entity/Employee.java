@@ -25,6 +25,12 @@ public class Employee implements Serializable {
     /** 当前门店ID */
     private Long storeId;
 
+    /** 角色编码：PLATFORM_ADMIN / MERCHANT_OWNER / STORE_MANAGER / STORE_STAFF */
+    private String roleCode;
+
+    /** token 版本，改密/停用后递增使旧 token 失效 */
+    private Integer tokenVersion;
+
     private String username;
 
     private String name;

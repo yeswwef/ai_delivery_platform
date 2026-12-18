@@ -192,8 +192,13 @@ public class AgentServiceImpl implements AgentService {
         if (!"WAITING_APPROVAL".equals(run.getStatus())) {
             throw new IllegalStateException("当前任务不在待确认状态");
         }
+        return doApprove(run, userId, userId, approverName, comment);
+    }
+
+    private Map<String, Object> doApprove(AgentRun run, Long userId, Long approverId, String approverName, String comment) {
+        Long id = run.getId();
         mapper.insertApproval(AgentApproval.builder()
-                .runId(id).approverId(userId).approverName(approverName)
+                .runId(id).approverId(approverId).approverName(approverName)
                 .decision("APPROVE").comment(comment).createdAt(LocalDateTime.now()).build());
         run.setStatus("EXECUTING");
         run.setUpdatedAt(LocalDateTime.now());
@@ -240,6 +245,67 @@ public class AgentServiceImpl implements AgentService {
         result.put("context", context);
         result.put("steps", mapper.listSteps(id));
         return result;
+    }
+
+    @Override
+    public List<Map<String, Object>> listApprovalRuns(String status) {
+        String mapped = status == null ? "" : status.trim().toUpperCase();
+        if (mapped.isEmpty() || "PENDING".equals(mapped) || "WAITING".equals(mapped)) {
+            mapped = "WAITING_APPROVAL";
+        }
+        List<AgentRun> runs = mapper.listRunsByStatus(mapped);
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (AgentRun run : runs) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("run", run);
+            item.put("context", read(run.getContextJson()));
+            item.put("steps", mapper.listSteps(run.getId()));
+            item.put("approvals", mapper.listApprovals(run.getId()));
+            result.add(item);
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> approveByAdmin(Long id, Long approverId, String approverName, String comment) {
+        AgentRun run = requireApprovalRun(id);
+        return doApprove(run, run.getUserId(), approverId, approverName, comment);
+    }
+
+    @Override
+    @Transactional
+    public Map<String, Object> rejectByAdmin(Long id, Long approverId, String approverName, String comment) {
+        AgentRun run = requireApprovalRun(id);
+        mapper.insertApproval(AgentApproval.builder()
+                .runId(id).approverId(approverId).approverName(approverName)
+                .decision("REJECT")
+                .comment(comment == null || comment.trim().isEmpty() ? "审批驳回" : comment)
+                .createdAt(LocalDateTime.now()).build());
+        run.setStatus("REJECTED");
+        run.setResultSummary(comment == null || comment.trim().isEmpty() ? "审批驳回" : "审批驳回：" + comment);
+        run.setFinishedAt(LocalDateTime.now());
+        run.setUpdatedAt(LocalDateTime.now());
+        mapper.updateRun(run);
+        event(id, "REJECTED", approverName + " 已驳回审批");
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("run", run);
+        result.put("approvals", mapper.listApprovals(id));
+        return result;
+    }
+
+    private AgentRun requireApprovalRun(Long id) {
+        AgentRun run = mapper.getRun(id);
+        if (run == null) {
+            throw new IllegalStateException("任务不存在");
+        }
+        if ("WAITING_CONFIRM".equals(run.getStatus())) {
+            throw new IllegalStateException("用户尚未选择订单，无法审批");
+        }
+        if (!"WAITING_APPROVAL".equals(run.getStatus())) {
+            throw new IllegalStateException("当前任务不在待审批状态");
+        }
+        return run;
     }
 
     private Map<String, Object> execute(Long userId, AgentRun run, AgentStep step, Map<String, Object> ctx) {

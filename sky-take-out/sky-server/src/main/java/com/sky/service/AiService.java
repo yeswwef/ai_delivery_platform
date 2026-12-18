@@ -33,4 +33,10 @@ public interface AiService {
      * 当前用户的 AI 会话列表（按更新时间倒序，最多 50 条）。
      */
     List<Map<String, Object>> conversations(Long userId, Long storeId);
+
+    /**
+     * 是否是"只报一个门店名"的短句：这类消息可能是在补槽上一轮的菜单问题，
+     * 必须走同步路由（chatWithRouter）而不是通用流式，否则会丢掉续答上下文。
+     */
+    boolean isStoreNameOnly(String message);
 }

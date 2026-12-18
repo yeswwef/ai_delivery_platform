@@ -33,5 +33,17 @@ public class AiRun implements Serializable {
     private Integer completionTokens;
     private String status;
     private String errorMessage;
+
+    /** Router 判定的执行路线：DIRECT/RAG/TOOL/WORKFLOW/CLARIFY/HANDOFF */
+    private String route;
+    private Double routeConfidence;
+    private String handler;
+    private String routeReason;
+
+    /** Step 5/7：AnswerVerifier 是否通过；1=通过，0=拦截 */
+    private Integer verified;
+    /** Step 7：拦截原因，多个用分号分隔 */
+    private String verifyIssues;
+
     private LocalDateTime createdAt;
 }

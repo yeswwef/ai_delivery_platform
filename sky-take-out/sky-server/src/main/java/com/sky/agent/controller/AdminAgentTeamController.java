@@ -11,12 +11,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.sky.security.RequirePermission;
 
 /**
  * P4.4 多智能体路由与评测：只做专家路由演示，不执行真实写操作。
  */
 @RestController
 @RequestMapping("/admin/agent/team")
+@RequirePermission("ai:ops")
 public class AdminAgentTeamController {
 
     @Autowired

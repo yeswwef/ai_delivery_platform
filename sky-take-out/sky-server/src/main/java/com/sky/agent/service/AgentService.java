@@ -18,5 +18,11 @@ public interface AgentService {
 
     Map<String, Object> cancel(Long userId, Long id, String comment);
 
+    List<Map<String, Object>> listApprovalRuns(String status);
+
+    Map<String, Object> approveByAdmin(Long id, Long approverId, String approverName, String comment);
+
+    Map<String, Object> rejectByAdmin(Long id, Long approverId, String approverName, String comment);
+
     List<Map<String, Object>> evalTeam();
 }

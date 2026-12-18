@@ -68,6 +68,22 @@ public class SpringAiTools {
         }
     }
 
+    private Long storeId(ToolContext context) {
+        if (context == null || context.getContext() == null) {
+            return com.sky.context.BaseContext.getStoreId();
+        }
+        Object value = context.getContext().get("storeId");
+        if (value instanceof Number) {
+            return ((Number) value).longValue();
+        }
+        try {
+            return value == null ? com.sky.context.BaseContext.getStoreId()
+                    : Long.parseLong(String.valueOf(value));
+        } catch (Exception e) {
+            return com.sky.context.BaseContext.getStoreId();
+        }
+    }
+
     @Tool(name = "searchMenu", description = "按关键词/最高价格/是否吃辣查询真实在售菜品，价格库存以数据库为准")
     public Map<String, Object> searchMenu(
             @ToolParam(description = "菜名或口味关键词，可为空", required = false) String keyword,
@@ -79,7 +95,7 @@ public class SpringAiTools {
         args.put("keyword", keyword);
         args.put("maxPrice", maxPrice);
         args.put("spicy", spicy);
-        Map<String, Object> result = menuTool.execute(userId(context), args);
+        Map<String, Object> result = menuTool.execute(userId(context), storeId(context), args);
         collectProducts(result, context);
         collectTrace("searchMenu", args, result, start, context);
         return result;
@@ -98,7 +114,7 @@ public class SpringAiTools {
         args.put("budget", budget);
         args.put("spicy", spicy);
         args.put("keyword", keyword);
-        Map<String, Object> result = comboTool.execute(userId(context), args);
+        Map<String, Object> result = comboTool.execute(userId(context), storeId(context), args);
         collectProducts(result, context);
         collectTrace("recommendCombo", args, result, start, context);
         return result;

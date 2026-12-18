@@ -1,5 +1,6 @@
 package com.sky.service.impl;
 
+import com.sky.context.BaseContext;
 import com.sky.dto.GoodsSalesDTO;
 import com.sky.entity.Orders;
 import com.sky.mapper.ReportMapper;
@@ -39,6 +40,14 @@ public class ReportServiceImpl implements ReportService {
     @Autowired
     private WorkSpaceService workSpaceService;
 
+    private Long scopedStoreId() {
+        String role = BaseContext.getRole();
+        if ("PLATFORM_ADMIN".equals(role) || "MERCHANT_OWNER".equals(role)) {
+            return null;
+        }
+        return BaseContext.getStoreId();
+    }
+
     @Override
     public TurnoverReportVO turnoverReport(LocalDate begin, LocalDate end) {
         //获取时间段内所有订单
@@ -59,6 +68,8 @@ public class ReportServiceImpl implements ReportService {
             map.put("begin",mintime);
             map.put("end",maxtime);
             map.put("status",Orders.COMPLETED);
+            Long storeId = scopedStoreId();
+            if (storeId != null) { map.put("storeId", storeId); }
             Double o= reportMapper.report(map);
             o=o==null?0.0:o;
             turnoverList.add(o);
@@ -125,6 +136,8 @@ public class ReportServiceImpl implements ReportService {
             Map map=new HashMap<>();
             map.put("end",maxtime);
             map.put("begin",mintime);
+            Long storeId = scopedStoreId();
+            if (storeId != null) { map.put("storeId", storeId); }
 
             Integer orderCount=reportMapper.orderStatistics(map);
 
@@ -158,7 +171,7 @@ public class ReportServiceImpl implements ReportService {
         LocalDateTime mintime=LocalDateTime.of(begin, LocalTime.MIN);
         LocalDateTime maxtime=LocalDateTime.of(end,LocalTime.MAX);
 
-        List<GoodsSalesDTO> salesList=reportMapper.getSalesTop(mintime,maxtime);
+        List<GoodsSalesDTO> salesList=reportMapper.getSalesTop(mintime, maxtime, scopedStoreId());
         List<String> names=salesList.stream().map(GoodsSalesDTO::getName).collect(Collectors.toList());
         List<Integer> numbers=salesList.stream().map(GoodsSalesDTO::getNumber).collect(Collectors.toList());
 
@@ -202,11 +215,11 @@ public class ReportServiceImpl implements ReportService {
                 row=sheet.getRow(7+i);
                 if (row == null) row = sheet.createRow(7+i);
                 row.createCell(1).setCellValue(date.toString());
-                row.createCell(2).setCellValue(businessDataVO.getTurnover());
-                row.createCell(3).setCellValue(businessDataVO.getValidOrderCount());
-                row.createCell(4).setCellValue(businessDataVO.getOrderCompletionRate());
-                row.createCell(5).setCellValue(businessDataVO.getUnitPrice());
-                row.createCell(6).setCellValue(businessDataVO.getNewUsers());
+                row.createCell(2).setCellValue(businessData.getTurnover());
+                row.createCell(3).setCellValue(businessData.getValidOrderCount());
+                row.createCell(4).setCellValue(businessData.getOrderCompletionRate());
+                row.createCell(5).setCellValue(businessData.getUnitPrice());
+                row.createCell(6).setCellValue(businessData.getNewUsers());
             }
 
             ServletOutputStream out=response.getOutputStream();

@@ -2,6 +2,8 @@ package com.sky.config;
 
 import com.sky.interceptor.JwtTokenAdminInterceptor;
 import com.sky.interceptor.JwtTokenUserInterceptor;
+import com.sky.interceptor.PermissionInterceptor;
+import com.sky.rider.interceptor.RiderJwtInterceptor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -21,6 +23,10 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
     private JwtTokenAdminInterceptor jwtTokenAdminInterceptor;
     @Autowired
     private JwtTokenUserInterceptor jwtTokenUserInterceptor;
+    @Autowired
+    private PermissionInterceptor permissionInterceptor;
+    @Autowired
+    private RiderJwtInterceptor riderJwtInterceptor;
 
     @org.springframework.beans.factory.annotation.Value("${sky.upload.dir:D:/ai_delivery_platform/upload}")
     private String uploadDir;
@@ -36,10 +42,20 @@ public class WebMvcConfiguration extends WebMvcConfigurationSupport {
                 .addPathPatterns("/admin/**")
                 .excludePathPatterns("/admin/employee/login");
 
+        // JWT 之后做功能权限校验；没有 @RequirePermission 的接口直接放行
+        registry.addInterceptor(permissionInterceptor)
+                .addPathPatterns("/admin/**")
+                .excludePathPatterns("/admin/employee/login");
+
         registry.addInterceptor(jwtTokenUserInterceptor)
                 .addPathPatterns("/user/**")          // 拦截所有用户端请求
                 .excludePathPatterns("/user/user/login", "/user/user/register", "/user/user/login/password", "/user/user/captcha",
                         "/user/shop/**", "/user/category/**", "/user/dish/**", "/user/setmeal/**");
+
+        // 骑手端 JWT：独立 token（header rider-token）
+        registry.addInterceptor(riderJwtInterceptor)
+                .addPathPatterns("/rider/**")
+                .excludePathPatterns("/rider/auth/login");
     }
 
     /**

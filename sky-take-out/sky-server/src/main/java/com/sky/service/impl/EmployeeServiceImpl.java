@@ -22,6 +22,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -50,10 +52,8 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new AccountNotFoundException(MessageConstant.ACCOUNT_NOT_FOUND);
         }
 
-        //密码比对
-        // TODO 后期需要进行md5加密，然后再进行比对
-        //password = DigestUtils.md5DigestAsHex(password.getBytes());
-        if (!password.equals(employee.getPassword())) {
+        //密码比对：兼容 {sha256} 前缀哈希、32 位 md5 哈希与历史明文口令
+        if (!passwordMatches(password, employee.getPassword())) {
             //密码错误
             throw new PasswordErrorException(MessageConstant.PASSWORD_ERROR);
         }
@@ -77,6 +77,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         //阶段 2：员工归属当前商户/门店
         employee.setMerchantId(requireMerchantId());
         employee.setStoreId(requireStoreId());
+        employee.setRoleCode("STORE_STAFF");
+        employee.setTokenVersion(0);
         //设置账号的状态，默认正常状态 1表示正常 0表示锁定
         employee.setStatus(StatusConstant.ENABLE);
 
@@ -158,6 +160,33 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw new StoreAccessException("无权操作其他门店的员工");
         }
         return employee;
+    }
+
+    private boolean passwordMatches(String password, String stored) {
+        if (password == null || stored == null) {
+            return false;
+        }
+        if (stored.startsWith("{sha256}")) {
+            return stored.equalsIgnoreCase("{sha256}" + sha256Hex(password));
+        }
+        if (stored.matches("(?i)[0-9a-f]{32}")) {
+            return stored.equalsIgnoreCase(DigestUtils.md5DigestAsHex(password.getBytes(StandardCharsets.UTF_8)));
+        }
+        return password.equals(stored);
+    }
+
+    private static String sha256Hex(String text) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] bytes = digest.digest(text.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder(bytes.length * 2);
+            for (byte b : bytes) {
+                sb.append(String.format("%02x", b & 0xff));
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException("SHA-256 不可用", e);
+        }
     }
 
 }

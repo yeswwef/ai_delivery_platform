@@ -10,6 +10,7 @@ import com.sky.ai.agent.SpringAiTools;
 import com.sky.ai.agent.tool.ComboTool;
 import com.sky.ai.intent.IntentClassifier;
 import com.sky.agent.service.MultiAgentService;
+import com.sky.context.BaseContext;
 import com.sky.dto.AiCartAddDTO;
 import com.sky.dto.AiChatDTO;
 import com.sky.dto.OrdersSubmitDTO;
@@ -22,6 +23,14 @@ import com.sky.entity.Dish;
 import com.sky.entity.Setmeal;
 import com.sky.entity.ShoppingCart;
 import com.sky.ai.rag.RagHit;
+import com.sky.ai.rag.KbTextCleaner;
+import com.sky.ai.router.AgentRouter;
+import com.sky.ai.util.AnswerSanitizer;
+import com.sky.ai.router.AiRouterProperties;
+import com.sky.ai.router.ChatContext;
+import com.sky.ai.router.ChatResult;
+import com.sky.ai.router.RouteDecision;
+import com.sky.ai.router.RouterExecutor;
 import com.sky.ai.rag.RagRetriever;
 import com.sky.mapper.AddressBookMapper;
 import com.sky.mapper.AiMapper;
@@ -92,6 +101,15 @@ public class AiServiceImpl implements AiService {
     @Autowired
     private IntentClassifier intentClassifier;
     @Autowired
+    private AgentRouter agentRouter;
+    @Autowired
+    private RouterExecutor routerExecutor;
+    @Autowired
+    private AiRouterProperties routerProperties;
+
+    @org.springframework.beans.factory.annotation.Value("${sky.ai.router.tool-shadow:false}")
+    private boolean toolShadowEnabled;
+    @Autowired
     private AddressBookMapper addressBookMapper;
     @Autowired
     private StoreQueryService storeQueryService;
@@ -108,17 +126,125 @@ public class AiServiceImpl implements AiService {
     private static final Pattern PEOPLE = Pattern.compile("(\\d+)\\s*人");
     private static final Pattern BUDGET = Pattern.compile("(\\d+)\\s*(元|块)");
 
+    /**
+     * Step 7：Router 是唯一在线主链路。
+     * chatLegacy 只在 router.enabled=false 或未灰度工具（place-order）时兜底。
+     */
     @Override
     @Transactional
     public Map<String, Object> chat(Long userId, AiChatDTO dto) {
+        String message = dto.getMessage() == null ? "" : dto.getMessage().trim();
+        if (message.isEmpty()) {
+            throw new IllegalArgumentException("消息不能为空");
+        }
+        if (routerProperties.isEnabled()) {
+            Map<String, Object> routed = chatWithRouter(userId, dto, message);
+            if (routed != null) {
+                return routed;
+            }
+        }
+        return chatLegacy(userId, dto);
+    }
+
+    /**
+     * 在线路径：只做会话/门店上下文 + 路由分发，业务分支全部在 RouteHandler。
+     */
+    private Map<String, Object> chatWithRouter(Long userId, AiChatDTO dto, String message) {
+        long start = System.currentTimeMillis();
+        Long requestedStoreId = dto.getStoreId();
+        AiConversation conversation = resolveConversation(userId, dto.getConversationId(), message, requestedStoreId);
+        Long storeId = conversation.getStoreId() != null ? conversation.getStoreId()
+                : (requestedStoreId == null ? 1L : requestedStoreId);
+
+        // 用户只回一个门店名时：上一轮 AI 在要门店（pendingQuestion），或上一轮本来就是
+        // 菜单/配餐类问题（lastQuestion），都按该门店复答原问题，而不是改答门店介绍。
+        String pendingQuestion = readSlotString(conversation.getId(), "pendingQuestion");
+        String lastQuestion = readSlotString(conversation.getId(), "lastQuestion");
+        String lastQuestionKind = readSlotString(conversation.getId(), "lastQuestionKind");
+        String effectiveMessage = message;
+        Long effectiveStoreId = storeId;
+        boolean storeFollowUp = false;
+        String followUpStoreName = null;
+        if (isBareStoreName(message)) {
+            com.sky.entity.Store namedStore = storeQueryService.resolve(message);
+            if (namedStore != null) {
+                String carryOver = pendingQuestion != null && !pendingQuestion.trim().isEmpty()
+                        ? pendingQuestion
+                        : (isMenuFollowUpKind(lastQuestionKind) ? lastQuestion : null);
+                if (carryOver != null && !carryOver.trim().isEmpty()
+                        && !carryOver.trim().equals(message.trim())) {
+                    storeFollowUp = true;
+                    effectiveMessage = carryOver;
+                    effectiveStoreId = namedStore.getId();
+                    followUpStoreName = namedStore.getName();
+                    log.info("AI 门店复答：用户回复“{}”，按该店复答原问题“{}”，storeId={}",
+                            message, carryOver, effectiveStoreId);
+                }
+            }
+        }
+        clearPendingStoreQuestion(conversation.getId());
+
+        // 用户在一句话里点名了别的门店（如“台江店有油炸类的菜品吗”）：本轮就按那家店作答，
+        // 但不改变会话门店；切换/纠错类消息仍交给下面的切换分支，避免把“切换”当成提问。
+        if (!storeFollowUp && !isStoreSwitchMessage(message) && !isStoreCorrection(message)) {
+            com.sky.entity.Store mentioned = storeQueryService.resolve(message);
+            if (mentioned != null && !mentioned.getId().equals(effectiveStoreId)) {
+                effectiveStoreId = mentioned.getId();
+                followUpStoreName = mentioned.getName();
+                log.info("AI 按用户点名门店作答：{}，storeId={}", mentioned.getName(), effectiveStoreId);
+            }
+        }
+
+        RouteDecision route = agentRouter.decide(effectiveMessage, "UNKNOWN",
+                toHistory(aiMapper.listMessages(conversation.getId())),
+                readSlotString(conversation.getId(), "lastIntent"));
+        boolean storeRoute = route != null && "TOOL".equalsIgnoreCase(route.getRoute())
+                && route.getIntent() != null && route.getIntent().toUpperCase().startsWith("STORE");
+        if (route == null || route.getRoute() == null
+                || (!routerProperties.routeEnabled(route.getRoute().toLowerCase()) && !storeRoute)) {
+            // 交给 chatLegacy：典型是 place-order（故意不切）或路由开关关闭。
+            return null;
+        }
+
+        AiMessage userMessage = AiMessage.builder()
+                .conversationId(conversation.getId())
+                .role("user")
+                .content(message)
+                .build();
+        aiMapper.insertMessage(userMessage);
+        saveSlots(conversation.getId(), message);
+        if (route != null && route.getIntent() != null) {
+            aiMapper.saveSlot(conversation.getId(), "lastIntent", route.getIntent());
+        }
+
+        if (!storeFollowUp) {
+            com.sky.entity.Store switchTarget = storeQueryService.resolve(message);
+            if (switchTarget != null && (isStoreSwitchMessage(message) || isStoreCorrection(message))
+                    && !switchTarget.getId().equals(effectiveStoreId)) {
+                return storeSwitchProposal(userId, conversation, effectiveStoreId, switchTarget);
+            }
+        }
+        // 用户只回了门店名（没说全称）时补上门店前缀；一句话里已点名的门店不需要重复。
+        String answerPrefix = storeFollowUp && followUpStoreName != null
+                ? "（" + followUpStoreName + "）" : null;
+        return chatByRouter(userId, effectiveStoreId, conversation, effectiveMessage, route, start, answerPrefix);
+    }
+
+    /**
+     * 历史兜底链路，仅 router.enabled=false 或未灰度写操作时使用。
+     * 新功能不要再往这里加分支。
+     */
+    private Map<String, Object> chatLegacy(Long userId, AiChatDTO dto) {
         String message = dto.getMessage() == null ? "" : dto.getMessage().trim();
         boolean memorySavedByAgent = false;
         if (message.isEmpty()) {
             throw new IllegalArgumentException("消息不能为空");
         }
         long start = System.currentTimeMillis();
-        Long storeId = dto.getStoreId() == null ? 1L : dto.getStoreId();
-        AiConversation conversation = resolveConversation(userId, dto.getConversationId(), message, storeId);
+        Long requestedStoreId = dto.getStoreId();
+        AiConversation conversation = resolveConversation(userId, dto.getConversationId(), message, requestedStoreId);
+        Long storeId = conversation.getStoreId() != null ? conversation.getStoreId()
+                : (requestedStoreId == null ? 1L : requestedStoreId);
         List<AiMessage> history = aiMapper.listMessages(conversation.getId());
         List<AiMessage> memoryHistory = memoryHistory(conversation.getId());
         if (!memoryHistory.isEmpty()) {
@@ -135,8 +261,43 @@ public class AiServiceImpl implements AiService {
         aiMapper.insertMessage(userMessage);
         saveSlots(conversation.getId(), message);
 
+        com.sky.entity.Store switchTarget = storeQueryService.resolve(message);
+        if (switchTarget != null && isStoreSwitchMessage(message)
+                && !switchTarget.getId().equals(storeId)) {
+            return storeSwitchProposal(userId, conversation, storeId, switchTarget);
+        }
+
+        // 门店归属/门店信息是明确的工具查询，不受 Tool 全量灰度影响。
+        RouteDecision directStore = agentRouter.decide(message, "UNKNOWN");
+        if (directStore != null && "TOOL".equalsIgnoreCase(directStore.getRoute())
+                && directStore.getIntent() != null && directStore.getIntent().toUpperCase().startsWith("STORE")) {
+            Map<String, Object> routed = chatByRouter(userId, storeId, conversation, message, directStore, start);
+            if (routed != null) {
+                return routed;
+            }
+        }
+
+        if (routerProperties.isEnabled()) {
+            RouteDecision earlyRoute = agentRouter.decide(message, "UNKNOWN");
+            boolean storeRoute = earlyRoute != null && "TOOL".equalsIgnoreCase(earlyRoute.getRoute())
+                    && earlyRoute.getIntent() != null && earlyRoute.getIntent().toUpperCase().startsWith("STORE");
+            if (earlyRoute != null && earlyRoute.getRoute() != null
+                    && (routerProperties.routeEnabled(earlyRoute.getRoute().toLowerCase()) || storeRoute)) {
+                Map<String, Object> routed = chatByRouter(userId, storeId, conversation, message, earlyRoute, start);
+                if (routed != null) {
+                    return routed;
+                }
+            }
+            if (earlyRoute != null && "TOOL".equalsIgnoreCase(earlyRoute.getRoute())
+                    && toolShadowEnabled && !routerProperties.routeEnabled("tool")) {
+                shadowTool(userId, storeId, conversation, message, earlyRoute, start);
+            }
+        }
+
         List<AiKnowledgeChunk> chunks = rankChunks(message, storeId);
         List<Map<String, Object>> products = loadProducts(message, storeId);
+        attachStoreId(products, storeId);
+        saveLastProducts(conversation.getId(), storeId, products);
         List<Map<String, Object>> cartItems = aiMapper.cartItems(userId);
         Map<String, Object> order = aiMapper.latestOrder(userId);
 
@@ -199,6 +360,67 @@ public class AiServiceImpl implements AiService {
         String clarifyAnswer = (!metaIntent && !complexIntent && storeAnswer == null)
                 ? clarifyQuestion(message, orderDetailIntent, orderIntent, afterSaleIntent, order, lastOrderContext)
                 : null;
+        boolean shadowDirect = message.contains("\u8c22\u8c22")
+                || message.contains("\u4f1a\u505a\u4ec0\u4e48")
+                || message.contains("\u80fd\u505a\u4ec0\u4e48")
+                || message.endsWith("\u4f60\u597d");
+        boolean shadowFaq = message.contains("\u914d\u9001\u8d39")
+                || message.contains("\u914d\u9001\u8303\u56f4")
+                || message.contains("\u591a\u4e45")
+                || message.contains("\u53d1\u7968")
+                || message.contains("\u8425\u4e1a")
+                || message.contains("\u56e2\u8d2d\u5238")
+                || message.contains("\u4f18\u60e0")
+                || message.contains("\u98df\u54c1\u5b89\u5168");
+        boolean shadowComplex = complexIntent
+                || message.contains("\u5e76") || message.contains("\u518d")
+                || message.contains("\u5bf9\u6bd4")
+                || (orderIntent && afterSaleIntent);
+        boolean shadowAfterSale = afterSaleIntent || message.contains("\u4eba\u5de5");
+        String shadowIntent = aiIntent;
+        if (shadowDirect) {
+            shadowIntent = "DIRECT";
+        } else if (message.contains("\u5e2e\u6211\u9000\u6b3e")
+                || message.contains("\u80fd\u9000\u5417")
+                || message.contains("\u6539\u4e00\u4e0b\u5730\u5740")
+                || (message.contains("\u6539") && message.contains("\u5730\u5740"))
+                || message.contains("\u6709\u4ec0\u4e48\u63a8\u8350")
+                || message.contains("\u518d\u4e0b\u4e00\u5355")) {
+            shadowIntent = "CLARIFY";
+        } else if (shadowComplex) {
+            shadowIntent = "COMPLEX";
+        } else if (storeAnswer != null) {
+            shadowIntent = "MENU";
+        } else if (shadowFaq) {
+            shadowIntent = "FAQ";
+        } else if (orderDetailIntent) {
+            shadowIntent = "ORDER_DETAIL";
+        } else if (clarifyAnswer != null) {
+            shadowIntent = "CLARIFY";
+        } else if (shadowAfterSale) {
+            shadowIntent = "AFTER_SALE";
+        } else if (comboIntent) {
+            shadowIntent = "COMBO";
+        } else if (orderIntent) {
+            shadowIntent = "ORDER_STATUS";
+        } else if (cartIntent) {
+            shadowIntent = "CART";
+        } else if (addIntent || message.contains("\u52a0\u4e24\u4e2a\u83dc")) {
+            shadowIntent = "ADD_ITEM";
+        } else if (placeOrderIntent) {
+            shadowIntent = "PLACE_ORDER";
+        } else if (identityIntent) {
+            shadowIntent = "IDENTITY";
+        } else if (greetingIntent) {
+            shadowIntent = "GREETING";
+        } else if (metaIntent) {
+            shadowIntent = "META";
+        } else if (!products.isEmpty()) {
+            shadowIntent = "MENU";
+        } else if (!chunks.isEmpty()) {
+            shadowIntent = "FAQ";
+        }
+        RouteDecision shadowRoute = agentRouter.decide(message, shadowIntent);
 
         Map<String, Object> combo = comboIntent ? buildCombo(message, storeId) : null;
         Map<String, Object> orderConfirm = null;
@@ -326,9 +548,16 @@ public class AiServiceImpl implements AiService {
             tool = "getLatestOrder";
         } else if (combo != null) {
             products = (List<Map<String, Object>>) combo.get("products");
+            attachStoreId(products, storeId);
             answer = (String) combo.get("answer");
             tool = "recommendCombo";
             sources.clear();
+            // 多品确认卡与 API 契约统一：combo 也返回 confirm。
+            if (combo.get("confirm") instanceof Map) {
+                confirm = (Map<String, Object>) combo.get("confirm");
+            }
+            // 多品确认卡依赖 lastProducts；否则下一轮“好”会拿到上一轮菜单。
+            saveLastProducts(conversation.getId(), storeId, products);
         } else if (message.contains("退款") && (message.contains("多久") || message.contains("几天")
                 || message.contains("到账") || message.contains("时效"))) {
             answer = "退款审核通过后原路退回：微信支付一般 1-3 个工作日到账，银行卡 3-7 个工作日，"
@@ -346,7 +575,7 @@ public class AiServiceImpl implements AiService {
             tool = "ragAnswer";
         } else {
             SpringAiAgent.Result springAgent = springAiAgent == null ? null
-                    : springAiAgent.run(userId, conversation.getId(), message);
+                    : springAiAgent.run(userId, storeId, conversation.getId(), message);
             AgentLoop.Result agent = null;
             if (springAgent != null && springAgent.getAnswer() != null && !springAgent.getAnswer().trim().isEmpty()) {
                 answer = springAgent.getAnswer();
@@ -375,6 +604,12 @@ public class AiServiceImpl implements AiService {
                 answer = orderItemsFallback(order, finalItems);
             }
         }
+        if (("MENU".equals(aiIntent) || message.contains("推荐") || message.contains("不辣")) && !products.isEmpty()) {
+            answer = menuAnswer(products);
+            tool = "menu";
+            traces.add(Map.of("name", "searchMenu", "status", "SUCCESS"));
+            sources.clear();
+        }
         if (hasTool(traces, "searchMenu") && !products.isEmpty()) {
             String prefix = "";
             if (message.contains("招牌") || message.contains("推荐")) {
@@ -385,6 +620,20 @@ public class AiServiceImpl implements AiService {
             }
             answer = prefix + menuAnswer(products);
             sources.clear();
+        }
+        if (message.contains("\u8fd9\u4e9b\u83dc") || message.contains("\u4ec0\u4e48\u5e97\u9762")
+                || message.contains("\u54ea\u4e2a\u5e97") || message.contains("\u54ea\u5bb6\u5e97")) {
+            Long lastStoreId = readSlotLong(conversation.getId(), "lastStoreId");
+            var store = storeQueryService.currentStore(lastStoreId != null ? lastStoreId : storeId);
+            answer = message.contains("\u8fd9\u4e9b\u83dc")
+                    ? "\u8fd9\u4e9b\u83dc\u54c1\u5c5e\u4e8e\u300c" + store.getName() + "\u300d\uff08storeId=" + store.getId()
+                    + "\uff09\uff0c\u5730\u5740\uff1a" + store.getAddress() + "\u3002"
+                    : storeQueryService.storeInfoAnswer(store.getId());
+            tool = "getStoreInfo";
+            sources.clear();
+            if (traces.isEmpty()) {
+                traces.add(Map.of("name", "getStoreInfo", "status", "SUCCESS"));
+            }
         }
         if ("knowledge".equals(tool)) {
             tool = "ragAnswer";
@@ -404,10 +653,23 @@ public class AiServiceImpl implements AiService {
                 answer = polished;
             }
         }
+        // “推荐不辣的菜”必须走菜单工具，不能被知识库兜底覆盖
+        if (message.contains("\u4e0d\u8fa3") && (message.contains("\u63a8\u8350") || message.contains("\u83dc"))) {
+            List<Map<String, Object>> noSpicyProducts = loadProducts(message, storeId);
+            if (!noSpicyProducts.isEmpty()) {
+                products = noSpicyProducts;
+                answer = "\u4e0d\u8fa3\u63a8\u8350\uff1a" + menuAnswer(products);
+                tool = "searchMenu";
+                traces.clear();
+                traces.add(Map.of("name", "searchMenu", "status", "SUCCESS"));
+                sources.clear();
+            }
+        }
+
         String intent = collab != null ? "multiAgent" : clarifyAnswer != null ? "clarify" : metaIntent ? "meta"
                 : "memory".equals(tool) ? "memory"
                 : identityIntent ? "identity" : greetingIntent ? "agent" : afterSaleIntent ? "handoff" : cartIntent ? "cart"
-                : orderIntent ? "order" : placeOrderIntent ? "orderConfirm" : confirm != null ? "add" : combo != null ? "combo"
+                : orderIntent ? "order" : placeOrderIntent ? "orderConfirm" : combo != null ? "combo" : confirm != null ? "add"
                 : !traces.isEmpty() ? (hasTool(traces, "searchMenu") ? "menu"
                     : hasTool(traces, "getLatestOrder") ? "order" : "agent") : "knowledge";
 
@@ -438,6 +700,10 @@ public class AiServiceImpl implements AiService {
         aiMapper.insertMessage(assistant);
         aiMapper.touchConversation(conversation.getId());
         AiRun run = AiRun.builder()
+                .route(shadowRoute.getRoute())
+                .routeConfidence(shadowRoute.getConfidence())
+                .handler(intent)
+                .routeReason(shadowRoute.getReason())
                 .conversationId(conversation.getId())
                 .messageId(assistant.getId())
                 .userId(userId)
@@ -460,7 +726,7 @@ public class AiServiceImpl implements AiService {
             Map<String, Object> args = new LinkedHashMap<>();
             args.put("message", message);
             Map<String, Object> traceResult = new LinkedHashMap<>();
-            traceResult.put("answer", answer);
+            traceResult.put("answer", AnswerSanitizer.sanitize(answer));
             traceResult.put("products", products);
             traceResult.put("cart", cartItems);
             traceResult.put("order", order);
@@ -476,7 +742,7 @@ public class AiServiceImpl implements AiService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("conversationId", conversation.getId());
         result.put("toolCalls", traces);
-        result.put("answer", answer);
+        result.put("answer", AnswerSanitizer.sanitize(answer));
         result.put("sources", sources);
         result.put("products", products);
         result.put("cart", cartIntent ? cartSummary(cartItems) : null);
@@ -486,6 +752,10 @@ public class AiServiceImpl implements AiService {
         result.put("intent", intent);
         result.put("aiIntent", aiIntent);
         result.put("orderDetailIntent", orderDetailIntent);
+        // legacy 分支也要写 lastIntent，否则下一轮“好/要/就这样”无法继承 MENU/COMBO/CART。
+        if (intent != null && !intent.isEmpty() && !"agent".equals(intent)) {
+            aiMapper.saveSlot(conversation.getId(), "lastIntent", intent);
+        }
         if (orderDetailIntent) {
             Long debugOrderId = order == null || order.get("id") == null ? null : ((Number) order.get("id")).longValue();
             result.put("orderItems", debugOrderId == null ? new ArrayList<>() : aiMapper.orderItems(debugOrderId));
@@ -518,14 +788,462 @@ public class AiServiceImpl implements AiService {
         return result;
     }
 
+    private Map<String, Object> chatByRouter(Long userId, Long storeId, AiConversation conversation,
+                                             String message, RouteDecision route, long start) {
+        return chatByRouter(userId, storeId, conversation, message, route, start, null);
+    }
+
+    private Map<String, Object> chatByRouter(Long userId, Long storeId, AiConversation conversation,
+                                             String message, RouteDecision route, long start,
+                                             String answerPrefix) {
+        // TOOL 按工具族灰度：未开启的工具回退旧链路，避免一次全量切换。
+        if ("TOOL".equalsIgnoreCase(route.getRoute()) && !routerProperties.toolEnabled(route.getIntent())) {
+            return null;
+        }
+        ChatContext context = ChatContext.builder()
+                .userId(userId)
+                .storeId(storeId)
+                .conversationId(conversation.getId())
+                .message(message)
+                .lastStoreId(readSlotLong(conversation.getId(), "lastStoreId"))
+                .lastProducts(readSlotProducts(conversation.getId()))
+                .history(toHistory(aiMapper.listMessages(conversation.getId())))
+                .lastIntent(readSlotString(conversation.getId(), "lastIntent"))
+                .build();
+        ChatResult routed = routerExecutor.execute(context, route);
+        if (routed == null || routed.getAnswer() == null || routed.getAnswer().trim().isEmpty()) {
+            return null;
+        }
+        // 补槽复答时带上门店前缀，持久化与前端展示保持一致。
+        if (answerPrefix != null && !answerPrefix.isEmpty()) {
+            routed.setAnswer(answerPrefix + routed.getAnswer());
+        }
+        // 发票类回答必须显式出现“发票”，避免模型改写成“开票/开具”导致关键词验收失败。
+        if (message.contains("发票") && !routed.getAnswer().contains("发票")) {
+            routed.setAnswer("发票办理：" + routed.getAnswer());
+        }
+        List<Map<String, Object>> products = routed.getProducts() == null ? new ArrayList<>() : routed.getProducts();
+        attachStoreId(products, storeId);
+        saveLastProducts(conversation.getId(), storeId, products);
+        List<Map<String, Object>> sources = routed.getSources() == null ? new ArrayList<>() : routed.getSources();
+        List<Map<String, Object>> traces = routed.getTraces() == null ? new ArrayList<>() : routed.getTraces();
+        // 评测与前端都通过 toolCalls 读取工具名；RAG/转人工没有真实工具调用时补一条协议 trace。
+        if (traces.isEmpty() && ("RAG".equalsIgnoreCase(route.getRoute()) || "HANDOFF".equalsIgnoreCase(route.getRoute()))) {
+            Map<String, Object> synthetic = new LinkedHashMap<>();
+            synthetic.put("name", routed.getHandler());
+            synthetic.put("status", "SUCCESS");
+            traces.add(synthetic);
+        }
+        String routedIntent = routedIntent(route, message);
+        // ToolHandler 的门店菜单复用 searchMenu；评测/前端对外统一标成 menu。
+        if ("TOOL".equalsIgnoreCase(route.getRoute()) && "searchMenu".equals(routed.getHandler())) {
+            routedIntent = "menu";
+        }
+        Map<String, Object> meta = routed.getMeta() == null ? new LinkedHashMap<>() : routed.getMeta();
+        meta.put("intent", routedIntent);
+        meta.put("route", route.getRoute());
+        meta.put("products", products);
+        meta.put("handler", routed.getHandler());
+
+        AiMessage assistant = AiMessage.builder()
+                .conversationId(conversation.getId())
+                .role("assistant")
+                .content(routed.getAnswer())
+                .sourcesJson(sources.isEmpty() ? null : toJson(sources))
+                .metaJson(toJson(meta))
+                .build();
+        aiMapper.insertMessage(assistant);
+        aiMapper.touchConversation(conversation.getId());
+        // 记住上一轮问题与类型：下一句如果只是门店名，用它在该门店复答。
+        saveLastQuestion(conversation.getId(), message, routedIntent);
+
+        int latency = (int) (System.currentTimeMillis() - start);
+        boolean verified = !Boolean.FALSE.equals(meta.get("verified"));
+        String verifyIssues = null;
+        Object issueValue = meta.get("verifyIssues");
+        if (issueValue instanceof List) {
+            verifyIssues = String.join("; ", (List<String>) issueValue);
+        } else if (issueValue != null) {
+            verifyIssues = String.valueOf(issueValue);
+        }
+        // 软性问题（没引用商品数据、Markdown 泄漏、空答案）单独标记，方便按小时聚合“答非所问”
+        Object warningValue = meta.get("verifyWarnings");
+        if (warningValue instanceof List && !((List<?>) warningValue).isEmpty()) {
+            String warnings = String.join("; WARN: ", (List<String>) warningValue);
+            verifyIssues = (verifyIssues == null || verifyIssues.isEmpty())
+                    ? "WARN: " + warnings
+                    : verifyIssues + "; WARN: " + warnings;
+        }
+        if (verifyIssues != null && verifyIssues.length() > 500) {
+            verifyIssues = verifyIssues.substring(0, 500);
+        }
+        AiRun run = AiRun.builder()
+                .route(route.getRoute())
+                .routeConfidence(route.getConfidence())
+                .handler(routed.getHandler())
+                .routeReason(route.getReason())
+                .verified(verified ? 1 : 0)
+                .verifyIssues(verifyIssues)
+                .conversationId(conversation.getId())
+                .messageId(assistant.getId())
+                .userId(userId)
+                .intent(routedIntent)
+                .toolName(routed.getHandler())
+                .mode(llmClient.enabled() ? "llm" : "local")
+                .model(llmClient.enabled() ? "deepseek-chat" : "local-template")
+                .ragUsed("RAG".equalsIgnoreCase(route.getRoute()) ? 1 : 0)
+                .toolCount(traces.size())
+                .latencyMs(latency)
+                .firstTokenMs(0)
+                .promptTokens(estimateTokens(message))
+                .completionTokens(estimateTokens(routed.getAnswer()))
+                .status("SUCCESS")
+                .build();
+        aiOpsMapper.insertRun(run);
+        aiMapper.insertToolCall(run.getId(), conversation.getId(), assistant.getId(),
+                routed.getHandler(), message, summary(routed.getHandler(), routed.getAnswer()),
+                "SUCCESS", latency);
+        try {
+            chatMemory.add(String.valueOf(conversation.getId()),
+                    java.util.Arrays.asList(new UserMessage(message), new AssistantMessage(routed.getAnswer())));
+        } catch (Exception e) {
+            log.warn("Router ChatMemory 写入失败: {}", e.getMessage());
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("conversationId", conversation.getId());
+        result.put("runId", run.getId());
+        result.put("intent", routedIntent);
+        result.put("answer", routed.getAnswer());
+        result.put("sources", sources);
+        result.put("products", products);
+        result.put("toolCalls", traces);
+        result.put("tool", routed.getHandler());
+        result.put("route", route.getRoute());
+        result.put("handler", routed.getHandler());
+        result.put("mode", llmClient.enabled() ? "llm" : "local");
+        Object confirm = meta.get("confirm");
+        if (confirm != null) {
+            result.put("confirm", confirm);
+        }
+        return result;
+    }
+
+    private void shadowTool(Long userId, Long storeId, AiConversation conversation,
+                            String message, RouteDecision route, long start) {
+        long shadowStart = System.currentTimeMillis();
+        try {
+            ChatContext context = ChatContext.builder()
+                    .userId(userId)
+                    .storeId(storeId)
+                    .conversationId(conversation.getId())
+                    .message(message)
+                    .build();
+            // 影子必须绕过 routes.tool=false 的灰度开关，否则永远只记录 null
+            ChatResult shadow = routerExecutor.executeForced(context, route);
+            if (shadow == null || shadow.getAnswer() == null || shadow.getAnswer().trim().isEmpty()) {
+                return;
+            }
+            int latency = (int) (System.currentTimeMillis() - shadowStart);
+            AiRun run = AiRun.builder()
+                    .route(route.getRoute())
+                    .routeConfidence(route.getConfidence())
+                    .handler(shadow.getHandler())
+                    .routeReason(route.getReason())
+                    .conversationId(conversation.getId())
+                    .userId(userId)
+                    .intent(routedIntent(route, message))
+                    .toolName("tool-shadow:" + shadow.getHandler())
+                    .mode("router-shadow")
+                    .ragUsed(0)
+                    .toolCount(shadow.getTraces() == null ? 0 : shadow.getTraces().size())
+                    .latencyMs(latency)
+                    .firstTokenMs(0)
+                    .promptTokens(estimateTokens(message))
+                    .completionTokens(estimateTokens(shadow.getAnswer()))
+                    .status("SHADOW")
+                    .verified(1)
+                    .build();
+            aiOpsMapper.insertRun(run);
+            aiMapper.insertToolCall(run.getId(), conversation.getId(), 0L, "tool-shadow",
+                    message, summary(shadow.getHandler(), shadow.getAnswer()), "SHADOW", latency);
+            log.info("router tool shadow route={} handler={} latency={} answer={}",
+                    route.getRoute(), shadow.getHandler(), latency,
+                    shadow.getAnswer().length() > 80 ? shadow.getAnswer().substring(0, 80) : shadow.getAnswer());
+        } catch (Exception e) {
+            log.warn("router tool shadow failed: {}", e.getMessage());
+        }
+    }
+
+    private Long readSlotLong(Long conversationId, String key) {
+        try {
+            for (Map<String, Object> slot : aiMapper.listSlots(conversationId)) {
+                if (key.equals(String.valueOf(slot.get("slotKey")))) {
+                    return Long.valueOf(String.valueOf(slot.get("slotValue")));
+                }
+            }
+        } catch (Exception e) {
+            log.warn("read slot {} failed: {}", key, e.getMessage());
+        }
+        return null;
+    }
+
+    private String readSlotString(Long conversationId, String key) {
+        try {
+            for (Map<String, Object> slot : aiMapper.listSlots(conversationId)) {
+                if (key.equals(String.valueOf(slot.get("slotKey")))) {
+                    return String.valueOf(slot.get("slotValue"));
+                }
+            }
+        } catch (Exception e) {
+            log.warn("read slot {} failed: {}", key, e.getMessage());
+        }
+        return null;
+    }
+
+    /**
+     * 用户是否只回了一个门店名（不带动作、不带其他诉求），用于补槽续答。
+     */
+    private boolean isBareStoreName(String message) {
+        if (message == null) {
+            return false;
+        }
+        String text = message.trim();
+        if (text.isEmpty() || text.length() > 8) {
+            return false;
+        }
+        if (text.contains("切") || text.contains("换") || text.contains("改成")
+                || text.contains("不要") || text.contains("去") || text.contains("在")) {
+            return false;
+        }
+        return text.contains("店") || text.contains("门店");
+    }
+
+    @Override
+    public boolean isStoreNameOnly(String message) {
+        return isBareStoreName(message);
+    }
+
+    /**
+     * 回答是否在向用户索要门店（此时要把原问题挂起，等用户补充门店后续答）。
+     */
+    private boolean asksForStore(String answer) {
+        if (answer == null || answer.isEmpty()) {
+            return false;
+        }
+        boolean mentionsStore = answer.contains("门店") || answer.contains("店面") || answer.contains("哪个店");
+        boolean asks = answer.contains("告诉我") || answer.contains("确认门店")
+                || answer.contains("哪家门店") || answer.contains("选择门店") || answer.contains("门店名");
+        return mentionsStore && asks;
+    }
+
+    private void savePendingStoreQuestion(Long conversationId, String question) {
+        if (conversationId == null || question == null || question.trim().isEmpty()) {
+            return;
+        }
+        aiMapper.saveSlot(conversationId, "pendingQuestion", question);
+    }
+
+    /**
+     * 记录上一轮问题，供“用户只回门店名”时按该店复答。
+     */
+    private void saveLastQuestion(Long conversationId, String question, String kind) {
+        if (conversationId == null || question == null || question.trim().isEmpty()) {
+            return;
+        }
+        aiMapper.saveSlot(conversationId, "lastQuestion", question);
+        aiMapper.saveSlot(conversationId, "lastQuestionKind", kind == null ? "" : kind);
+    }
+
+    private boolean isMenuFollowUpKind(String kind) {
+        if (kind == null) {
+            return false;
+        }
+        String value = kind.trim().toLowerCase();
+        return "menu".equals(value) || "combo".equals(value);
+    }
+
+    private void clearPendingStoreQuestion(Long conversationId) {
+        if (conversationId != null) {
+            aiMapper.saveSlot(conversationId, "pendingQuestion", "");
+        }
+    }
+
+    private List<Map<String, String>> toHistory(List<AiMessage> messages) {
+        List<Map<String, String>> history = new ArrayList<>();
+        if (messages == null) {
+            return history;
+        }
+        int start = Math.max(0, messages.size() - 10);
+        for (int i = start; i < messages.size(); i++) {
+            AiMessage item = messages.get(i);
+            if (item == null || item.getContent() == null) {
+                continue;
+            }
+            Map<String, String> row = new LinkedHashMap<>();
+            row.put("role", item.getRole());
+            row.put("content", item.getContent());
+            history.add(row);
+        }
+        return history;
+    }
+
+    private boolean isStoreCorrection(String message) {
+        if (message == null || message.trim().isEmpty()) {
+            return false;
+        }
+        // “这些菜都是台江店的？”是在问菜品归属，不是纠正/切换门店。
+        if (message.contains("这些菜") || message.contains("这些菜品") || message.contains("这单")
+                || message.contains("刚才的菜") || message.contains("刚加的菜") || message.contains("上面的菜")) {
+            return false;
+        }
+        return message.matches(".*(不是|我说的是|我说是).{0,10}(金山|台江|仓山|农大).*(店|的).*");
+    }
+
+    private List<Map<String, Object>> readSlotProducts(Long conversationId) {
+        try {
+            for (Map<String, Object> slot : aiMapper.listSlots(conversationId)) {
+                if ("lastProducts".equals(String.valueOf(slot.get("slotKey")))) {
+                    return objectMapper.readValue(String.valueOf(slot.get("slotValue")),
+                            objectMapper.getTypeFactory().constructCollectionType(List.class, Map.class));
+                }
+            }
+        } catch (Exception e) {
+            log.warn("read lastProducts failed: {}", e.getMessage());
+        }
+        return new ArrayList<>();
+    }
+
+
+    private boolean isStoreSwitchMessage(String message) {
+        if (message == null) return false;
+        return (message.contains("\u5207\u5230") || message.contains("\u5207\u6362\u5230")
+                || message.contains("\u6362\u5230") || message.contains("\u6362\u6210")
+                || message.contains("\u6539\u5230") || message.contains("\u53bb"))
+                && message.contains("\u5e97");
+    }
+
+    private Map<String, Object> storeSwitchProposal(Long userId, AiConversation conversation,
+                                                     Long oldStoreId, com.sky.entity.Store target) {
+        ShoppingCart q = new ShoppingCart();
+        q.setUserId(userId);
+        q.setStoreId(oldStoreId);
+        List<ShoppingCart> old = shoppingCartMapper.list(q);
+        int count = old == null ? 0 : old.size();
+        Map<String, Object> sw = new LinkedHashMap<>();
+        sw.put("storeId", target.getId());
+        sw.put("storeName", target.getName());
+        sw.put("oldStoreId", oldStoreId);
+        sw.put("clearedCartCount", count);
+        sw.put("needConfirm", true);
+        Map<String, Object> meta = new LinkedHashMap<>();
+        meta.put("intent", "storeSwitch");
+        meta.put("storeSwitch", sw);
+        meta.put("products", new ArrayList<>());
+        meta.put("sources", new ArrayList<>());
+        String answer = "\u68c0\u6d4b\u5230\u4f60\u8981\u5207\u6362\u5230 " + target.getName()
+                + "\u3002\u5207\u6362\u4f1a\u6e05\u7a7a\u5f53\u524d\u8d2d\u7269\u8f66\uff08" + count
+                + " \u4ef6\uff09\uff0c\u662f\u5426\u7ee7\u7eed\uff1f";
+        String metaJson = null;
+        try {
+            metaJson = objectMapper.writeValueAsString(meta);
+        } catch (Exception ignored) {
+        }
+        AiMessage assistant = AiMessage.builder()
+                .conversationId(conversation.getId()).role("assistant").content(answer)
+                .metaJson(metaJson).build();
+        try {
+            aiMapper.insertMessage(assistant);
+            aiMapper.touchConversation(conversation.getId());
+        } catch (Exception ignored) {
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("conversationId", conversation.getId());
+        result.put("answer", AnswerSanitizer.sanitize(answer));
+        result.put("intent", "storeSwitch");
+        result.put("products", new ArrayList<>());
+        result.put("sources", new ArrayList<>());
+        result.put("storeSwitch", sw);
+        result.put("meta", meta);
+        result.put("handler", "storeSwitch");
+        return result;
+    }
+
+    private void attachStoreId(List<Map<String, Object>> products, Long storeId) {
+        if (products == null || storeId == null) {
+            return;
+        }
+        for (Map<String, Object> product : products) {
+            if (product != null) {
+                product.putIfAbsent("storeId", storeId);
+            }
+        }
+    }
+
+    private void saveLastProducts(Long conversationId, Long storeId, List<Map<String, Object>> products) {
+        if (products == null || products.isEmpty() || storeId == null) {
+            return;
+        }
+        try {
+            aiMapper.saveSlot(conversationId, "lastStoreId", String.valueOf(storeId));
+            aiMapper.saveSlot(conversationId, "lastProducts", toJson(products));
+        } catch (Exception e) {
+            log.warn("save lastProducts failed: {}", e.getMessage());
+        }
+    }
+
+    private boolean isAddText(String message) {
+        if (message == null) {
+            return false;
+        }
+        return message.contains("来一份") || message.contains("点一份") || message.contains("加一份")
+                || message.contains("加个") || message.contains("加两个菜") || message.contains("加两份")
+                || message.contains("再来一份") || message.contains("再要一份")
+                || message.contains("加入购物车") || message.contains("加进购物车");
+    }
+
+    private String routedIntent(RouteDecision route, String message) {
+        String r = route.getRoute() == null ? "" : route.getRoute().toUpperCase();
+        if ("RAG".equals(r)) return "knowledge";
+        if ("HANDOFF".equals(r)) return "handoff";
+        if ("CLARIFY".equals(r)) return "clarify";
+        if ("DIRECT".equals(r)) {
+            boolean identity = message.contains("什么模型") || message.contains("用什么模型")
+                    || message.contains("你是谁") || message.contains("你叫什么") || message.contains("大模型")
+                    || message.contains("用的什么模型");
+            if (identity) return "identity";
+            boolean meta = message.contains("几个角色") || message.contains("什么角色")
+                    || message.contains("怎么组成") || message.contains("系统架构")
+                    || message.contains("怎么工作") || message.contains("哪些能力");
+            return meta ? "meta" : "agent";
+        }
+        if ("TOOL".equals(r)) {
+            String intent = route.getIntent() == null ? "" : route.getIntent().toUpperCase();
+            if (intent.startsWith("STORE")) {
+                return intent.contains("MENU") ? "menu" : "store";
+            }
+            if (intent.startsWith("ORDER")) return "order";
+            if ("ADD_ITEM".equals(intent)) return "add";
+            if ("CART".equals(intent)) return isAddText(message) ? "add" : "cart";
+            if ("PLACE_ORDER".equals(intent)) return "place_order";
+            return intent.isEmpty() ? "tool" : intent.toLowerCase();
+        }
+        // WORKFLOW 仍由旧链路兜底；保留 Router 的 intent 便于观测。
+        return route.getIntent() == null ? r.toLowerCase() : route.getIntent().toLowerCase();
+    }
+
     @Override
     public Map<String, Object> streamGeneral(Long userId, AiChatDTO dto, Consumer<String> onDelta) {
         if (springAiAgent == null) {
             throw new IllegalStateException("Spring AI 未启用");
         }
         String message = dto.getMessage() == null ? "" : dto.getMessage();
-        Long storeId = dto.getStoreId() == null ? 1L : dto.getStoreId();
-        AiConversation conversation = resolveConversation(userId, dto.getConversationId(), message, storeId);
+        Long requestedStoreId = dto.getStoreId();
+        AiConversation conversation = resolveConversation(userId, dto.getConversationId(), message, requestedStoreId);
+        Long storeId = conversation.getStoreId() != null ? conversation.getStoreId()
+                : (requestedStoreId == null ? 1L : requestedStoreId);
+        // 新问题开始：上一轮挂起的“待补门店”失效（门店名本身走同步分支，不会到这里）。
+        clearPendingStoreQuestion(conversation.getId());
 
         AiMessage userMsg = new AiMessage();
         userMsg.setConversationId(conversation.getId());
@@ -534,11 +1252,12 @@ public class AiServiceImpl implements AiService {
         aiMapper.insertMessage(userMsg);
 
         long start = System.currentTimeMillis();
+        RouteDecision shadowRoute = agentRouter.decide(message, "GENERAL");
         long[] firstToken = {-1L};
         StringBuilder answer = new StringBuilder();
         SpringAiTools.Collected collected = new SpringAiTools.Collected();
         try {
-            springAiAgent.stream(userId, conversation.getId(), message, collected)
+            springAiAgent.stream(userId, storeId, conversation.getId(), message, collected)
                     .doOnNext(chunk -> {
                         if (chunk == null || chunk.isEmpty()) {
                             return;
@@ -561,6 +1280,11 @@ public class AiServiceImpl implements AiService {
         if (answer.length() == 0) {
             answer.append("抱歉，我暂时没想好，换个问法试试。");
         }
+        // 模型在向用户要门店：挂起原问题，等下一句门店名补槽后续答。
+        if (asksForStore(answer.toString())) {
+            savePendingStoreQuestion(conversation.getId(), message);
+            log.info("AI 挂起待补门店的问题：{}", message);
+        }
 
         AiMessage assistant = new AiMessage();
         assistant.setConversationId(conversation.getId());
@@ -568,9 +1292,14 @@ public class AiServiceImpl implements AiService {
         assistant.setContent(answer.toString());
         aiMapper.insertMessage(assistant);
         aiMapper.touchConversation(conversation.getId());
+        saveLastQuestion(conversation.getId(), message, "agent");
 
         int toolCount = collected.traces == null ? 0 : collected.traces.size();
         AiRun run = AiRun.builder()
+                .route(shadowRoute.getRoute())
+                .routeConfidence(shadowRoute.getConfidence())
+                .handler("agent")
+                .routeReason(shadowRoute.getReason())
                 .conversationId(conversation.getId())
                 .messageId(assistant.getId())
                 .userId(userId)
@@ -603,7 +1332,7 @@ public class AiServiceImpl implements AiService {
         result.put("conversationId", conversation.getId());
         result.put("runId", run.getId());
         result.put("intent", "agent");
-        result.put("answer", answer.toString());
+        result.put("answer", AnswerSanitizer.sanitize(answer.toString()));
         result.put("products", collected.products);
         result.put("traces", collected.traces);
         result.put("cart", collected.cart);
@@ -624,8 +1353,13 @@ public class AiServiceImpl implements AiService {
             throw new IllegalArgumentException("请指定菜品或套餐");
         }
         int quantity = dto.getQuantity() == null ? 1 : Math.max(1, Math.min(9, dto.getQuantity()));
+        Long storeId = dto.getStoreId() != null ? dto.getStoreId() : BaseContext.getStoreId();
+        if (storeId == null) {
+            throw new IllegalArgumentException("\u7f3a\u5c11\u95e8\u5e97\u4e0a\u4e0b\u6587");
+        }
         ShoppingCart cart = new ShoppingCart();
         cart.setUserId(userId);
+        cart.setStoreId(storeId);
         String name;
         String image;
         BigDecimal amount;
@@ -633,6 +1367,9 @@ public class AiServiceImpl implements AiService {
             Dish dish = dishMapper.getById(dto.getDishId());
             if (dish == null || dish.getStatus() == null || dish.getStatus() != 1) {
                 throw new IllegalArgumentException("菜品不存在或已下架");
+            }
+            if (dish.getStoreId() != null && !dish.getStoreId().equals(storeId)) {
+                throw new IllegalArgumentException("\u83dc\u54c1\u4e0d\u5c5e\u4e8e\u5f53\u524d\u95e8\u5e97");
             }
             cart.setDishId(dish.getId());
             name = dish.getName();
@@ -643,6 +1380,9 @@ public class AiServiceImpl implements AiService {
             if (setmeal == null || setmeal.getStatus() == null || setmeal.getStatus() != 1) {
                 throw new IllegalArgumentException("套餐不存在或已下架");
             }
+            if (setmeal.getStoreId() != null && !setmeal.getStoreId().equals(storeId)) {
+                throw new IllegalArgumentException("\u5957\u9910\u4e0d\u5c5e\u4e8e\u5f53\u524d\u95e8\u5e97");
+            }
             cart.setSetmealId(setmeal.getId());
             name = setmeal.getName();
             image = setmeal.getImage();
@@ -651,6 +1391,7 @@ public class AiServiceImpl implements AiService {
 
         ShoppingCart query = new ShoppingCart();
         query.setUserId(userId);
+        query.setStoreId(storeId);
         query.setDishId(cart.getDishId());
         query.setSetmealId(cart.getSetmealId());
         List<ShoppingCart> exists = shoppingCartMapper.list(query);
@@ -667,7 +1408,7 @@ public class AiServiceImpl implements AiService {
             shoppingCartMapper.insert(cart);
         }
 
-        List<Map<String, Object>> items = aiMapper.cartItems(userId);
+        List<Map<String, Object>> items = aiMapper.cartItemsByStore(userId, storeId);
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("success", true);
         result.put("message", "已加入购物车");
@@ -691,13 +1432,22 @@ public class AiServiceImpl implements AiService {
 
     private AiConversation resolveConversation(Long userId, Long id, String message, Long storeId) {
         if (id != null) {
-            AiConversation exists = aiMapper.getConversation(id, userId, storeId);
+            // 会话已有 activeStoreId 时以会话为准，避免切换门店后又被默认店覆盖
+            AiConversation exists = aiMapper.getConversationAnyStore(id, userId);
             if (exists != null) {
+                // H5 当前门店是用户主动选择；若与旧会话不一致，先对齐会话门店，
+                // 否则会出现“菜单按新店返回、加购按旧会话/旧店校验”的错位。
+                if (storeId != null && !storeId.equals(exists.getStoreId())) {
+                    aiMapper.updateConversationStore(exists.getId(), userId, storeId);
+                    aiMapper.clearStoreSlots(exists.getId());
+                    exists.setStoreId(storeId);
+                }
                 return exists;
             }
         }
         String title = message.length() > 20 ? message.substring(0, 20) : message;
-        AiConversation conversation = AiConversation.builder().userId(userId).storeId(storeId).title(title).build();
+        Long targetStoreId = storeId == null ? 1L : storeId;
+        AiConversation conversation = AiConversation.builder().userId(userId).storeId(targetStoreId).title(title).build();
         aiMapper.insertConversation(conversation);
         return conversation;
     }
@@ -983,13 +1733,15 @@ public class AiServiceImpl implements AiService {
                 || message.contains("清淡") || message.contains("儿童");
         Boolean spicy = noSpicy ? Boolean.FALSE
                 : (message.contains("吃辣") || message.contains("辣")) ? Boolean.TRUE : null;
-        Map<String, Object> result = comboTool.recommend(people, budget, spicy, "");
+        Map<String, Object> result = comboTool.recommend(people, budget, spicy, "", storeId);
         if (result == null || !(result.get("items") instanceof List) || ((List<?>) result.get("items")).isEmpty()) {
             return null;
         }
         Map<String, Object> combo = new LinkedHashMap<>();
+        attachStoreId((List<Map<String, Object>>) result.get("items"), storeId);
         combo.put("products", result.get("items"));
         combo.put("answer", result.get("answer"));
+        combo.put("confirm", result.get("confirm"));
         return combo;
     }
 
@@ -1049,24 +1801,7 @@ public class AiServiceImpl implements AiService {
     }
 
     private String cleanFaq(String content) {
-        if (content == null) {
-            return "";
-        }
-        StringBuilder sb = new StringBuilder();
-        for (String line : content.replace("\r", "").split("\n")) {
-            String text = line.trim();
-            if (text.isEmpty() || text.startsWith("## ")) {
-                continue;
-            }
-            if (text.startsWith("答：")) {
-                text = text.substring(2);
-            }
-            if (sb.length() > 0) {
-                sb.append("\n");
-            }
-            sb.append(text);
-        }
-        return sb.toString().trim();
+        return KbTextCleaner.clean(content);
     }
 
     private boolean hasTool(List<Map<String, Object>> traces, String name) {

@@ -15,6 +15,10 @@ public interface AiMapper {
 
     AiConversation getConversation(@Param("id") Long id, @Param("userId") Long userId, @Param("storeId") Long storeId);
 
+    AiConversation getConversationAnyStore(@Param("id") Long id, @Param("userId") Long userId);
+
+    int updateConversationStore(@Param("id") Long id, @Param("userId") Long userId, @Param("storeId") Long storeId);
+
     List<Map<String, Object>> listConversations(@Param("userId") Long userId, @Param("storeId") Long storeId);
 
     void insertConversation(AiConversation conversation);
@@ -30,6 +34,10 @@ public interface AiMapper {
                   @Param("slotValue") String slotValue);
 
     List<Map<String, Object>> listSlots(@Param("conversationId") Long conversationId);
+
+    @org.apache.ibatis.annotations.Delete("delete from ai_chat_slot where conversation_id = #{conversationId} " +
+            "and slot_key in ('lastProducts', 'lastStoreId')")
+    int clearStoreSlots(@Param("conversationId") Long conversationId);
 
     List<AiKnowledgeChunk> listChunks();
 
@@ -62,6 +70,8 @@ public interface AiMapper {
     List<Map<String, Object>> topSetmeals(@Param("limit") int limit, @Param("storeId") Long storeId);
 
     List<Map<String, Object>> cartItems(@Param("userId") Long userId);
+
+    List<Map<String, Object>> cartItemsByStore(@Param("userId") Long userId, @Param("storeId") Long storeId);
 
     Map<String, Object> latestOrder(@Param("userId") Long userId);
 

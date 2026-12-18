@@ -14,6 +14,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import com.sky.security.RequirePermission;
 
 @RestController
 @RequestMapping("/admin/setmeal")
@@ -22,6 +23,7 @@ public class SetmealController {
     @Autowired
     private SetmealService setmealService;
     @PostMapping
+    @RequirePermission("menu:write")
     @CacheEvict(cacheNames = "setmealCache",key = "#setmealDTO.categoryId")
     public Result save(@RequestBody SetmealDTO setmealDTO){
         log.info("新增套餐：{}", setmealDTO);
@@ -30,6 +32,7 @@ public class SetmealController {
     }
 
 
+    @RequirePermission("menu:read")
     @GetMapping("/{id}")
     public Result<SetmealVO> getById(@PathVariable Long id){
         log.info("查询套餐：{}", id);
@@ -37,6 +40,7 @@ public class SetmealController {
         return Result.success(setmealVO);
     }
 
+    @RequirePermission("menu:read")
     @GetMapping("/page")
     public Result<PageResult> page(SetmealPageQueryDTO setmealPageQueryDTO){
         log.info("分页查询：{}", setmealPageQueryDTO);
@@ -45,6 +49,7 @@ public class SetmealController {
     }
 
     @DeleteMapping
+    @RequirePermission("menu:write")
     @CacheEvict(cacheNames = "setmealCache",allEntries = true)
     public Result delete(@RequestParam List<Long> ids){
         log.info("批量删除套餐：{}", ids);
@@ -53,6 +58,7 @@ public class SetmealController {
     }
 
     @PostMapping("/status/{status}")
+    @RequirePermission("menu:write")
     @CacheEvict(cacheNames = "setmealCache",allEntries = true)
     public Result startOrStop(@PathVariable Integer status, Long id){
         log.info("起售、停售套餐：{} {}", status, id);
@@ -61,6 +67,7 @@ public class SetmealController {
     }
 
     @PutMapping
+    @RequirePermission("menu:write")
     @CacheEvict(cacheNames = "setmealCache",allEntries = true)
     public Result update(@RequestBody SetmealDTO setmealDTO){
         log.info("修改套餐：{}", setmealDTO);

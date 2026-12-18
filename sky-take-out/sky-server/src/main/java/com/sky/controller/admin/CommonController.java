@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.swing.plaf.multi.MultiFileChooserUI;
 import java.io.IOException;
 import java.util.UUID;
+import com.sky.security.RequirePermission;
 
 @RestController
 @RequestMapping("/admin/common")
@@ -18,6 +19,7 @@ import java.util.UUID;
 public class CommonController {
     @Autowired
     private AliOssUtil aliOssUtil;
+    @RequirePermission("file:upload")
     @RequestMapping("/upload")
     public Result<String> upload(MultipartFile  file){
         log.info("文件上传");

@@ -51,6 +51,10 @@ public class ComboTool implements AiTool {
 
     @Override
     public Map<String, Object> execute(Long userId, Map<String, Object> args) {
+        return execute(userId, BaseContext.getStoreId(), args);
+    }
+
+    public Map<String, Object> execute(Long userId, Long storeId, Map<String, Object> args) {
         int people = 1;
         if (args.get("people") != null) {
             try {
@@ -61,11 +65,28 @@ public class ComboTool implements AiTool {
         BigDecimal budget = MenuTool.decimal(args.get("budget"));
         Boolean spicy = MenuTool.bool(args.get("spicy"));
         String keyword = MenuTool.str(args.get("keyword"));
-        return recommend(people, budget, spicy, keyword);
+        return recommend(people, budget, spicy, keyword, storeId);
     }
 
     public Map<String, Object> recommend(int people, BigDecimal budget, Boolean spicy, String keyword) {
-        List<Map<String, Object>> rows = aiMapper.topDishes(100, BaseContext.getStoreId());
+        return recommend(people, budget, spicy, keyword, BaseContext.getStoreId());
+    }
+
+    public Map<String, Object> recommend(int people, BigDecimal budget, Boolean spicy, String keyword, Long storeId) {
+        return recommend(people, budget, spicy, keyword, storeId, false);
+    }
+
+    /**
+     * mild=true 时额外配一份清淡蔬菜（带小孩/老人/孕妇时使用）。
+     */
+    public Map<String, Object> recommend(int people, BigDecimal budget, Boolean spicy, String keyword, Long storeId, boolean mild) {
+        Long scopedStoreId = storeId != null ? storeId : BaseContext.getStoreId();
+        List<Map<String, Object>> rows;
+        if (scopedStoreId == null) {
+            rows = new ArrayList<>();
+        } else {
+            rows = aiMapper.topDishes(100, scopedStoreId);
+        }
         List<Map<String, Object>> meats = new ArrayList<>();
         List<Map<String, Object>> vegetables = new ArrayList<>();
         List<Map<String, Object>> staples = new ArrayList<>();
@@ -78,7 +99,7 @@ public class ComboTool implements AiTool {
             if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
                 continue;
             }
-            boolean hot = MenuTool.isHot(name, desc);
+            boolean hot = MenuTool.isHot(name, desc) || spicyLevelOf(row) >= 1;
             if (Boolean.FALSE.equals(spicy) && hot) {
                 continue;
             }
@@ -88,6 +109,7 @@ public class ComboTool implements AiTool {
             Map<String, Object> item = MenuTool.compactDish(row);
             item.put("quantity", 1);
             item.put("hot", hot);
+            item.put("light", MenuTool.str(row.get("taste")).contains("清淡"));
             if (isStaple(name)) {
                 staples.add(item);
             } else if (isDrink(name)) {
@@ -135,25 +157,24 @@ public class ComboTool implements AiTool {
         int stapleQty = Math.max(1, people);
         int drinkQty = Math.max(1, (people + 1) / 2);
 
+        // 先保荤菜，但给主食留预算：荤菜最多占预算 55%。
+        // 这样 3 人 100 元不会先拿 68 元牛排，再把主食挤成“同一种面 ×3”。
         Map<String, Object> meat = firstWithin(meats,
-                budget == null ? null : budget.multiply(new BigDecimal("0.70")), 1);
-        if (meat == null && !meats.isEmpty()) {
-            meat = meats.get(meats.size() - 1);
-        }
+                budget == null ? null : budget.multiply(new BigDecimal("0.55")), 1);
         if (meat != null) {
             meat.put("quantity", 1);
             chosen.add(meat);
             total = total.add(lineTotal(meat));
         }
 
-        Map<String, Object> staple = firstWithin(staples, remaining(budget, total), stapleQty);
-        if (staple == null && !staples.isEmpty()) {
-            staple = staples.get(0);
-        }
+        Map<String, Object> staple = firstWithin(staples, remaining(budget, total), 1);
         if (staple != null) {
-            staple.put("quantity", stapleQty);
-            chosen.add(staple);
-            total = total.add(lineTotal(staple));
+            int qty = quantityWithin(staple, remaining(budget, total), stapleQty);
+            if (qty > 0) {
+                staple.put("quantity", qty);
+                chosen.add(staple);
+                total = total.add(lineTotal(staple));
+            }
         }
 
         Map<String, Object> veg = firstWithin(vegetables, remaining(budget, total), 1);
@@ -163,19 +184,68 @@ public class ComboTool implements AiTool {
             total = total.add(lineTotal(veg));
         }
 
-        Map<String, Object> drink = firstWithin(drinks, remaining(budget, total), drinkQty);
+        int mildAdded = 0;
+        if (mild) {
+            java.util.Set<String> chosenNames = new java.util.HashSet<>();
+            for (Map<String, Object> item : chosen) {
+                chosenNames.add(MenuTool.str(item.get("name")));
+            }
+            for (Map<String, Object> extra : vegetables) {
+                if (mildAdded >= 2) {
+                    break;
+                }
+                if (!Boolean.TRUE.equals(extra.get("light"))) {
+                    continue;
+                }
+                if (chosenNames.contains(MenuTool.str(extra.get("name")))) {
+                    continue;
+                }
+                if (firstWithin(java.util.Collections.singletonList(extra), remaining(budget, total), 1) == null) {
+                    continue;
+                }
+                extra.put("quantity", 1);
+                chosen.add(extra);
+                chosenNames.add(MenuTool.str(extra.get("name")));
+                total = total.add(lineTotal(extra));
+                mildAdded++;
+            }
+        }
+
+        Map<String, Object> drink = firstWithin(drinks, remaining(budget, total), 1);
         if (drink != null) {
-            drink.put("quantity", drinkQty);
-            chosen.add(drink);
-            total = total.add(lineTotal(drink));
+            int qty = quantityWithin(drink, remaining(budget, total), drinkQty);
+            if (qty > 0) {
+                drink.put("quantity", qty);
+                chosen.add(drink);
+                total = total.add(lineTotal(drink));
+            }
         }
 
         if (budget != null && total.compareTo(budget) > 0) {
-            // 超预算时先去掉最贵的非主食，再重新计算
+            // 兜底：去掉最贵的非主食；仍超则减少主食份数
             removeMostExpensive(chosen, total, budget, staples);
             total = sum(chosen);
+            while (budget != null && total.compareTo(budget) > 0) {
+                Map<String, Object> reduce = null;
+                for (Map<String, Object> item : chosen) {
+                    int q = item.get("quantity") == null ? 1 : Integer.parseInt(String.valueOf(item.get("quantity")));
+                    if (q > 1 && (reduce == null || MenuTool.decimal(item.get("price"))
+                            .compareTo(MenuTool.decimal(reduce.get("price"))) > 0)) {
+                        reduce = item;
+                    }
+                }
+                if (reduce == null) {
+                    break;
+                }
+                int q = Integer.parseInt(String.valueOf(reduce.get("quantity"))) - 1;
+                total = total.subtract(MenuTool.decimal(reduce.get("price")));
+                reduce.put("quantity", q);
+            }
         }
 
+        for (Map<String, Object> item : chosen) {
+            item.putIfAbsent("storeId", scopedStoreId);
+        }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("items", chosen);
         result.put("total", total.setScale(2, RoundingMode.HALF_UP));
@@ -183,7 +253,14 @@ public class ComboTool implements AiTool {
         result.put("budget", budget == null ? BigDecimal.ZERO : budget);
         result.put("remaining", budget == null ? BigDecimal.ZERO
                 : budget.subtract(total).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP));
-        result.put("answer", answer(people, budget, spicy, chosen, total));
+        Map<String, Object> confirm = new LinkedHashMap<>();
+        confirm.put("type", "combo");
+        confirm.put("storeId", scopedStoreId);
+        confirm.put("items", chosen);
+        confirm.put("total", total.setScale(2, RoundingMode.HALF_UP));
+        result.put("confirm", confirm);
+        result.put("answer", answer(people, budget, spicy, chosen, total, mild, mildAdded));
+        result.put("mildAdded", mildAdded);
         return result;
     }
 
@@ -195,6 +272,21 @@ public class ComboTool implements AiTool {
             }
         }
         return null;
+    }
+
+    private int quantityWithin(Map<String, Object> item, BigDecimal cap, int wanted) {
+        if (cap == null) {
+            return Math.max(1, wanted);
+        }
+        BigDecimal price = MenuTool.decimal(item.get("price"));
+        if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) {
+            return 0;
+        }
+        int qty = wanted;
+        while (qty > 0 && price.multiply(new BigDecimal(qty)).compareTo(cap) > 0) {
+            qty--;
+        }
+        return Math.max(0, qty);
     }
 
     private BigDecimal lineTotal(Map<String, Object> item) {
@@ -238,8 +330,20 @@ public class ComboTool implements AiTool {
         return total;
     }
 
+    private static int spicyLevelOf(Map<String, Object> row) {
+        Object value = row.get("spicyLevel");
+        if (value instanceof Number) {
+            return ((Number) value).intValue();
+        }
+        try {
+            return Integer.parseInt(String.valueOf(value));
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
     private String answer(int people, BigDecimal budget, Boolean spicy,
-                          List<Map<String, Object>> chosen, BigDecimal total) {
+                          List<Map<String, Object>> chosen, BigDecimal total, boolean mild, int mildAdded) {
         StringBuilder sb = new StringBuilder();
         sb.append("按 ").append(people).append(" 人");
         if (budget != null && budget.compareTo(BigDecimal.ZERO) > 0) {
@@ -267,6 +371,11 @@ public class ComboTool implements AiTool {
         if (budget != null && budget.compareTo(BigDecimal.ZERO) > 0) {
             sb.append("，预算还剩 ¥")
                     .append(budget.subtract(total).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP));
+        }
+        if (mildAdded > 0) {
+            sb.append("；已按带小孩/老人另外配了 ").append(mildAdded).append(" 份清淡蔬菜");
+        } else if (mild) {
+            sb.append("；菜单里暂时没有剩余预算内的清淡蔬菜，建议单点一份清炒小油菜");
         }
         sb.append("。确认的话点“加入购物车”。");
         return sb.toString();

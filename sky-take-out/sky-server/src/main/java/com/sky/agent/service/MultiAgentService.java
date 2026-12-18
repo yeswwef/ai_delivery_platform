@@ -45,6 +45,10 @@ public class MultiAgentService {
     private final ExecutorService specialistPool = Executors.newFixedThreadPool(3);
 
     public Map<String, Object> collab(Long userId, String message) {
+        return collab(userId, com.sky.context.BaseContext.getStoreId(), message);
+    }
+
+    public Map<String, Object> collab(Long userId, Long storeId, String message) {
         if (message == null || message.trim().isEmpty()) {
             throw new IllegalArgumentException("请告诉多智能体要分析什么");
         }
@@ -66,7 +70,7 @@ public class MultiAgentService {
             final int index = i;
             futures.add(CompletableFuture.supplyAsync(() -> {
                 SpringAiAgent.Result result = springAiAgent.runWithPrompt(
-                        userId, 9000000L + run.getId() * 10 + index, specialistPrompt(role),
+                        userId, storeId, 9000000L + run.getId() * 10 + index, specialistPrompt(role),
                         "用户任务：" + message + "\n调度计划：" + planText);
                 String answer = result == null || result.getAnswer() == null ? "专家未返回结果" : result.getAnswer();
                 Map<String, Object> item = new LinkedHashMap<>();

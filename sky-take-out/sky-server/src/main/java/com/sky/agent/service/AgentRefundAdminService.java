@@ -1,47 +1,29 @@
 package com.sky.agent.service;
 
-import com.sky.agent.mapper.AgentRunMapper;
-import com.sky.service.CouponService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 商家/平台退款审核入口，实际业务逻辑统一由 UserRefundService 处理，避免两套状态机。
+ */
 @Service
 @RequiredArgsConstructor
 public class AgentRefundAdminService {
 
-    private final AgentRunMapper mapper;
-    private final CouponService couponService;
+    private final UserRefundService userRefundService;
 
     public List<Map<String, Object>> list(String status) {
-        return mapper.listRefunds(status);
+        return userRefundService.listForMerchant(status);
     }
 
-    @Transactional
-    public void approve(Long id, String operator, String remark) {
-        int rows = mapper.approveRefund(id, operator, remark);
-        if (rows == 0) {
-            throw new IllegalStateException("退款申请不存在或已被处理");
-        }
-        Map<String, Object> request = mapper.listRefunds(null).stream()
-                .filter(x -> String.valueOf(id).equals(String.valueOf(x.get("id"))))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("退款申请不存在"));
-        Long orderId = ((Number) request.get("orderId")).longValue();
-        int orderRows = mapper.markOrderRefunded(orderId);
-        if (orderRows == 0) {
-            throw new IllegalStateException("订单不满足退款条件（未支付或已退款）");
-        }
-        couponService.restoreByOrder(orderId);
+    public String approve(Long id, String operator, String remark) {
+        return userRefundService.approve(id, operator, remark);
     }
 
-    public void reject(Long id, String operator, String remark) {
-        int rows = mapper.rejectRefund(id, operator, remark);
-        if (rows == 0) {
-            throw new IllegalStateException("退款申请不存在或已被处理");
-        }
+    public String reject(Long id, String operator, String remark) {
+        return userRefundService.reject(id, operator, remark);
     }
 }

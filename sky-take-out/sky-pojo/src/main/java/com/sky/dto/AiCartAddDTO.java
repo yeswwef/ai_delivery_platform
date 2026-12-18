@@ -9,6 +9,7 @@ import java.io.Serializable;
  */
 @Data
 public class AiCartAddDTO implements Serializable {
+    private Long storeId;
     private Long dishId;
     private Long setmealId;
     private Integer quantity;

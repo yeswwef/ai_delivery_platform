@@ -124,6 +124,7 @@ public class GroupServiceImpl implements GroupService {
         Orders order = Orders.builder()
                 .number("G" + LocalDateTime.now().format(NO_FORMAT) + String.format("%04d", ThreadLocalRandom.current().nextInt(10000)))
                 .status(Orders.PENDING_PAYMENT)
+                .storeId(setmeal.getStoreId() == null ? 1L : setmeal.getStoreId())
                 .userId(userId)
                 .addressBookId(0L)
                 .bizType(2)
@@ -131,6 +132,8 @@ public class GroupServiceImpl implements GroupService {
                 .payMethod(1)
                 .payStatus(Orders.UN_PAID)
                 .amount(amount)
+                .totalAmount(amount)
+                .discountAmount(BigDecimal.ZERO)
                 .remark(dto.getRemark())
                 .phone("到店核销")
                 .address("到店核销")
@@ -372,6 +375,16 @@ public class GroupServiceImpl implements GroupService {
             return null;
         }
         return toVO(voucherMapper.getVOByCode(voucher.getCode()));
+    }
+
+    @Override
+    public int countMyGroupOrders() {
+        Long userId = BaseContext.getCurrentId();
+        if (userId == null) {
+            return 0;
+        }
+        Integer count = orderMapper.countGroupOrdersByUserId(userId);
+        return count == null ? 0 : count;
     }
 
     @Override

@@ -14,6 +14,9 @@
             <if test="status!= null">
                 and status=#{status}
             </if>
+            <if test="storeId != null">
+                and store_id = #{storeId}
+            </if>
         </where>
     </select>
 
@@ -41,6 +44,9 @@
             <if test="status != null">
                 and status=#{status}
             </if>
+            <if test="storeId != null">
+                and store_id = #{storeId}
+            </if>
         </where>
     </select>
 
@@ -53,6 +59,9 @@
         </if>
         <if test="end != null">
             and o.order_time &lt; #{end}
+        </if>
+        <if test="storeId != null">
+            and o.store_id = #{storeId}
         </if>
         group by od.name
         order by number desc

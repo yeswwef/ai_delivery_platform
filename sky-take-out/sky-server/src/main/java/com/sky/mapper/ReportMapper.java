@@ -2,6 +2,7 @@ package com.sky.mapper;
 
 import com.sky.dto.GoodsSalesDTO;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,6 +18,6 @@ public interface ReportMapper {
     //获取订单
     Integer orderStatistics(Map map);
     //获取菜品信息
-    List<GoodsSalesDTO> getSalesTop(LocalDateTime begin,LocalDateTime end);
+    List<GoodsSalesDTO> getSalesTop(@Param("begin") LocalDateTime begin, @Param("end") LocalDateTime end, @Param("storeId") Long storeId);
 
 }

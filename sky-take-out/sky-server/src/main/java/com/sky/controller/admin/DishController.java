@@ -5,6 +5,7 @@ import com.sky.dto.DishPageQueryDTO;
 import com.sky.entity.Dish;
 import com.sky.result.PageResult;
 import com.sky.result.Result;
+import com.sky.security.RequirePermission;
 import com.sky.service.DishService;
 import com.sky.vo.DishVO;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +27,7 @@ public class DishController {
     private RedisTemplate redisTemplate;
 
     //菜品新增
+    @RequirePermission("menu:write")
     @PostMapping
     public Result save(@RequestBody DishDTO dishDTO){
         log.info("新增菜品：{}", dishDTO);
@@ -36,6 +38,7 @@ public class DishController {
     }
 
 
+    @RequirePermission("menu:read")
     @GetMapping("/page")
     public Result<PageResult> page(DishPageQueryDTO dishPageQueryDTO){
         log.info("菜品分页查询：{}", dishPageQueryDTO);
@@ -43,6 +46,7 @@ public class DishController {
         return Result.success(pageResult);
     }
 
+    @RequirePermission("menu:write")
     @DeleteMapping
     public Result delete(@RequestParam List<Long> ids){
         log.info("批量删除菜品：{}", ids);
@@ -53,6 +57,7 @@ public class DishController {
         return Result.success();
     }
 
+    @RequirePermission("menu:read")
     @GetMapping("/{id}")
     public Result<DishVO> getById(@PathVariable Long id){
         log.info("根据id查询菜品：{}", id);
@@ -60,6 +65,7 @@ public class DishController {
         return Result.success(dishVO);
     }
 
+    @RequirePermission("menu:write")
     @PutMapping
     public Result update(@RequestBody DishDTO dishDTO){
         log.info("修改菜品：{}", dishDTO);
@@ -71,6 +77,7 @@ public class DishController {
     }
 
 
+    @RequirePermission("menu:write")
     @PostMapping("/status/{status}")
     public Result startOrStop(@PathVariable Integer status, Long id){
         log.info("起售、停售菜品：{} {}", status, id);
@@ -82,6 +89,7 @@ public class DishController {
     }
 
 
+    @RequirePermission("menu:read")
     @GetMapping("/list")
     public Result<List<Dish>> list(Long categoryId){
         log.info("查询菜品：{}", categoryId);

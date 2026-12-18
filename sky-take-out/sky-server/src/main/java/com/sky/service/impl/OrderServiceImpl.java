@@ -20,6 +20,9 @@ import com.sky.result.PageResult;
 import com.sky.server.WebSocketServer;
 import com.sky.service.CouponService;
 import com.sky.service.OrderService;
+import com.sky.rider.entity.DeliveryTask;
+import com.sky.rider.mapper.DeliveryTaskMapper;
+import com.sky.rider.service.RiderTaskService;
 import com.sky.utils.WeChatPayUtil;
 import com.sky.vo.OrderPaymentVO;
 import com.sky.vo.OrderStatisticsVO;
@@ -31,6 +34,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.connection.SortParameters;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -63,6 +67,10 @@ public class OrderServiceImpl implements OrderService {
     private WebSocketServer webSocketServer;
     @Autowired
     private CouponService couponService;
+    @Autowired
+    private RiderTaskService riderTaskService;
+    @Autowired
+    private DeliveryTaskMapper deliveryTaskMapper;
 
     @Override
     @org.springframework.transaction.annotation.Transactional
@@ -220,6 +228,16 @@ public class OrderServiceImpl implements OrderService {
 
         // 根据订单号查询订单
         Orders ordersDB = orderMapper.getByNumber(outTradeNo);
+        if (ordersDB == null) {
+            throw new OrderBusinessException("订单不存在");
+        }
+        Long currentUserId = BaseContext.getCurrentId();
+        if (currentUserId != null && ordersDB.getUserId() != null && !currentUserId.equals(ordersDB.getUserId())) {
+            throw new OrderBusinessException("无权支付该订单");
+        }
+        if (ordersDB.getStatus() == null || ordersDB.getStatus() != Orders.PENDING_PAYMENT) {
+            throw new OrderBusinessException("订单当前状态不可支付");
+        }
 
         // 根据订单id更新订单的状态、支付方式、支付状态、结账时间
         Orders orders = Orders.builder()
@@ -260,6 +278,7 @@ public class OrderServiceImpl implements OrderService {
                     com.sky.entity.Store store = storeMapper.getById(orders.getStoreId());
                     if (store != null) orderVO.setStoreName(store.getName());
                 }
+                populateDeliveryInfo(orderVO, orderId);
                 list.add(orderVO);
             }
         }
@@ -284,11 +303,13 @@ public class OrderServiceImpl implements OrderService {
             com.sky.entity.Store store = storeMapper.getById(orders.getStoreId());
             if (store != null) orderVO.setStoreName(store.getName());
         }
+        populateDeliveryInfo(orderVO, orders.getId());
 
         return orderVO;
     }
 
     @Override
+    @Transactional
     public void userCancelById(Long id) throws Exception {
         //判断orders是否存在
         Orders ordersDB=orderMapper.getById(id);
@@ -305,8 +326,9 @@ public class OrderServiceImpl implements OrderService {
                 && ordersDB.getPayStatus() != null && ordersDB.getPayStatus() == Orders.PAID) {
             int rows = orderMapper.userCancelAndRefund(id, userId, "商家未接单，用户取消并退款");
             if (rows == 0) throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
-            agentRunMapper.insertDirectRefund(id, userId, ordersDB.getAmount(), "商家未接单，用户取消并退款");
+            agentRunMapper.insertDirectRefund(id, userId, ordersDB.getStoreId(), ordersDB.getAmount(), "商家未接单，用户取消并退款");
             couponService.restoreByOrder(id);
+            riderTaskService.cancelByOrder(id, "商家未接单，用户取消并退款");
             return;
         }
         //判断是否付款完
@@ -325,6 +347,7 @@ public class OrderServiceImpl implements OrderService {
         orders.setCancelReason("客户取消订单");
         orderMapper.update(orders);
         couponService.restoreByOrder(id);
+        riderTaskService.cancelByOrder(id, "客户取消订单");
     }
 
     @Override
@@ -361,6 +384,7 @@ public class OrderServiceImpl implements OrderService {
         OrderVO orderVO = new OrderVO();
         BeanUtils.copyProperties(orders, orderVO);
         orderVO.setOrderDetailList(orderDetailList);
+        populateDeliveryInfo(orderVO, orders.getId());
         return orderVO;
     }
 
@@ -381,6 +405,7 @@ public class OrderServiceImpl implements OrderService {
                 BeanUtils.copyProperties(orders,orderVO);
                 String orderDish=getOrderDishesStr(orders);
                 orderVO.setOrderDishes(orderDish);
+                populateDeliveryInfo(orderVO, orders.getId());
                 orderVOList.add(orderVO);
             }
         }
@@ -415,79 +440,123 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    @Transactional
     public void confirm(OrdersConfirmDTO ordersConfirmDTO) {
-        getOwnedOrder(ordersConfirmDTO.getId());
-        Orders orders=Orders.builder()
-                .id(ordersConfirmDTO.getId())
-                .status(Orders.CONFIRMED)
-                .build();
-        orderMapper.update(orders);
+        Long storeId = requireStoreId();
+        Orders ordersDB = getOwnedOrder(ordersConfirmDTO.getId());
+        if (ordersDB.getStatus() == null || !ordersDB.getStatus().equals(Orders.TO_BE_CONFIRMED)) {
+            throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
+        }
+        if (ordersDB.getPayStatus() == null || ordersDB.getPayStatus() != Orders.PAID) {
+            throw new OrderBusinessException("订单未支付，不能接单");
+        }
+        if (agentRunMapper.countPendingRefundByOrder(ordersDB.getId()) > 0) {
+            throw new OrderBusinessException("该订单有待审核的退款申请，暂不能接单");
+        }
+        int rows = orderMapper.confirmOrder(ordersDB.getId(), storeId);
+        if (rows == 0) {
+            throw new OrderBusinessException("订单状态已变化，请刷新后重试");
+        }
+        Orders confirmed = orderMapper.getById(ordersDB.getId());
+        if (confirmed != null) {
+            riderTaskService.createTaskForOrder(confirmed);
+        }
     }
 
     @Override
+    @Transactional
+    public void callRider(Long id) {
+        Orders order = getOwnedOrder(id);
+        if (deliveryTaskMapper.getByOrderId(id) == null) {
+            riderTaskService.createTaskForOrder(order);
+        }
+        riderTaskService.callRider(id);
+    }
+
+    @Override
+    @Transactional
     public void rejection(OrdersRejectionDTO ordersRejectionDTO) {
-        Orders ordersDB=getOwnedOrder(ordersRejectionDTO.getId());
-
-        //如果为待接单Orders.TO_BE_CONFIRMED才可拒绝,
-        if (ordersDB==null || !ordersDB.getStatus().equals(Orders.TO_BE_CONFIRMED)){
+        Orders ordersDB = getOwnedOrder(ordersRejectionDTO.getId());
+        if (ordersDB == null || ordersDB.getStatus() == null
+                || !ordersDB.getStatus().equals(Orders.TO_BE_CONFIRMED)) {
             throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
         }
-
-        //虚拟付款不需要退回微信支付
-        Orders orders=new Orders();
-        orders.setId(ordersDB.getId());
-        orders.setStatus(Orders.CANCELLED);
-        orders.setCancelTime(LocalDateTime.now());
-        orders.setCancelReason(ordersRejectionDTO.getRejectionReason());
-        orderMapper.update(orders);
+        if (ordersDB.getPayStatus() == null || ordersDB.getPayStatus() != Orders.PAID) {
+            throw new OrderBusinessException("订单未支付，不能拒单");
+        }
+        String reason = ordersRejectionDTO.getRejectionReason() == null
+                ? "" : ordersRejectionDTO.getRejectionReason().trim();
+        if (reason.isEmpty()) {
+            reason = "商家拒单";
+        }
+        if (reason.length() > 180) {
+            reason = reason.substring(0, 180);
+        }
+        int rows = orderMapper.merchantRejectWithRefund(ordersDB.getId(), reason);
+        if (rows == 0) {
+            throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
+        }
+        agentRunMapper.insertMerchantDirectRefund(ordersDB.getId(), ordersDB.getUserId(),
+                ordersDB.getStoreId(), ordersDB.getAmount(), reason, "MERCHANT", "商家拒单：" + reason);
         couponService.restoreByOrder(ordersDB.getId());
+        riderTaskService.cancelByOrder(ordersDB.getId(), reason);
     }
 
     @Override
+    @Transactional
     public void cancel(OrdersCancelDTO ordersCancelDTO) {
-        Orders ordersDB=getOwnedOrder(ordersCancelDTO.getId());
-
-        //如果为待接单Orders.TO_BE_CONFIRMED才可拒绝,
-        if (ordersDB==null ){
+        Orders ordersDB = getOwnedOrder(ordersCancelDTO.getId());
+        if (ordersDB == null) {
             throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
         }
-
-        //虚拟付款不需要退回微信支付
-        Orders orders=new Orders();
-        orders.setId(ordersDB.getId());
-        orders.setStatus(Orders.CANCELLED);
-        orders.setCancelTime(LocalDateTime.now());
-        orders.setCancelReason(ordersCancelDTO.getCancelReason());
-        orderMapper.update(orders);
-        couponService.restoreByOrder(ordersDB.getId());
+        Integer status = ordersDB.getStatus();
+        if (status == null || status == Orders.CANCELLED || status == Orders.COMPLETED) {
+            throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
+        }
+        String reason = ordersCancelDTO.getCancelReason() == null
+                ? "" : ordersCancelDTO.getCancelReason().trim();
+        if (reason.isEmpty()) {
+            reason = "商家取消订单";
+        }
+        if (reason.length() > 180) {
+            reason = reason.substring(0, 180);
+        }
+        if (ordersDB.getPayStatus() != null && ordersDB.getPayStatus() == Orders.PAID) {
+            int taskResult = riderTaskService.cancelByOrder(ordersDB.getId(), reason);
+            if (taskResult < 0) {
+                throw new OrderBusinessException("骑手已送达，订单无法取消");
+            }
+            int rows = orderMapper.cancelPaidWithRefund(ordersDB.getId(), reason);
+            if (rows == 0) {
+                throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
+            }
+            agentRunMapper.insertMerchantDirectRefund(ordersDB.getId(), ordersDB.getUserId(),
+                    ordersDB.getStoreId(), ordersDB.getAmount(), reason, "MERCHANT",
+                    "商家取消订单：" + reason);
+            couponService.restoreByOrder(ordersDB.getId());
+            agentRunMapper.rejectPendingRefundsByOrder(ordersDB.getId(), "SYSTEM",
+                    "订单已取消，退款申请自动失效");
+        } else if (status == Orders.PENDING_PAYMENT) {
+            int rows = orderMapper.cancelUnpaidWithRefund(ordersDB.getId(), ordersDB.getStoreId(), reason);
+            if (rows == 0) {
+                throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
+            }
+            couponService.restoreByOrder(ordersDB.getId());
+        } else {
+            throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
+        }
     }
 
     @Override
     public void delivery(Long id) {
-        Orders ordersDB=getOwnedOrder(id);
-        /**
-         * 订单状态 1待付款 2待接单 3已接单 4派送中 5已完成 6已取消
-         */
-        if (ordersDB==null || !ordersDB.getStatus().equals(Orders.CONFIRMED)){
-            throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
-        }
-        Orders orders=new Orders();
-        orders.setStatus(Orders.DELIVERY_IN_PROGRESS);
-        orders.setId(ordersDB.getId());
-        orderMapper.update(orders);
+        getOwnedOrder(id);
+        throw new OrderBusinessException("订单配送状态由骑手端驱动，商家端不再手动派送");
     }
 
     @Override
     public void complete(Long id) {
-        Orders ordersDB=getOwnedOrder(id);
-        if (ordersDB==null || !ordersDB.getStatus().equals(Orders.DELIVERY_IN_PROGRESS)){
-            throw new OrderBusinessException(MessageConstant.ORDER_STATUS_ERROR);
-        }
-        Orders orders=new Orders();
-        orders.setStatus(Orders.COMPLETED);
-        orders.setId(ordersDB.getId());
-        orders.setDeliveryTime(LocalDateTime.now());
-        orderMapper.update(orders);
+        getOwnedOrder(id);
+        throw new OrderBusinessException("订单完成由骑手送达驱动，商家端不再手动完成");
     }
 
     @Override
@@ -510,7 +579,35 @@ public class OrderServiceImpl implements OrderService {
         String json=JSON.toJSONString(map);
 
         webSocketServer.sendToAllClient(json);
+        riderTaskService.reminderNotify(ordersDB.getId(), "订单号" + ordersDB.getNumber());
 
+    }
+
+    private void populateDeliveryInfo(OrderVO orderVO, Long orderId) {
+        try {
+            DeliveryTask task = deliveryTaskMapper.getByOrderId(orderId);
+            if (task != null) {
+                orderVO.setDeliveryTaskStatus(task.getStatus());
+                orderVO.setDeliveryTaskStatusText(deliveryTaskStatusText(task.getStatus()));
+                orderVO.setDeliveryCalledAt(task.getCalledAt());
+            }
+        } catch (Exception ignore) {
+            // 配送任务信息只用于展示，查询失败不影响订单主流程
+        }
+    }
+
+    private String deliveryTaskStatusText(String status) {
+        if (status == null) return null;
+        switch (status) {
+            case DeliveryTask.WAIT_CALL: return "待呼叫骑手";
+            case DeliveryTask.PENDING: return "等待骑手接单";
+            case DeliveryTask.ACCEPTED: return "骑手已接单";
+            case DeliveryTask.ARRIVED_STORE: return "骑手已到店";
+            case DeliveryTask.DELIVERING: return "骑手配送中";
+            case DeliveryTask.DELIVERED: return "已送达";
+            case DeliveryTask.CANCELLED: return "已取消";
+            default: return status;
+        }
     }
 
     private Long requireStoreId() {
@@ -524,7 +621,7 @@ public class OrderServiceImpl implements OrderService {
     private Orders getOwnedOrder(Long id) {
         Orders orders = orderMapper.getById(id);
         if (orders == null || orders.getStoreId() == null || !orders.getStoreId().equals(requireStoreId())) {
-            throw new OrderBusinessException("无权操作其他门店的订单");
+            throw new StoreAccessException("无权操作其他门店的订单");
         }
         return orders;
     }

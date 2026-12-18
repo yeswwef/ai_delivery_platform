@@ -15,10 +15,12 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import com.sky.security.RequirePermission;
 
 @RestController
 @RequestMapping("/admin/workspace")
 @Slf4j
+@RequirePermission("report:read")
 public class WorkSpaceController {
 
     @Autowired

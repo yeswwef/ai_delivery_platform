@@ -25,6 +25,15 @@ public class EmployeeLoginVO implements Serializable {
 
     private String storeName;
 
+    private String roleCode;
+
+    private String dataScope;
+
+    private java.util.List<String> permissions;
+
     private String token;
+
+    /** 登录后前端应进入的入口：平台端 /platform/ 或商户端 /#/dashboard */
+    private String homePath;
 
 }

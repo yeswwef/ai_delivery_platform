@@ -19,10 +19,12 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.servlet.http.HttpServletResponse;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import com.sky.security.RequirePermission;
 
 @RestController("reportController")
 @RequestMapping("/admin/report")
 @Slf4j
+@RequirePermission("report:read")
 public class ReportController {
     @Autowired
     private ReportService reportService;

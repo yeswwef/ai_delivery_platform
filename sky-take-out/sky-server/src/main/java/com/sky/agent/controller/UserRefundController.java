@@ -20,7 +20,11 @@ public class UserRefundController {
         if (orderIdObj == null) return Result.error("订单号不能为空");
         Long orderId = Long.valueOf(String.valueOf(orderIdObj));
         String reason = body.get("reason") == null ? null : String.valueOf(body.get("reason"));
-        return Result.success(userRefundService.apply(BaseContext.getCurrentId(), orderId, reason));
+        try {
+            return Result.success(userRefundService.apply(BaseContext.getCurrentId(), orderId, reason));
+        } catch (IllegalStateException e) {
+            return Result.error(e.getMessage());
+        }
     }
 
     @GetMapping("/status/{orderId}")

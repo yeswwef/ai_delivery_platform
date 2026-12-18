@@ -114,6 +114,45 @@ public class LlmClient {
         }
     }
 
+    /**
+     * 多轮消息对话（OpenAI 兼容 chat/completions）。
+     * messages 每项包含 role(system/user/assistant) 与 content；失败或未配置 Key 时返回 null。
+     */
+    public String chatMessages(List<Map<String, String>> messages) {
+        if (!enabled() || messages == null || messages.isEmpty()) {
+            return null;
+        }
+        try {
+            SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+            factory.setConnectTimeout(4000);
+            factory.setReadTimeout(30000);
+            RestTemplate restTemplate = new RestTemplate(factory);
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.setBearerAuth(apiKey.trim());
+
+            Map<String, Object> body = new HashMap<>();
+            body.put("model", model);
+            body.put("messages", messages);
+            body.put("temperature", 0.35);
+            body.put("max_tokens", 800);
+            body.put("stream", false);
+
+            HttpEntity<Map<String, Object>> request = new HttpEntity<>(body, headers);
+            String response = restTemplate.postForObject(baseUrl + "/chat/completions", request, String.class);
+            if (response == null) {
+                return null;
+            }
+            JsonNode root = objectMapper.readTree(response);
+            JsonNode content = root.path("choices").path(0).path("message").path("content");
+            return content.isMissingNode() || content.asText().trim().isEmpty() ? null : content.asText().trim();
+        } catch (Exception e) {
+            log.warn("LLM 多轮对话调用失败: {}", e.getMessage());
+            return null;
+        }
+    }
+
     public String chat(String systemPrompt, String userPrompt) {
         if (!enabled()) {
             return null;

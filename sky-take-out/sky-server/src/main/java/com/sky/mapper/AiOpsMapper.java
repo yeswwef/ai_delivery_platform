@@ -1,6 +1,7 @@
 package com.sky.mapper;
 
 import com.sky.entity.AiRun;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -20,7 +21,7 @@ public interface AiOpsMapper {
 
     Map<String, Object> overview();
 
-    List<Map<String, Object>> listEvalCases();
+    List<Map<String, Object>> listEvalCases(@Param("split") String split);
 
     void insertEvalRun(@Param("runNo") String runNo,
                        @Param("total") int total,
@@ -47,4 +48,16 @@ public interface AiOpsMapper {
                                     @Param("question") String question,
                                     @Param("expectedIntent") String expectedIntent,
                                     @Param("expectedTool") String expectedTool);
+
+    @Delete("delete from ai_chat_slot where conversation_id in (select id from ai_conversation where user_id = #{userId})")
+    void deleteEvalSlots(@Param("userId") Long userId);
+
+    @Delete("delete from ai_message where conversation_id in (select id from ai_conversation where user_id = #{userId})")
+    void deleteEvalMessages(@Param("userId") Long userId);
+
+    @Delete("delete from ai_run where user_id = #{userId}")
+    void deleteEvalRuns(@Param("userId") Long userId);
+
+    @Delete("delete from ai_conversation where user_id = #{userId}")
+    void deleteEvalConversations(@Param("userId") Long userId);
 }

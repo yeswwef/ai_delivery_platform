@@ -32,6 +32,9 @@ public interface GroupService {
 
     List<VoucherVO> myVouchers(String status);
 
+    /** 当前登录用户团购订单数，用于个人中心统计。 */
+    int countMyGroupOrders();
+
     VoucherVO verify(String code, Long operatorId);
 
     PageResult adminVouchers(int page, int pageSize, String status, String keyword);

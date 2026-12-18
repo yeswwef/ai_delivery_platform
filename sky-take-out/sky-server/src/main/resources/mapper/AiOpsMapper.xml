@@ -7,11 +7,13 @@
         insert into ai_run
         (conversation_id, message_id, user_id, intent, tool_name, mode, model,
          rag_used, tool_count, latency_ms, first_token_ms, prompt_tokens, completion_tokens,
-         status, error_message, created_at)
+         status, error_message, route, route_confidence, handler, route_reason,
+         verified, verify_issues, created_at)
         values
         (#{conversationId}, #{messageId}, #{userId}, #{intent}, #{toolName}, #{mode}, #{model},
          #{ragUsed}, #{toolCount}, #{latencyMs}, #{firstTokenMs}, #{promptTokens}, #{completionTokens},
-         #{status}, #{errorMessage}, now())
+         #{status}, #{errorMessage}, #{route}, #{routeConfidence}, #{handler}, #{routeReason},
+         coalesce(#{verified}, 1), #{verifyIssues}, now())
     </insert>
 
     <select id="listRuns" resultType="java.util.Map">
@@ -20,7 +22,10 @@
                rag_used as ragUsed, tool_count as toolCount,
                latency_ms as latencyMs, first_token_ms as firstTokenMs,
                prompt_tokens as promptTokens, completion_tokens as completionTokens,
-               status, error_message as errorMessage, created_at as createdAt
+               status, error_message as errorMessage,
+               route, route_confidence as routeConfidence, handler, route_reason as routeReason,
+               verified, verify_issues as verifyIssues,
+               created_at as createdAt
         from ai_run
         order by id desc
         limit #{limit}
@@ -32,7 +37,10 @@
                rag_used as ragUsed, tool_count as toolCount,
                latency_ms as latencyMs, first_token_ms as firstTokenMs,
                prompt_tokens as promptTokens, completion_tokens as completionTokens,
-               status, error_message as errorMessage, created_at as createdAt
+               status, error_message as errorMessage,
+               route, route_confidence as routeConfidence, handler, route_reason as routeReason,
+               verified, verify_issues as verifyIssues,
+               created_at as createdAt
         from ai_run
         where id = #{id}
     </select>
@@ -57,9 +65,13 @@
 
     <select id="listEvalCases" resultType="java.util.Map">
         select id, case_key as caseKey, question, expected_intent as expectedIntent,
-               expected_tool as expectedTool, expected_keyword as expectedKeyword, category
+               expected_tool as expectedTool, expected_keyword as expectedKeyword,
+               answer_points as answerPoints, eval_split as evalSplit, category, store_id as storeId
         from ai_eval_case
         where enabled = 1
+        <if test="split != null and split != ''">
+            and eval_split = #{split}
+        </if>
         order by id asc
     </select>
 
@@ -111,8 +123,8 @@
     </select>
 
     <insert id="insertEvalCaseFromFeedback">
-        insert into ai_eval_case (case_key, question, expected_intent, expected_tool, category, enabled, created_at)
-        values (#{caseKey}, #{question}, #{expectedIntent}, #{expectedTool}, 'online_feedback', 1, now())
+        insert into ai_eval_case (case_key, question, expected_intent, expected_tool, category, eval_split, enabled, created_at)
+        values (#{caseKey}, #{question}, #{expectedIntent}, #{expectedTool}, 'online_feedback', 'online', 1, now())
         on duplicate key update question = values(question)
     </insert>
 

@@ -29,12 +29,12 @@ public interface UserCenterMapper {
 
     @Select("select id, store_id as storeId, scope, name, amount, min_amount as minAmount, " +
             "daily_limit as dailyLimit, valid_days as validDays from coupon_template " +
-            "where status=1 and (scope='ALL' or store_id=#{storeId}) order by amount")
+            "where status=1 and (scope in ('ALL','PLATFORM') or store_id=#{storeId}) order by amount")
     List<Map<String, Object>> listTemplates(@Param("storeId") Long storeId);
 
     @Select("select id, store_id as storeId, scope, name, amount, min_amount as minAmount, " +
             "daily_limit as dailyLimit, valid_days as validDays from coupon_template " +
-            "where id=#{id} and status=1 and (scope='ALL' or store_id=#{storeId})")
+            "where id=#{id} and status=1 and (scope in ('ALL','PLATFORM') or store_id=#{storeId})")
     Map<String, Object> getTemplate(@Param("id") Long id, @Param("storeId") Long storeId);
 
     @Select("select count(*) from user_coupon where user_id=#{userId} and template_id=#{templateId} " +
@@ -43,20 +43,23 @@ public interface UserCenterMapper {
                    @Param("templateId") Long templateId,
                    @Param("date") LocalDate date);
 
-    @Insert("insert into user_coupon(user_id, template_id, store_id, code, status, receive_date, receive_time, expire_time) " +
-            "values(#{userId}, #{templateId}, #{storeId}, #{code}, 'UNUSED', #{date}, #{receiveTime}, #{expireTime})")
+    @Insert("insert into user_coupon(user_id, template_id, store_id, scope, code, status, receive_date, receive_time, expire_time) " +
+            "values(#{userId}, #{templateId}, #{storeId}, #{scope}, #{code}, 'UNUSED', #{date}, #{receiveTime}, #{expireTime})")
     int insertCoupon(@Param("userId") Long userId,
                      @Param("templateId") Long templateId,
                      @Param("storeId") Long storeId,
+                     @Param("scope") String scope,
                      @Param("code") String code,
                      @Param("date") LocalDate date,
                      @Param("receiveTime") LocalDateTime receiveTime,
                      @Param("expireTime") LocalDateTime expireTime);
 
-    @Select("select c.id, c.template_id as templateId, c.store_id as storeId, c.code, c.status, " +
-            "c.receive_time as receiveTime, c.expire_time as expireTime, t.name, t.amount, t.min_amount as minAmount " +
+    @Select("select c.id, c.template_id as templateId, c.store_id as storeId, c.scope as scope, c.code, c.status, " +
+            "c.receive_time as receiveTime, c.expire_time as expireTime, t.name, t.amount, t.min_amount as minAmount, " +
+            "s.name as storeName " +
             "from user_coupon c join coupon_template t on c.template_id=t.id " +
-            "where c.user_id=#{userId} and c.store_id=#{storeId} order by c.id desc limit 100")
+            "left join store s on c.store_id=s.id " +
+            "where c.user_id=#{userId} order by c.id desc limit 100")
     List<Map<String, Object>> listMyCoupons(@Param("userId") Long userId, @Param("storeId") Long storeId);
 
     @Update("update user_coupon set status='EXPIRED' where user_id=#{userId} and status='UNUSED' " +

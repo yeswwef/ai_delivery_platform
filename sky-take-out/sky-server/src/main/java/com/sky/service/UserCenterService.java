@@ -116,9 +116,12 @@ public class UserCenterService {
             Long ok = redis.execute(DECR_SCRIPT, Arrays.asList(stockKey));
             if (ok == null || ok <= 0) throw new BaseException("今日 50 张已抢完，明天 0 点再来");
             int validDays = ((Number) t.get("validDays")).intValue();
+            String scope = String.valueOf(t.get("scope"));
+            boolean platform = "ALL".equalsIgnoreCase(scope) || "PLATFORM".equalsIgnoreCase(scope);
             LocalDateTime now = LocalDateTime.now();
             try {
-                mapper.insertCoupon(userId, templateId, storeId,
+                mapper.insertCoupon(userId, templateId, platform ? null : storeId,
+                        platform ? "PLATFORM" : "STORE",
                         "CP" + UUID.randomUUID().toString().replace("-", "").substring(0, 16),
                         today, now, now.plusDays(validDays));
             } catch (DuplicateKeyException e) {

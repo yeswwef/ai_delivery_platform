@@ -32,6 +32,16 @@
         update ai_conversation set updated_at = now() where id = #{id}
     </update>
 
+    <select id="getConversationAnyStore" resultType="com.sky.entity.AiConversation">
+        select * from ai_conversation where id = #{id} and user_id = #{userId}
+    </select>
+
+    <update id="updateConversationStore">
+        update ai_conversation
+        set store_id = #{storeId}, updated_at = now()
+        where id = #{id} and user_id = #{userId}
+    </update>
+
     <insert id="insertMessage" parameterType="com.sky.entity.AiMessage"
             useGeneratedKeys="true" keyProperty="id">
         insert into ai_message (conversation_id, role, content, sources_json, meta_json, created_at)
@@ -39,12 +49,15 @@
     </insert>
 
     <select id="listMessages" resultType="com.sky.entity.AiMessage">
-        select id, conversation_id as conversationId, role, content,
-               sources_json as sourcesJson, meta_json as metaJson, created_at as createdAt
-        from ai_message
-        where conversation_id = #{conversationId}
-        order by id asc
-        limit 50
+        -- 取最近 50 条再按时间正序返回：长会话下不能丢最近的上下文
+        select * from (
+            select id, conversation_id as conversationId, role, content,
+                   sources_json as sourcesJson, meta_json as metaJson, created_at as createdAt
+            from ai_message
+            where conversation_id = #{conversationId}
+            order by id desc
+            limit 50
+        ) t order by t.id asc
     </select>
 
     <insert id="saveSlot">
@@ -59,9 +72,9 @@
     </select>
 
     <select id="listChunks" resultType="com.sky.entity.AiKnowledgeChunk">
-        select id, doc_id as docId, title, content, keywords, created_at as createdAt,
+        select id, store_id as storeId, doc_id as docId, title, content, keywords, created_at as createdAt,
                embedding, embedding_model as embeddingModel, content_hash as contentHash,
-               embedded_at as embeddedAt
+               embedded_at as embeddedAt, valid_from as validFrom, valid_to as validTo
         from ai_knowledge_chunk
         order by id asc
     </select>
@@ -93,14 +106,16 @@
     </insert>
 
     <select id="listChunksByDoc" resultType="com.sky.entity.AiKnowledgeChunk">
-        select id, doc_id as docId, title, content, keywords, created_at as createdAt,
+        select id, store_id as storeId, doc_id as docId, title, content, keywords, created_at as createdAt,
                embedding, embedding_model as embeddingModel, content_hash as contentHash,
-               embedded_at as embeddedAt
+               embedded_at as embeddedAt, valid_from as validFrom, valid_to as validTo
         from ai_knowledge_chunk where doc_id = #{docId} order by id asc
     </select>
 
     <select id="topDishes" resultType="map">
-        select id, name, description, image, price
+        select id, name, description, image, price, store_id,
+               spicy_level as spicyLevel, cooking_method as cookingMethod,
+               is_fried as isFried, ingredients, taste
         from dish
         where status = 1
         <if test="storeId != null"> and store_id = #{storeId}</if>
@@ -109,7 +124,7 @@
     </select>
 
     <select id="searchDishes" resultType="map">
-        select id, name, description, image, price
+        select id, name, description, image, price, store_id
         from dish
         where status = 1
         <if test="storeId != null"> and store_id = #{storeId}</if>
@@ -133,6 +148,13 @@
         select id, name, image, number, amount, dish_id as dishId, setmeal_id as setmealId
         from shopping_cart
         where user_id = #{userId}
+        order by id asc
+    </select>
+
+    <select id="cartItemsByStore" resultType="map">
+        select id, name, image, number, amount, dish_id as dishId, setmeal_id as setmealId
+        from shopping_cart
+        where user_id = #{userId} and store_id = #{storeId}
         order by id asc
     </select>
 

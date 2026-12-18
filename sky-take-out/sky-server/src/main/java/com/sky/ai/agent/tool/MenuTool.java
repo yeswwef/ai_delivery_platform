@@ -47,16 +47,33 @@ public class MenuTool implements AiTool {
 
     @Override
     public Map<String, Object> execute(Long userId, Map<String, Object> args) {
+        return execute(userId, BaseContext.getStoreId(), args);
+    }
+
+    /**
+     * storeId 由 ToolContext 显式传入；为 null 时绝不退化成全库查询。
+     */
+    public Map<String, Object> execute(Long userId, Long storeId, Map<String, Object> args) {
+        Long scopedStoreId = storeId != null ? storeId : BaseContext.getStoreId();
+        if (scopedStoreId == null) {
+            Map<String, Object> empty = new LinkedHashMap<>();
+            empty.put("items", new ArrayList<>());
+            empty.put("count", 0);
+            empty.put("hint", "当前门店上下文缺失，请先选择门店");
+            return empty;
+        }
         String keyword = str(args.get("keyword"));
         if (keyword.contains("台江") || keyword.contains("金山") || keyword.contains("仓山") || keyword.contains("本店") || keyword.contains("这家店")) { keyword = ""; }
-        if (keyword.contains("招牌") || keyword.contains("推荐") || keyword.contains("热销")
-                || keyword.contains("人气") || keyword.contains("特色")) {
+        keyword = keyword.replace("帮我", "").replace("请问", "").replace("麻烦", "")
+                .replace("推荐", "").replace("有什么", "").replace("有哪些", "")
+                .replace("吗", "").replace("？", "").replace("?", "").trim();
+        if (keyword.contains("招牌") || keyword.contains("热销") || keyword.contains("人气") || keyword.contains("特色")) {
             keyword = "";
         }
         BigDecimal maxPrice = decimal(args.get("maxPrice"));
         Boolean spicy = bool(args.get("spicy"));
 
-        List<Map<String, Object>> rows = aiMapper.topDishes(100, BaseContext.getStoreId());
+        List<Map<String, Object>> rows = aiMapper.topDishes(100, scopedStoreId);
         List<Map<String, Object>> items = new ArrayList<>();
         for (Map<String, Object> row : rows) {
             String name = str(row.get("name"));
@@ -66,7 +83,9 @@ public class MenuTool implements AiTool {
                 continue;
             }
             if (keyword != null && !keyword.isEmpty()
-                    && !name.contains(keyword) && !desc.contains(keyword)) {
+                    && !name.contains(keyword) && !desc.contains(keyword)
+                    && !(keyword.length() >= 2 && (name.contains(keyword.substring(0, 2))
+                    || desc.contains(keyword.substring(0, 2))))) {
                 continue;
             }
             boolean hot = isHot(name, desc);
@@ -96,6 +115,7 @@ public class MenuTool implements AiTool {
     public static Map<String, Object> compactDish(Map<String, Object> row) {
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("id", row.get("id"));
+        item.put("storeId", row.get("storeId"));
         item.put("name", row.get("name"));
         item.put("price", row.get("price"));
         item.put("image", row.get("image"));

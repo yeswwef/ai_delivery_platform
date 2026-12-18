@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.sky.security.RequirePermission;
 
 /**
  * RAG 管理端：重建向量索引、检索调试、统计。
@@ -27,6 +28,7 @@ import java.util.Map;
 @Slf4j
 @RestController
 @RequestMapping("/admin/rag")
+@RequirePermission("ai:ops")
 public class AdminRagController {
 
     @Autowired

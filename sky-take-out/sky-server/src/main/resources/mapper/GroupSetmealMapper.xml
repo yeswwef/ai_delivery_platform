@@ -4,7 +4,7 @@
 <mapper namespace="com.sky.mapper.GroupSetmealMapper">
 
     <sql id="groupColumns">
-        s.id, s.category_id, s.name, s.price, s.original_price, s.status, s.description, s.image,
+        s.id, s.store_id, s.category_id, s.name, s.price, s.original_price, s.status, s.description, s.image,
         s.channel, s.valid_days, s.use_rules, s.stock, s.sold, c.name AS category_name
     </sql>
 

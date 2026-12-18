@@ -39,13 +39,24 @@ public class SpringAiAgent {
     }
 
     public Result run(Long userId, Long conversationId, String message) {
-        return runWithPrompt(userId, conversationId, systemPrompt(), message);
+        return run(userId, com.sky.context.BaseContext.getStoreId(), conversationId, message);
+    }
+
+    /**
+     * 显式传 storeId：工具线程/工作流线程不依赖 BaseContext ThreadLocal。
+     */
+    public Result run(Long userId, Long storeId, Long conversationId, String message) {
+        return runWithPrompt(userId, storeId, conversationId, systemPrompt(), message);
     }
 
     /**
      * 多智能体协作用：同一个模型/工具，但用专家自己的 system prompt。
      */
     public Result runWithPrompt(Long userId, Long conversationId, String systemPrompt, String message) {
+        return runWithPrompt(userId, com.sky.context.BaseContext.getStoreId(), conversationId, systemPrompt, message);
+    }
+
+    public Result runWithPrompt(Long userId, Long storeId, Long conversationId, String systemPrompt, String message) {
         if (chatModel == null) {
             return null;
         }
@@ -59,7 +70,7 @@ public class SpringAiAgent {
                     .system(systemPrompt)
                     .user(message)
                     .tools(tools)
-                    .toolContext(Map.of("userId", userId == null ? 0L : userId))
+                    .toolContext(toolContext(userId, storeId))
                     .call()
                     .content();
 
@@ -82,10 +93,20 @@ public class SpringAiAgent {
      * 工具调用是否在流式模式下执行取决于模型/框架；调用方需要处理空流回退。
      */
     public Flux<String> stream(Long userId, Long conversationId, String message) {
-        return stream(userId, conversationId, message, SpringAiTools.collected());
+        return stream(userId, com.sky.context.BaseContext.getStoreId(), conversationId, message,
+                SpringAiTools.collected());
     }
 
     public Flux<String> stream(Long userId, Long conversationId, String message,
+                               SpringAiTools.Collected collected) {
+        return stream(userId, com.sky.context.BaseContext.getStoreId(), conversationId, message, collected);
+    }
+
+    /**
+     * SSE 线程没有 BaseContext（ThreadLocal），storeId 必须由调用方显式传入，
+     * 否则 MenuTool/OrderTool 会拿到空门店，回答成“请先选择门店”。
+     */
+    public Flux<String> stream(Long userId, Long storeId, Long conversationId, String message,
                                SpringAiTools.Collected collected) {
         if (chatModel == null) {
             return Flux.empty();
@@ -98,10 +119,27 @@ public class SpringAiAgent {
                 .system(systemPrompt())
                 .user(message)
                 .tools(tools)
-                .toolContext(Map.of("userId", userId == null ? 0L : userId, "collector", collected))
+                .toolContext(toolContext(userId, storeId, collected))
                 .stream()
                 .content()
-                .doOnComplete(() -> log.info("SpringAiAgent stream done, tools={}", collected.traces.size()));
+                .doOnComplete(() -> log.info("SpringAiAgent stream done, storeId={}, tools={}",
+                        storeId, collected.traces.size()));
+    }
+
+    private Map<String, Object> toolContext(Long userId, Long storeId) {
+        return toolContext(userId, storeId, null);
+    }
+
+    private Map<String, Object> toolContext(Long userId, Long storeId, SpringAiTools.Collected collected) {
+        Map<String, Object> context = new java.util.LinkedHashMap<>();
+        context.put("userId", userId == null ? 0L : userId);
+        if (storeId != null) {
+            context.put("storeId", storeId);
+        }
+        if (collected != null) {
+            context.put("collector", collected);
+        }
+        return context;
     }
 
     private String systemPrompt() {
@@ -109,6 +147,7 @@ public class SpringAiAgent {
                 + "需要菜单、购物车、订单信息时必须调用提供的工具，不能凭记忆编造。"
                 + "价格、库存、订单状态以工具返回为准。"
                 + "下单、取消、退款等写操作不直接执行，只引导用户在前端确认。"
+                + "被问到你是谁、什么模型、叫什么时，直接回答你是真香外卖的 AI 管家，基于 DeepSeek 大模型，不要说“不方便透露”。"
                 + "如果问题与外卖无关，可以简短回答，但不要编造订单或价格。";
     }
 

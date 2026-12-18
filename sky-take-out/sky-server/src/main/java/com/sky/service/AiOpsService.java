@@ -1,10 +1,12 @@
 package com.sky.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sky.ai.LlmClient;
 import com.sky.dto.AiChatDTO;
 import com.sky.mapper.AiOpsMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -28,6 +30,10 @@ public class AiOpsService {
     private AiService aiService;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired(required = false)
+    private LlmClient llmClient;
+    @Value("${sky.ai.eval.judge-enabled:true}")
+    private boolean judgeEnabled;
 
     public Map<String, Object> overview() {
         Map<String, Object> data = aiOpsMapper.overview();
@@ -52,22 +58,111 @@ public class AiOpsService {
         return run;
     }
 
-    public Map<String, Object> runEval() {
-        List<Map<String, Object>> cases = aiOpsMapper.listEvalCases();
+    /**
+     * Step 6：Router 影子/灰度报告。基于 ai_run 的 route/handler/latency 聚合。
+     */
+    public Map<String, Object> routerReport() {
+        List<Map<String, Object>> runs = aiOpsMapper.listRuns(10000);
+        Map<String, Integer> routes = new LinkedHashMap<>();
+        Map<String, Integer> handlers = new LinkedHashMap<>();
+        Map<String, Map<String, Integer>> confusion = new LinkedHashMap<>();
+        Map<String, Integer> verifyIssueStats = new LinkedHashMap<>();
+        List<Integer> latencies = new ArrayList<>();
+        int covered = 0;
+        int verifierFailed = 0;
+        for (Map<String, Object> run : runs) {
+            String route = run.get("route") == null ? null : String.valueOf(run.get("route"));
+            String handler = run.get("handler") == null ? null : String.valueOf(run.get("handler"));
+            String intent = run.get("intent") == null ? null : String.valueOf(run.get("intent"));
+            if (route != null && !route.trim().isEmpty() && !"null".equals(route)) {
+                covered++;
+                routes.merge(route, 1, Integer::sum);
+                if (intent != null && !intent.trim().isEmpty() && !"null".equals(intent)) {
+                    confusion.computeIfAbsent(intent, k -> new LinkedHashMap<>())
+                            .merge(route, 1, Integer::sum);
+                }
+            }
+            if (handler != null && !handler.trim().isEmpty() && !"null".equals(handler)) {
+                handlers.merge(handler, 1, Integer::sum);
+            }
+            Object verified = run.get("verified");
+            boolean passed = verified == null
+                    || (verified instanceof Number && ((Number) verified).intValue() == 1)
+                    || Boolean.TRUE.equals(verified);
+            if (!passed) {
+                verifierFailed++;
+                String issues = run.get("verifyIssues") == null ? null : String.valueOf(run.get("verifyIssues"));
+                if (issues != null && !issues.trim().isEmpty() && !"null".equals(issues)) {
+                    for (String issue : issues.split(";")) {
+                        if (!issue.trim().isEmpty()) {
+                            verifyIssueStats.merge(issue.trim(), 1, Integer::sum);
+                        }
+                    }
+                }
+            }
+            Object latency = run.get("latencyMs");
+            if (latency instanceof Number) {
+                latencies.add(((Number) latency).intValue());
+            }
+        }
+        latencies.sort(Integer::compareTo);
+        int p95 = latencies.isEmpty() ? 0
+                : latencies.get(Math.min(latencies.size() - 1, (int) Math.ceil(latencies.size() * 0.95) - 1));
+        long avg = latencies.isEmpty() ? 0
+                : Math.round(latencies.stream().mapToInt(Integer::intValue).average().orElse(0));
+
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("totalRuns", runs.size());
+        out.put("routeCovered", covered);
+        out.put("routeCoverage", runs.isEmpty() ? 0 : Math.round(covered * 1000.0 / runs.size()) / 10.0);
+        out.put("avgLatency", avg);
+        out.put("p95Latency", p95);
+        out.put("routes", routes);
+        out.put("handlers", handlers);
+        out.put("verifierFailed", verifierFailed);
+        out.put("verifierPassed", runs.size() - verifierFailed);
+        out.put("verifierFailureRate", runs.isEmpty() ? 0
+                : Math.round(verifierFailed * 1000.0 / runs.size()) / 10.0);
+        out.put("verifyIssueStats", verifyIssueStats);
+        out.put("confusionMatrix", confusion);
+        out.put("latestEval", aiOpsMapper.listEvalRuns(1));
+        return out;
+    }
+
+    /** 评测专用账号：会话/消息/run 都落在这个账号下，评测跑完即清理，不污染真实会话与统计。 */
+    public static final long EVAL_USER_ID = 900000001L;
+
+    private static final String[] FALLBACK_PHRASES = {
+            "抱歉，我暂时没想好", "这个问题我暂时无法确认", "专家未返回结果",
+            "复杂任务暂时不可用", "当前门店上下文缺失", "换个问法", "我暂时无法确认"
+    };
+
+    public Map<String, Object> runEval(String split) {
+        List<Map<String, Object>> cases = aiOpsMapper.listEvalCases(split);
         List<Map<String, Object>> details = new ArrayList<>();
+        Map<String, int[]> byCategory = new LinkedHashMap<>();
+        List<String> failedCases = new ArrayList<>();
         int passed = 0;
+        long latencySum = 0;
         for (Map<String, Object> c : cases) {
             String question = String.valueOf(c.get("question"));
             String expectedIntent = str(c.get("expectedIntent"));
             String expectedTool = str(c.get("expectedTool"));
             String expectedKeyword = str(c.get("expectedKeyword"));
+            String category = str(c.get("category"));
+            Long storeId = num(c.get("storeId"), 1L);
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("caseKey", c.get("caseKey"));
             item.put("question", question);
+            item.put("category", category);
+            long t0 = System.currentTimeMillis();
             try {
                 AiChatDTO dto = new AiChatDTO();
                 dto.setMessage(question);
-                Map<String, Object> result = aiService.chat(5L, dto);
+                dto.setStoreId(storeId);
+                Map<String, Object> result = aiService.chat(EVAL_USER_ID, dto);
+                int latency = (int) (System.currentTimeMillis() - t0);
+                latencySum += latency;
                 String answer = str(result.get("answer"));
                 String intent = str(result.get("intent"));
                 String firstTool = "";
@@ -83,14 +178,48 @@ public class AiOpsService {
                         || ("GENERAL".equals(expectedIntent) && ("agent".equals(intent) || "knowledge".equals(intent)));
                 boolean toolOk = expectedTool.isEmpty() || expectedTool.equals(firstTool)
                         || String.valueOf(tools).contains(expectedTool);
-                boolean keywordOk = expectedKeyword.isEmpty() || answer.contains(expectedKeyword);
-                boolean ok = intentOk && toolOk && keywordOk;
+                List<String> failReasons = new ArrayList<>();
+                boolean keywordOk = keywordOk(expectedKeyword, answer);
+                if (!keywordOk) {
+                    failReasons.add("关键词缺失:" + expectedKeyword);
+                }
+                boolean qualityOk = qualityOk(answer, expectedIntent);
+                if (!qualityOk) {
+                    failReasons.add(qualityReason(answer, expectedIntent));
+                }
+                if (answer.trim().isEmpty()) {
+                    qualityOk = false;
+                }
+                Boolean judgeOk = null;
+                String judgeReason = "";
+                String answerPoints = str(c.get("answerPoints"));
+                if (judgeEnabled && !answerPoints.isEmpty() && llmClient != null) {
+                    Map<String, Object> judged = judge(question, answer, answerPoints);
+                    judgeOk = Boolean.TRUE.equals(judged.get("ok"));
+                    judgeReason = str(judged.get("reason"));
+                    if (!judgeOk) {
+                        failReasons.add("llm判分:" + (judgeReason.isEmpty() ? "不满足验收要点" : judgeReason));
+                    }
+                }
+                item.put("answerPoints", answerPoints);
+                item.put("judgeOk", judgeOk);
+                item.put("judgeReason", judgeReason);
+                boolean ok = intentOk && toolOk && keywordOk && qualityOk
+                        && !Boolean.FALSE.equals(judgeOk)
+                        && !answer.trim().isEmpty() && failReasons.isEmpty();
+                if (!ok) {
+                    failReasons.add(0, "intent=" + intent + ",tool=" + firstTool);
+                    failedCases.add(str(c.get("caseKey")));
+                }
                 item.put("intent", intent);
                 item.put("tool", firstTool);
-                item.put("answer", answer.length() > 160 ? answer.substring(0, 160) : answer);
+                item.put("latencyMs", latency);
+                item.put("answer", answer.length() > 200 ? answer.substring(0, 200) : answer);
                 item.put("intentOk", intentOk);
                 item.put("toolOk", toolOk);
                 item.put("keywordOk", keywordOk);
+                item.put("qualityOk", qualityOk);
+                item.put("failReasons", failReasons);
                 item.put("passed", ok);
                 if (ok) {
                     passed++;
@@ -99,26 +228,153 @@ public class AiOpsService {
                 log.warn("eval case failed: {}", question, e);
                 item.put("passed", false);
                 item.put("error", e.getMessage());
+                failReasons0(item, e.getMessage());
+                failedCases.add(str(c.get("caseKey")));
             }
             details.add(item);
+            int[] stat = byCategory.computeIfAbsent(category.isEmpty() ? "未分类" : category, k -> new int[2]);
+            stat[1]++;
+            if (Boolean.TRUE.equals(item.get("passed"))) {
+                stat[0]++;
+            }
         }
         int total = cases.size();
         double score = total == 0 ? 0 : Math.round(passed * 10000.0 / total) / 100.0;
         String runNo = "EV" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
         String detailJson;
+        Map<String, Object> categoryStats = new LinkedHashMap<>();
+        for (Map.Entry<String, int[]> e : byCategory.entrySet()) {
+            Map<String, Object> one = new LinkedHashMap<>();
+            one.put("total", e.getValue()[1]);
+            one.put("passed", e.getValue()[0]);
+            one.put("score", e.getValue()[1] == 0 ? 0
+                    : Math.round(e.getValue()[0] * 10000.0 / e.getValue()[1]) / 100.0);
+            categoryStats.put(e.getKey(), one);
+        }
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("runNo", runNo);
+        summary.put("split", split == null || split.isEmpty() ? "all" : split);
+        summary.put("total", total);
+        summary.put("passed", passed);
+        summary.put("score", score);
+        summary.put("avgLatencyMs", total == 0 ? 0 : latencySum / total);
+        summary.put("byCategory", categoryStats);
+        summary.put("failedCases", failedCases);
         try {
-            detailJson = objectMapper.writeValueAsString(details);
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("summary", summary);
+            payload.put("details", details);
+            detailJson = objectMapper.writeValueAsString(payload);
         } catch (Exception e) {
             detailJson = "[]";
         }
         aiOpsMapper.insertEvalRun(runNo, total, passed, score, detailJson);
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("runNo", runNo);
-        out.put("total", total);
-        out.put("passed", passed);
-        out.put("score", score);
+        cleanupEvalArtifacts();
+        Map<String, Object> out = new LinkedHashMap<>(summary);
         out.put("details", details);
         return out;
+    }
+
+    private void failReasons0(Map<String, Object> item, String error) {
+        List<String> reasons = new ArrayList<>();
+        reasons.add("EXCEPTION:" + (error == null ? "" : error));
+        item.put("failReasons", reasons);
+    }
+
+    /** 关键词支持「| 或」与「& 且」两种写法。 */
+    private boolean keywordOk(String expectedKeyword, String answer) {
+        if (expectedKeyword.isEmpty()) {
+            return true;
+        }
+        for (String group : expectedKeyword.split("\\|")) {
+            if (group.trim().isEmpty()) {
+                continue;
+            }
+            boolean all = true;
+            for (String part : group.split("&")) {
+                if (!part.trim().isEmpty() && !answer.contains(part.trim())) {
+                    all = false;
+                    break;
+                }
+            }
+            if (all) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 质量闸门：兜底话术、markdown 泄漏、空壳回答，都不算通过。 */
+    private boolean qualityOk(String answer, String expectedIntent) {
+        return qualityReason(answer, expectedIntent).isEmpty();
+    }
+
+    private String qualityReason(String answer, String expectedIntent) {
+        String text = answer == null ? "" : answer;
+        if (text.trim().isEmpty()) {
+            return "空回答";
+        }
+        boolean handoffExpected = "HANDOFF".equals(expectedIntent) || "UNSURE".equals(expectedIntent);
+        if (!handoffExpected) {
+            for (String phrase : FALLBACK_PHRASES) {
+                if (text.contains(phrase)) {
+                    return "兜底话术:" + phrase;
+                }
+            }
+        }
+        if (text.contains("## ") || text.contains("答：") || text.startsWith("答：")) {
+            return "markdown泄漏";
+        }
+        if (text.contains("\n| ") || text.contains("|---|---|")) {
+            return "markdown表格泄漏";
+        }
+        return "";
+    }
+
+    private Long num(Object value, Long fallback) {
+        if (value == null) {
+            return fallback;
+        }
+        try {
+            return Long.valueOf(String.valueOf(value));
+        } catch (Exception e) {
+            return fallback;
+        }
+    }
+
+    /** 清理评测账号产生的会话/消息/run/slot，避免污染真实统计。 */
+    /** LLM 二评：只判“答案是否满足验收要点”，输出 PASS/FAIL + 不超过30字理由。 */
+    private Map<String, Object> judge(String question, String answer, String points) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("ok", true);
+        out.put("reason", "");
+        try {
+            String system = "你是外卖点餐机器人的答案质检员。判断【答案】是否满足【验收要点】。"
+                    + "只输出 PASS 或 FAIL，然后换行写不超过30字的理由；不要输出其它内容。";
+            String user = "【用户问题】" + question + "\n【答案】" + answer + "\n【验收要点】" + points;
+            String reply = llmClient.chat(system, user);
+            if (reply == null || reply.trim().isEmpty()) {
+                return out;
+            }
+            String text = reply.trim();
+            boolean fail = text.toUpperCase().startsWith("FAIL");
+            out.put("ok", !fail);
+            out.put("reason", text.replace("\n", " ").substring(0, Math.min(60, text.length())));
+        } catch (Exception e) {
+            log.warn("eval judge failed: {}", question, e);
+        }
+        return out;
+    }
+
+    private void cleanupEvalArtifacts() {
+        try {
+            aiOpsMapper.deleteEvalSlots(EVAL_USER_ID);
+            aiOpsMapper.deleteEvalMessages(EVAL_USER_ID);
+            aiOpsMapper.deleteEvalRuns(EVAL_USER_ID);
+            aiOpsMapper.deleteEvalConversations(EVAL_USER_ID);
+        } catch (Exception e) {
+            log.warn("eval cleanup failed", e);
+        }
     }
 
     public List<Map<String, Object>> evalRuns(int limit) {

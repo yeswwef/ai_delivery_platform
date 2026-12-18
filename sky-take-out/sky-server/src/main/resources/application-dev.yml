@@ -7,6 +7,26 @@ sky:
     collection: ${QDRANT_COLLECTION:sky_knowledge}
   ai:
     api-key: ${DEEPSEEK_API_KEY:}
+    router:
+      enabled: true
+      shadow: false
+      tool-shadow: true
+      confidence-threshold: 0.75
+      llm-fallback: true
+      routes:
+        direct: true
+        rag: true
+        tool: true
+        workflow: true
+        clarify: true
+        handoff: true
+      tools:
+        store: true
+        menu: true
+        order: true
+        cart: true
+        combo: true
+        place-order: false
     persona:
       name: 真香 AI 管家
       roles: 调度员,订单专家,售后专家,汇总员

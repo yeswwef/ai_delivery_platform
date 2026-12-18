@@ -12,10 +12,11 @@ spring:
       url: jdbc:mysql://${sky.datasource.host}:${sky.datasource.port}/${sky.datasource.database}?serverTimezone=Asia/Shanghai&useUnicode=true&characterEncoding=utf-8&zeroDateTimeBehavior=convertToNull&useSSL=false&allowPublicKeyRetrieval=true
       username: ${sky.datasource.username}
       password: ${sky.datasource.password}
-  redis:
-    host: ${sky.redis.host}
-    port: ${sky.redis.port}
-    database: ${sky.redis.database}
+  data:
+    redis:
+      host: ${sky.redis.host}
+      port: ${sky.redis.port}
+      database: ${sky.redis.database}
   ai:
     openai:
       api-key: ${DEEPSEEK_API_KEY:not-configured}
@@ -57,10 +58,20 @@ logging:
         service: info
         controller: info
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+
 sky:
   ai:
     # 不配置也运行：为空时走本地模板；配置 DEEPSEEK_API_KEY 后走大模型
-    api-key: ${sky.ai.api-key}
+    # 注意：这里原先写成 ${sky.ai.api-key}（自引用，永远解析为空），必须指向真实环境变量
+    api-key: ${DEEPSEEK_API_KEY:}
     base-url: https://api.deepseek.com
     model: deepseek-chat
   jwt:
@@ -76,6 +87,18 @@ sky:
       # 用户端配置 ✅ 修正：key 必须是 user-token-name，值为 authentication
     user-token-name: authentication
 
+  rider:
+    jwt-secret-key: ${RIDER_JWT_SECRET:itcast}
+    ttl: 172800000
+    token-name: rider-token
+    base-fee: 3.00
+    per-km-fee: 1.00
+    max-distance-fee: 10.00
+    avg-speed-kmh: 18
+    prep-wait-minutes: 5
+    eta-buffer-minutes: 2
+    bonus: 0
+    geo-key-prefix: "rider:geo:"
   alioss:
     endpoint: ${sky.alioss.endpoint}
     access-key-id: ${sky.alioss.access-key-id}

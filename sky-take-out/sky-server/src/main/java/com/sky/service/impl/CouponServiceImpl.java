@@ -43,8 +43,11 @@ public class CouponServiceImpl implements CouponService {
         if (!"UNUSED".equals(String.valueOf(coupon.get("status")))) {
             throw new OrderBusinessException("优惠券已使用或已失效");
         }
-        Long couponStoreId = ((Number) coupon.get("storeId")).longValue();
-        if (!couponStoreId.equals(storeId)) {
+        String scope = String.valueOf(coupon.get("scope"));
+        boolean platform = "ALL".equalsIgnoreCase(scope) || "PLATFORM".equalsIgnoreCase(scope);
+        Object couponStore = coupon.get("storeId");
+        if (!platform && couponStore != null
+                && (storeId == null || ((Number) couponStore).longValue() != storeId.longValue())) {
             throw new OrderBusinessException("该优惠券不适用于当前门店");
         }
         Object expire = coupon.get("expireTime");

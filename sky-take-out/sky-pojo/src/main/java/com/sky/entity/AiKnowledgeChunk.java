@@ -24,4 +24,8 @@ public class AiKnowledgeChunk {
     private String embeddingModel;
     private String contentHash;
     private LocalDateTime embeddedAt;
+    /** 生效开始时间，NULL=立即生效 */
+    private LocalDateTime validFrom;
+    /** 生效结束时间，NULL=长期有效 */
+    private LocalDateTime validTo;
 }

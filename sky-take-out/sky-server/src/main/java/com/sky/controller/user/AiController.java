@@ -49,6 +49,9 @@ public class AiController {
     @Autowired
     private com.sky.service.StoreQueryService storeQueryService;
 
+    @Autowired
+    private com.sky.service.StoreSwitchService storeSwitchService;
+
     @PostMapping("/chat")
     public Result<Map<String, Object>> chat(@RequestBody AiChatDTO dto) {
         if (dto.getStoreId() != null) BaseContext.setStoreId(dto.getStoreId());
@@ -71,7 +74,7 @@ public class AiController {
             try {
                 if (dto.getStoreId() != null) BaseContext.setStoreId(dto.getStoreId());
                 sendText(emitter, "thinking", "正在思考");
-                if (preferSync(dto.getMessage())) {
+                if (preferSync(dto.getMessage()) || aiService.isStoreNameOnly(dto.getMessage())) {
                     Map<String, Object> result = aiService.chat(userId, dto);
                     Map<String, Object> meta = new LinkedHashMap<>();
                     meta.put("conversationId", result.get("conversationId"));
@@ -83,6 +86,7 @@ public class AiController {
                     meta.put("runId", result.get("runId"));
                     meta.put("cart", result.get("cart"));
                     meta.put("order", result.get("order"));
+                    meta.put("storeSwitch", result.get("storeSwitch"));
                     meta.put("toolCalls", result.get("toolCalls"));
                     meta.put("mode", result.get("mode"));
                     sendText(emitter, "meta", objectMapper.writeValueAsString(meta));
@@ -144,9 +148,16 @@ public class AiController {
             }
         } catch (Exception ignored) {
         }
+        // 门店切换必须走同步分支，才能返回确认卡
+        if (message.contains("\u5207\u5230") || message.contains("\u6362\u5230")
+                || message.contains("\u5207\u6362\u5230") || message.contains("\u6362\u6210")) {
+            return true;
+        }
         String[] keys = {"购物车", "订单", "下单", "售后", "退款", "投诉", "什么模型", "你是谁",
                 "加购", "加入购物车", "来一份", "再来一份", "配送费", "运费", "发票", "营业时间",
-                "优惠", "团购券", "取消", "催单", "地址"};
+                "优惠", "团购券", "取消", "催单", "地址",
+                // 菜品/属性类问题走确定性路由：能带 storeId 查库，且和上一轮保持同一链路，避免上下文断裂
+                "菜品", "菜谱", "油炸", "辣", "推荐", "有什么菜"};
         for (String key : keys) {
             if (message.contains(key)) {
                 return true;
@@ -206,10 +217,20 @@ public class AiController {
         return emitter;
     }
 
+    @PostMapping("/store/switch")
+    public Result<Map<String, Object>> switchStore(@RequestBody com.sky.dto.AiStoreSwitchDTO dto) {
+        Long userId = BaseContext.getCurrentId();
+        return Result.success(storeSwitchService.switchStore(userId, dto));
+    }
+
     @PostMapping("/cart/add")
     public Result<Map<String, Object>> addCart(@RequestBody AiCartAddDTO dto) {
         Long userId = BaseContext.getCurrentId();
-        return Result.success(aiService.addCart(userId, dto));
+        try {
+            return Result.success(aiService.addCart(userId, dto));
+        } catch (IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        }
     }
 
     @PostMapping("/order/submit")

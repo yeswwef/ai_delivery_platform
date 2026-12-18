@@ -113,8 +113,11 @@ public class RagRetriever {
             return Collections.emptyList();
         }
         String expanded = expand(query);
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
         Set<Long> allowed = chunks.stream()
                 .filter(c -> storeId == null || c.getStoreId() == null || c.getStoreId() == 0L || storeId.equals(c.getStoreId()))
+                .filter(c -> (c.getValidFrom() == null || !c.getValidFrom().isAfter(now))
+                        && (c.getValidTo() == null || !c.getValidTo().isBefore(now)))
                 .map(AiKnowledgeChunk::getId)
                 .collect(Collectors.toSet());
 
