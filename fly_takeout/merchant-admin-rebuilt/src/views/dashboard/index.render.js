@@ -1,0 +1,4 @@
+var render = function () {var _vm=this;var _h=_vm.$createElement;var _c=_vm._self._c||_h;return _c('div',{staticClass:"dashboard-container home"},[_c('Overview',{attrs:{"overviewData":_vm.overviewData}}),_c('Orderview',{attrs:{"orderviewData":_vm.orderviewData}}),_c('div',{staticClass:"homeMain"},[_c('CuisineStatistics',{attrs:{"dishesData":_vm.dishesData}}),_c('SetMealStatistics',{attrs:{"setMealData":_vm.setMealData}})],1),_c('OrderList',{attrs:{"order-statics":_vm.orderStatics},on:{"getOrderListBy3Status":_vm.getOrderListBy3Status}})],1)}
+var staticRenderFns = []
+
+export { render, staticRenderFns }

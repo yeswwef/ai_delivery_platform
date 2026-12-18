@@ -50,6 +50,7 @@
   <a href="/review-admin.html" target="_blank">评价管理</a>
   <a href="/" target="_blank">商户端</a>
   <a href="/store-accounts.html" target="_blank">门店账号</a>
+  <a href="/copilot-admin.html" target="_blank">AI 参谋</a>
   <a href="/#/dashboard" target="_blank">工作台</a>
 </div>
 <div class="wrap">
@@ -58,6 +59,35 @@
     <div class="stat"><div class="k">平均耗时</div><div class="v"><span id="avgLatency">-</span><span style="font-size:13px;color:#8a8f9c"> ms</span></div></div>
     <div class="stat"><div class="k">工具调用运行</div><div class="v" id="toolRuns">-</div></div>
     <div class="stat"><div class="k">成功率</div><div class="v" id="successRate">-</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Router 影子报告 <span class="tag">ai_run.route</span></h2>
+    <div class="stats" style="margin-bottom:14px">
+      <div class="stat"><div class="k">运行总数</div><div class="v" id="rrTotal">-</div></div>
+      <div class="stat"><div class="k">Route 覆盖率</div><div class="v" id="rrCoverage">-</div></div>
+      <div class="stat"><div class="k">平均耗时</div><div class="v"><span id="rrAvg">-</span><span style="font-size:13px;color:#8a8f9c"> ms</span></div></div>
+      <div class="stat"><div class="k">P95 耗时</div><div class="v"><span id="rrP95">-</span><span style="font-size:13px;color:#8a8f9c"> ms</span></div></div>
+    </div>
+    <table>
+      <thead><tr><th>Route</th><th>次数</th><th>占比</th><th>Handler</th></tr></thead>
+      <tbody id="routerBody"><tr><td colspan="4" class="empty">加载中…</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>AnswerVerifier 与意图混淆 <span class="tag">ai_run.verified</span></h2>
+    <div class="stats" style="margin-bottom:14px">
+      <div class="stat"><div class="k">Verifier 通过</div><div class="v" id="vfPassed">-</div></div>
+      <div class="stat"><div class="k">Verifier 拦截</div><div class="v" id="vfFailed">-</div></div>
+      <div class="stat"><div class="k">拦截率</div><div class="v"><span id="vfRate">-</span><span style="font-size:13px;color:#8a8f9c"> %</span></div></div>
+      <div class="stat"><div class="k">拦截原因种类</div><div class="v" id="vfIssueKinds">-</div></div>
+    </div>
+    <div class="muted" id="vfIssues" style="margin-bottom:10px">-</div>
+    <table>
+      <thead><tr><th>意图 \ Route</th><th>DIRECT</th><th>RAG</th><th>TOOL</th><th>WORKFLOW</th><th>CLARIFY</th><th>HANDOFF</th></tr></thead>
+      <tbody id="matrixBody"><tr><td colspan="7" class="empty">加载中…</td></tr></tbody>
+    </table>
   </div>
 
   <div class="grid2">
@@ -93,6 +123,18 @@
   </div>
 
   <div class="card">
+    <h2>AI 写操作待审批 <span class="tag">agent_run.status=WAITING_APPROVAL</span></h2>
+    <div class="row" style="margin-bottom:10px">
+      <button onclick="loadApprovals()">刷新</button>
+      <span class="muted" id="approvalTip"></span>
+    </div>
+    <table>
+      <thead><tr><th>Run</th><th>时间</th><th>任务</th><th>意图</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody id="approvalBody"><tr><td colspan="6" class="empty">加载中…</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
     <h2>用户反馈 <span class="tag">ai_feedback</span></h2>
     <table>
       <thead><tr><th>时间</th><th>Run</th><th>评价</th><th>内容</th><th>操作</th></tr></thead>
@@ -115,6 +157,38 @@ async function get(path){
   const data = await res.json();
   if(data.code !== 1) throw new Error(data.msg || '请求失败');
   return data.data;
+}
+async function apiPost(path, body){
+  const res = await fetch(API + path, {method:'POST', credentials:'same-origin', headers:{...authHeaders(), 'Content-Type':'application/json'}, body: JSON.stringify(body || {})});
+  if(res.status === 401){ throw new Error('登录已过期，请先登录商户端'); }
+  const data = await res.json();
+  if(data.code !== 1) throw new Error(data.msg || '请求失败');
+  return data.data;
+}
+async function loadApprovals(){
+  const bodyEl = document.getElementById('approvalBody');
+  try{
+    const rows = await get('/approvals?status=PENDING');
+    document.getElementById('approvalTip').textContent = rows.length ? ('待审批 ' + rows.length + ' 条') : '暂无待审批';
+    bodyEl.innerHTML = rows.length ? rows.map(item => {
+      const r = item.run || item;
+      return `<tr><td>#${r.id}</td><td>${fmtTime(r.createdAt)}</td><td>${esc(r.title||r.message||'')}</td><td>${esc(r.intent||'-')}</td><td class="muted">${esc(r.status||'')}</td>
+        <td><button class="mini" onclick="approveRun(${r.id})">通过</button> <button class="mini" onclick="rejectRun(${r.id})">驳回</button></td></tr>`;
+    }).join('') : '<tr><td colspan="6" class="empty">暂无待审批</td></tr>';
+  }catch(e){
+    bodyEl.innerHTML = `<tr><td colspan="6" class="empty">${esc(e.message)}</td></tr>`;
+  }
+}
+async function approveRun(id){
+  if(!confirm('确认通过并执行任务 #' + id + ' 吗？')) return;
+  try{ await apiPost('/approvals/' + id + '/approve', {comment:'运营台通过'}); toast('已通过并执行'); await loadApprovals(); }
+  catch(e){ toast(e.message); }
+}
+async function rejectRun(id){
+  const comment = prompt('驳回原因（可留空）：', '');
+  if(comment === null) return;
+  try{ await apiPost('/approvals/' + id + '/reject', {comment: comment}); toast('已驳回'); await loadApprovals(); }
+  catch(e){ toast(e.message); }
 }
 function esc(v){ return String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function pill(s){ return `<span class="pill ${s==='SUCCESS'?'ok':'fail'}">${esc(s)}</span>`; }
@@ -144,6 +218,44 @@ async function toEval(id){
     await loadOverview();
   }catch(e){ toast(e.message); }
 }
+async function loadRouterReport(){
+  const body = document.getElementById('routerBody');
+  try{
+    const d = await get('/router-report');
+    document.getElementById('rrTotal').textContent = d.totalRuns || 0;
+    document.getElementById('rrCoverage').textContent = (d.routeCoverage || 0) + '%';
+    document.getElementById('rrAvg').textContent = d.avgLatency || 0;
+    document.getElementById('rrP95').textContent = d.p95Latency || 0;
+    const routes = d.routes || {};
+    const entries = Object.entries(routes).sort((a,b)=>b[1]-a[1]);
+    const total = d.routeCovered || 0;
+    body.innerHTML = entries.length ? entries.map(([route,count])=>
+      `<tr><td><span class="pill ok">${esc(route)}</span></td><td>${count}</td><td>${total?Math.round(count*1000/total)/10:0}%</td><td class="muted">RouterExecutor</td></tr>`
+    ).join('') : '<tr><td colspan="4" class="empty">暂无 Router 运行记录</td></tr>';
+    document.getElementById('vfPassed').textContent = d.verifierPassed ?? '-';
+    document.getElementById('vfFailed').textContent = d.verifierFailed ?? '-';
+    document.getElementById('vfRate').textContent = d.verifierFailureRate ?? 0;
+    const issueStats = d.verifyIssueStats || {};
+    const issueEntries = Object.entries(issueStats).sort((a,b)=>b[1]-a[1]);
+    document.getElementById('vfIssueKinds').textContent = issueEntries.length;
+    document.getElementById('vfIssues').textContent = issueEntries.length
+      ? issueEntries.map(([issue,count])=>`${issue} × ${count}`).join('；') : '暂无 Verifier 拦截';
+    const matrix = d.confusionMatrix || {};
+    const cols = ['DIRECT','RAG','TOOL','WORKFLOW','CLARIFY','HANDOFF'];
+    const rows = Object.keys(matrix).map(intent => {
+      const counts = matrix[intent] || {};
+      return { intent, counts, total: Object.values(counts).reduce((a,b)=>a+b,0) };
+    }).sort((a,b)=>b.total-a.total);
+    document.getElementById('matrixBody').innerHTML = rows.length ? rows.map(r =>
+      `<tr><td><b>${esc(r.intent)}</b></td>` + cols.map(c =>
+        `<td>${r.counts[c] ? `<b>${r.counts[c]}</b>` : '<span class="muted">0</span>'}</td>`).join('') + '</tr>'
+    ).join('') : '<tr><td colspan="7" class="empty">暂无意图/路由交叉数据</td></tr>';
+  }catch(e){
+    body.innerHTML = `<tr><td colspan="4" class="empty">${esc(e.message)}</td></tr>`;
+    document.getElementById('matrixBody').innerHTML = `<tr><td colspan="7" class="empty">${esc(e.message)}</td></tr>`;
+  }
+}
+
 async function loadRuns(){
   const body = document.getElementById('runBody');
   try{
@@ -179,7 +291,7 @@ async function runEval(){
   finally{ btn.disabled=false; btn.textContent='跑 200 条评测'; }
 }
 (async function(){
-  try{ await loadOverview(); await loadRuns(); }
+  try{ await loadOverview(); await loadRouterReport(); await loadRuns(); await loadApprovals(); }
   catch(e){ document.getElementById('runBody').innerHTML = `<tr><td colspan="5" class="empty">${esc(e.message)}</td></tr>`; }
 })();
 </script>

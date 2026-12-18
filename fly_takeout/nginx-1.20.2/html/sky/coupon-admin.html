@@ -67,7 +67,7 @@ async function load() {
   document.getElementById('count').textContent = '共 ' + rows.length + ' 张';
   document.getElementById('rows').innerHTML = rows.map(x => `<tr>
     <td>${x.id}</td><td>${esc(x.name)}</td><td>¥${fmt(x.amount)}</td><td>¥${fmt(x.minAmount)}</td>
-    <td>${x.scope === 'ALL' ? '全部门店' : '门店 #' + x.storeId}</td><td>${x.dailyLimit}</td><td>${x.validDays} 天</td>
+    <td>${['ALL','PLATFORM'].includes(x.scope) ? '全部门店' : '门店 #' + x.storeId}</td><td>${x.dailyLimit}</td><td>${x.validDays} 天</td>
     <td><span class="tag ${x.status === 1 ? 'on' : 'off'}">${x.status === 1 ? '启用' : '停用'}</span></td>
     <td><button class="ghost" onclick="toggle(${x.id},${x.status === 1 ? 0 : 1})">${x.status === 1 ? '停用' : '启用'}</button></td>
   </tr>`).join('') || '<tr><td colspan="9" class="muted">暂无优惠券</td></tr>';

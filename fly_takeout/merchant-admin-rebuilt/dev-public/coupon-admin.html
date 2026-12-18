@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>优惠券管理 · 真香外卖</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef1f5; font-family: "Microsoft YaHei", Arial, sans-serif; color: #111827; }
+  header { height: 66px; background: #ffc200; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; }
+  header h1 { font-size: 21px; margin: 0; }
+  header nav a { color: #111827; text-decoration: none; margin-left: 22px; font-size: 13px; }
+  .wrap { max-width: 1180px; margin: 24px auto; padding: 0 18px; }
+  .card { background: #fff; border-radius: 10px; padding: 22px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  input, select { height: 38px; border: 1px solid #d1d5db; border-radius: 6px; padding: 0 12px; font-size: 13px; background: #fff; }
+  input.w180 { width: 180px; } input.w140 { width: 140px; } input.w110 { width: 110px; }
+  button { height: 38px; border: 0; border-radius: 6px; padding: 0 16px; background: #ffc200; font-weight: 700; cursor: pointer; }
+  button.ghost { background: #fff; border: 1px solid #d1d5db; font-weight: 400; }
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+  th, td { border-bottom: 1px solid #eef0f3; padding: 12px 10px; text-align: left; font-size: 13px; }
+  th { color: #6b7280; font-weight: 500; background: #fafafa; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+  .on { color: #15803d; background: #f0fdf4; } .off { color: #b91c1c; background: #fef2f2; }
+  .muted { color: #6b7280; font-size: 12px; }
+  .hint { margin-left: auto; color: #6b7280; font-size: 12px; }
+</style>
+</head>
+<body>
+<header id="topbar">
+  <h1>优惠券管理</h1>
+  <nav><a href="/review-admin.html">评价管理</a><a href="/store-accounts.html">门店账号</a><a href="/ops.html">AgentOps</a></nav>
+</header>
+<div class="wrap">
+  <div class="card">
+    <div class="row">
+      <input id="name" class="w180" placeholder="券名称，如：门店 5 元券">
+      <input id="amount" class="w110" placeholder="券金额" type="number" step="0.01">
+      <input id="minAmount" class="w110" placeholder="使用门槛" type="number" step="0.01">
+      <input id="dailyLimit" class="w110" placeholder="每日发放" type="number" value="50">
+      <input id="validDays" class="w110" placeholder="有效天数" type="number" value="7">
+      <select id="scope"><option value="STORE">本门店</option><option value="ALL">全部门店</option></select>
+      <button onclick="create()">新增优惠券</button>
+      <span class="hint">门店店长只能建本店券；总部账号可建全部门店券</span>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row"><strong>券模板</strong><span id="count" class="muted"></span><button class="ghost" style="margin-left:auto" onclick="load()">刷新</button></div>
+    <table>
+      <thead><tr><th>ID</th><th>名称</th><th>金额</th><th>门槛</th><th>范围</th><th>每日</th><th>有效</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</div>
+<script>
+if (location.search.includes('embed=1')) { document.getElementById('topbar').style.display = 'none'; }
+const token = () => (document.cookie.match(/(?:^|; )token=([^;]*)/) || [])[1] || '';
+async function api(path, opt = {}) {
+  const res = await fetch('/api' + path, { ...opt, headers: { 'Content-Type': 'application/json', token: token(), ...(opt.headers || {}) } });
+  const json = await res.json();
+  if (json.code !== 1) throw new Error(json.msg || '请求失败');
+  return json.data;
+}
+function fmt(v) { return v == null ? '-' : Number(v).toFixed(2); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function load() {
+  const rows = await api('/coupon/templates');
+  document.getElementById('count').textContent = '共 ' + rows.length + ' 张';
+  document.getElementById('rows').innerHTML = rows.map(x => `<tr>
+    <td>${x.id}</td><td>${esc(x.name)}</td><td>¥${fmt(x.amount)}</td><td>¥${fmt(x.minAmount)}</td>
+    <td>${['ALL','PLATFORM'].includes(x.scope) ? '全部门店' : '门店 #' + x.storeId}</td><td>${x.dailyLimit}</td><td>${x.validDays} 天</td>
+    <td><span class="tag ${x.status === 1 ? 'on' : 'off'}">${x.status === 1 ? '启用' : '停用'}</span></td>
+    <td><button class="ghost" onclick="toggle(${x.id},${x.status === 1 ? 0 : 1})">${x.status === 1 ? '停用' : '启用'}</button></td>
+  </tr>`).join('') || '<tr><td colspan="9" class="muted">暂无优惠券</td></tr>';
+}
+async function create() {
+  try {
+    const body = {
+      name: document.getElementById('name').value.trim(),
+      amount: document.getElementById('amount').value,
+      minAmount: document.getElementById('minAmount').value || 0,
+      dailyLimit: Number(document.getElementById('dailyLimit').value || 50),
+      validDays: Number(document.getElementById('validDays').value || 7),
+      scope: document.getElementById('scope').value
+    };
+    await api('/coupon/templates', { method: 'POST', body: JSON.stringify(body) });
+    await load();
+  } catch (e) { alert(e.message); }
+}
+async function toggle(id, status) {
+  try { await api('/coupon/templates/' + id + '/status?status=' + status, { method: 'PUT' }); await load(); }
+  catch (e) { alert(e.message); }
+}
+load().catch(e => alert(e.message));
+</script>
+</body>
+</html>

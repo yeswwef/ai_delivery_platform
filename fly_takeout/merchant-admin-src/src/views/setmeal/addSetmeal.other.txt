@@ -1,0 +1,22 @@
+import { render, staticRenderFns } from "./addSetmeal.vue?vue&type=template&id=29231afa&scoped=true&"
+import script from "./addSetmeal.vue?vue&type=script&lang=ts&"
+export * from "./addSetmeal.vue?vue&type=script&lang=ts&"
+import style0 from "./addSetmeal.vue?vue&type=style&index=0&lang=css&"
+import style1 from "./addSetmeal.vue?vue&type=style&index=1&lang=scss&"
+import style2 from "./addSetmeal.vue?vue&type=style&index=2&id=29231afa&lang=scss&scoped=true&"
+
+
+/* normalize component */
+import normalizer from "!../../../node_modules/vue-loader/lib/runtime/componentNormalizer.js"
+var component = normalizer(
+  script,
+  render,
+  staticRenderFns,
+  false,
+  null,
+  "29231afa",
+  null
+  
+)
+
+export default component.exports

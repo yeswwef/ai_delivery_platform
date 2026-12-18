@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 参谋 · 真香外卖</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eef1f5; font-family: "Microsoft YaHei", Arial, sans-serif; color: #111827; }
+  header { height: 66px; background: #ffc200; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; }
+  header h1 { font-size: 21px; margin: 0; }
+  header h1 small { font-size: 12px; font-weight: 400; color: #6b4d00; margin-left: 8px; }
+  header nav a { color: #111827; text-decoration: none; margin-left: 22px; font-size: 13px; }
+  .wrap { max-width: 1180px; margin: 22px auto; padding: 0 18px 30px; }
+  .toolbar { background: #fff; border-radius: 10px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+  select, input { height: 36px; border: 1px solid #d1d5db; border-radius: 6px; padding: 0 10px; font-size: 13px; background: #fff; }
+  button { height: 36px; border: 0; border-radius: 6px; padding: 0 14px; background: #ffc200; font-weight: 700; cursor: pointer; font-size: 13px; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .card { background: #fff; border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.04); }
+  .card h2 { font-size: 16px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .card h2 .tag { font-size: 11px; color: #6c5ce7; background: #f0edff; border-radius: 6px; padding: 2px 7px; font-weight: 600; }
+  .card h3 { font-size: 13px; margin: 14px 0 6px; color: #374151; }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .stat { background: #f9fafb; border: 1px solid #eef0f3; border-radius: 8px; padding: 10px 12px; }
+  .stat .k { color: #6b7280; font-size: 12px; }
+  .stat .v { font-size: 20px; font-weight: 800; margin-top: 2px; }
+  .cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+  .muted { color: #6b7280; font-size: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-block; padding: 3px 9px; background: #f3f4f6; border-radius: 999px; font-size: 12px; }
+  .chip.red { background: #fef2f2; color: #b91c1c; }
+  .chip.green { background: #f0fdf4; color: #15803d; }
+  .advice { margin-top: 14px; border-top: 1px dashed #e5e7eb; padding-top: 10px; }
+  .advice ul { margin: 6px 0 0; padding-left: 20px; }
+  .advice li { font-size: 13px; line-height: 1.8; }
+  .llm { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: #eef2ff; color: #4338ca; font-weight: 600; }
+  .llm.fallback { background: #fff7ed; color: #c2410c; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { border-bottom: 1px solid #eef0f3; padding: 9px 8px; text-align: left; font-size: 12.5px; }
+  th { color: #6b7280; font-weight: 500; background: #fafafa; }
+  .scroll { max-height: 420px; overflow: auto; }
+  .review-item { padding: 7px 0; border-bottom: 1px dashed #eef0f3; font-size: 12.5px; }
+  .empty { color: #9ca3af; font-size: 12px; padding: 8px 0; }
+  @media (max-width: 900px) { .stats { grid-template-columns: repeat(2, 1fr); } .cols { grid-template-columns: 1fr; } }
+
+  .chat-layout { display: grid; grid-template-columns: 230px 1fr; gap: 16px; }
+  .conv-item { padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 12.5px; margin-bottom: 4px; border: 1px solid transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .conv-item:hover { background: #f9fafb; }
+  .conv-item.active { background: #fff7d6; border-color: #ffd24d; font-weight: 700; }
+  .conv-list { max-height: 460px; overflow: auto; border-right: 1px solid #eef0f3; padding-right: 10px; }
+  .chat-box { display: flex; flex-direction: column; }
+  .chat-messages { height: 430px; overflow: auto; padding: 10px; background: #fafafa; border-radius: 8px; border: 1px solid #eef0f3; }
+  .msg { display: flex; margin-bottom: 10px; }
+  .msg.user { justify-content: flex-end; }
+  .msg .bubble { max-width: 82%; padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.68; white-space: pre-wrap; word-break: break-word; }
+  .msg.assistant .bubble { background: #fff; border: 1px solid #e9edf2; }
+  .msg.user .bubble { background: #ffc200; color: #111827; }
+  .msg .meta { display: block; font-size: 11px; color: #6b7280; margin-top: 5px; }
+  .chat-input { display: flex; gap: 8px; margin-top: 10px; }
+  .chat-input textarea { flex: 1; min-height: 54px; max-height: 120px; resize: vertical; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit; line-height: 1.5; }
+  .quick { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .quick button { height: 28px; padding: 0 10px; background: #f3f4f6; font-weight: 500; font-size: 12px; }
+  .constraints-line { margin-top: 6px; font-size: 12px; color: #6b7280; }
+  .card h2 button { margin-left: auto; }
+  @media (max-width: 900px) { .chat-layout { grid-template-columns: 1fr; } .conv-list { max-height: 160px; border-right: 0; } }
+
+</style>
+</head>
+<body>
+<header id="topbar">
+  <h1>AI 参谋 <small>商家 Copilot · 数字全部来自确定性 SQL</small></h1>
+  <nav>
+    <a href="/review-admin.html">评价管理</a>
+    <a href="/coupon-admin.html">优惠券管理</a>
+    <a href="/ops.html">AgentOps</a>
+    <a href="/">商户端</a>
+  </nav>
+</header>
+<div class="wrap">
+  <div class="toolbar">
+    <label class="muted">统计范围
+      <select id="days" onchange="loadAll()">
+        <option value="7" selected>近 7 天</option>
+        <option value="14">近 14 天</option>
+        <option value="30">近 30 天</option>
+        <option value="90">近 90 天</option>
+      </select>
+    </label>
+    <button id="refreshBtn" onclick="loadAll()">刷新</button>
+    <span class="muted" id="scopeTip"></span>
+  </div>
+
+
+  <div class="card">
+    <h2>AI 参谋对话 <span class="tag">/admin/copilot/chat</span><span class="llm" id="chatLlm">多轮 · 注入数据快照</span>
+      <button type="button" onclick="newConversation()">新建对话</button>
+    </h2>
+    <div class="chat-layout">
+      <div>
+        <div class="muted" style="margin-bottom:6px">历史会话</div>
+        <div class="conv-list" id="convList"><div class="empty">暂无会话</div></div>
+      </div>
+      <div class="chat-box">
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="quick" id="quickPrompts"></div>
+        <div class="chat-input">
+          <textarea id="chatInput" placeholder="例如：为什么订单少？我不想降价，还有别的办法吗？预算 500 元怎么做活动？" onkeydown="if(event.ctrlKey&&event.key==='Enter'){event.preventDefault();sendChat();}"></textarea>
+          <button type="button" id="sendBtn" onclick="sendChat()">发送</button>
+        </div>
+        <div class="constraints-line" id="chatConstraints">已记录约束：无</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>经营简报 <span class="tag">/admin/copilot/brief</span><span class="llm" id="briefLlm"></span></h2>
+    <div class="stats" id="briefMetrics"></div>
+    <div class="cols">
+      <div>
+        <h3>热销 Top</h3>
+        <div class="chips" id="topDishes"></div>
+        <h3>零销量在售菜品（按所选范围）</h3>
+        <div class="chips" id="slowDishes"></div>
+        <div class="muted" id="lowMarginNote" style="margin-top:8px"></div>
+      </div>
+      <div>
+        <h3>评价概况</h3>
+        <div id="briefReviews" class="muted"></div>
+        <h3>时间范围</h3>
+        <div id="briefRange" class="muted"></div>
+      </div>
+    </div>
+    <div class="advice">
+      <h3>AI 建议</h3>
+      <ul id="briefAdvices"></ul>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>菜单建议 <span class="tag">/admin/copilot/menu-advice</span><span class="llm" id="menuLlm"></span></h2>
+    <div class="stats" id="menuCounts"></div>
+    <div class="cols">
+      <div>
+        <h3>菜品销量明细（按销量倒序）</h3>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>ID</th><th>菜品</th><th>分类</th><th>价格</th><th>状态</th><th>销量</th></tr></thead>
+            <tbody id="dishBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <div class="advice" style="margin-top:0;border-top:0;padding-top:0">
+          <h3 style="margin-top:0">AI 建议</h3>
+          <ul id="menuAdvices"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>评价洞察 <span class="tag">/admin/copilot/review-insights</span><span class="llm" id="reviewLlm"></span></h2>
+    <div class="stats" id="reviewStats"></div>
+    <div class="cols">
+      <div>
+        <h3>差评标签 Top</h3>
+        <div class="chips" id="badTags"></div>
+        <h3>最近差评内容</h3>
+        <div id="recentBad"></div>
+      </div>
+      <div>
+        <div class="advice" style="margin-top:0;border-top:0;padding-top:0">
+          <h3 style="margin-top:0">AI 建议</h3>
+          <ul id="reviewAdvices"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>活动建议 <span class="tag">/admin/copilot/campaign-advice</span><span class="llm" id="campaignLlm"></span></h2>
+    <div class="stats" id="campaignMetrics"></div>
+    <h3>当前启用优惠券模板</h3>
+    <table>
+      <thead><tr><th>ID</th><th>券名</th><th>面额</th><th>门槛</th><th>范围</th><th>每日发放</th><th>有效天数</th></tr></thead>
+      <tbody id="tplBody"></tbody>
+    </table>
+    <div class="advice">
+      <h3>AI 建议</h3>
+      <ul id="campaignAdvices"></ul>
+    </div>
+  </div>
+</div>
+<script>
+if (location.search.includes('embed=1')) { document.getElementById('topbar').style.display = 'none'; }
+const API = '/api/copilot';
+const token = () => (document.cookie.match(/(?:^|; )token=([^;]*)/) || [])[1] || '';
+async function api(path, opts) {
+  const o = opts || {};
+  const headers = { token: token() };
+  if (o.body) headers['Content-Type'] = 'application/json';
+  const res = await fetch(API + path, { method: o.method || 'GET', credentials: 'same-origin', headers, body: o.body ? JSON.stringify(o.body) : undefined });
+  if (res.status === 401) { throw new Error('登录已过期，请先登录商户端'); }
+  const text = await res.text();
+  let json;
+  try { json = JSON.parse(text); }
+  catch (e) { throw new Error('后端服务正在启动或暂不可用，请稍后点「刷新」重试'); }
+  if (!json || json.code !== 1) {
+      if (json && json.status === 404) { throw new Error('接口不存在（404），请重启后端加载最新代码'); }
+      throw new Error((json && (json.msg || json.error)) || ('请求失败' + (json && json.status ? '（HTTP ' + json.status + '）' : '')));
+    }
+  return json.data;
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function money(v) { return '¥' + Number(v || 0).toFixed(2); }
+function fmtTime(v) {
+  if (!v) return '-';
+  if (Array.isArray(v)) return `${v[0]}-${String(v[1]).padStart(2,'0')}-${String(v[2]).padStart(2,'0')} ${String(v[3]).padStart(2,'0')}:${String(v[4]).padStart(2,'0')}`;
+  return String(v).replace('T', ' ').slice(0, 16);
+}
+function stat(k, v) { return `<div class="stat"><div class="k">${esc(k)}</div><div class="v">${v}</div></div>`; }
+function chip(text, cls) { return `<span class="chip ${cls || ''}">${esc(text)}</span>`; }
+function llmTag(el, used) {
+  const node = document.getElementById(el);
+  node.textContent = used ? 'LLM 生成建议' : '模板兜底（LLM 不可用）';
+  node.className = 'llm' + (used ? '' : ' fallback');
+}
+function renderAdvices(id, rows) {
+  const box = document.getElementById(id);
+  box.innerHTML = (rows || []).length ? rows.map(x => `<li>${esc(x)}</li>`).join('') : '<li class="muted">暂无建议</li>';
+}
+function renderBrief(b) {
+  const m = b.metrics || {};
+  document.getElementById('scopeTip').textContent = `当前范围：${b.storeScope === 'ALL' ? '全部门店（平台视角）' : '门店 #' + b.storeId} · 生成时间 ${fmtTime(b.end)}`;
+  document.getElementById('briefMetrics').innerHTML =
+    stat('订单总数', m.orderCount ?? 0) +
+    stat('有效订单（已完成）', m.validOrderCount ?? 0) +
+    stat('营业额 GMV', money(m.gmv)) +
+    stat('完成率', (m.completionRate ?? 0) + '%') +
+    stat('平均客单价', money(m.avgOrderAmount)) +
+    stat('已取消', m.cancelledCount ?? 0) +
+    stat('待付款', m.waitingPayment ?? 0) +
+    stat('待接单', m.waitingAccept ?? 0) +
+    stat('已接单', m.accepted ?? 0) +
+    stat('派送中', m.delivering ?? 0);
+  document.getElementById('topDishes').innerHTML = (b.topDishes || []).length
+    ? b.topDishes.map(x => chip(`${x.name} ×${x.quantity}`, 'green')).join('')
+    : '<span class="muted">所选范围内暂无已完成订单</span>';
+  document.getElementById('slowDishes').innerHTML = (b.slowDishes || []).length
+    ? b.slowDishes.map(x => chip(x.name)).join('')
+    : '<span class="muted">没有零销量在售菜品</span>';
+  document.getElementById('lowMarginNote').textContent = b.lowMarginNote || '';
+  const r = b.reviews || {};
+  document.getElementById('briefReviews').textContent =
+    `已通过评价 ${r.total ?? 0} 条 · 均分 ${Number(r.avgStar || 0).toFixed(2)} · 好评(4-5星) ${r.goodCount ?? 0} · 差评(1-2星) ${r.badCount ?? 0} · 好评率 ${r.goodRate ?? 0}%`;
+  document.getElementById('briefRange').textContent = `${b.begin || ''}  ~  ${b.end || ''}`;
+  renderAdvices('briefAdvices', b.advices);
+  llmTag('briefLlm', b.llmUsed);
+}
+function renderMenu(d) {
+  const dc = d.dishCounts || {}, sc = d.setmealCounts || {};
+  document.getElementById('menuCounts').innerHTML =
+    stat('菜品在售', dc.onSale ?? 0) +
+    stat('菜品停售', dc.offSale ?? 0) +
+    stat('套餐在售', sc.onSale ?? 0) +
+    stat('套餐停售', sc.offSale ?? 0) +
+    stat('菜品总数', (d.dishes || []).length);
+  document.getElementById('dishBody').innerHTML = (d.dishes || []).length
+    ? d.dishes.map(x => `<tr>
+        <td>${x.id}</td><td>${esc(x.name)}</td><td>${esc(x.categoryName || '-')}</td>
+        <td>${money(x.price)}</td>
+        <td>${x.status === 1 ? '<span class="chip green">在售</span>' : '<span class="chip red">停售</span>'}</td>
+        <td><b>${x.sales ?? 0}</b></td>
+      </tr>`).join('')
+    : '<tr><td colspan="6" class="empty">暂无菜品</td></tr>';
+  renderAdvices('menuAdvices', d.advices);
+  llmTag('menuLlm', d.llmUsed);
+}
+function renderReviews(r) {
+  const s = r.stats || {};
+  document.getElementById('reviewStats').innerHTML =
+    stat('已通过评价', s.total ?? 0) +
+    stat('平均星级', Number(s.avgStar || 0).toFixed(2)) +
+    stat('好评（4-5星）', s.goodCount ?? 0) +
+    stat('差评（1-2星）', s.badCount ?? 0) +
+    stat('好评率', (s.goodRate ?? 0) + '%');
+  document.getElementById('badTags').innerHTML = (r.badTags || []).length
+    ? r.badTags.map(x => chip(`${x.tag} ×${x.count}`, 'red')).join('')
+    : '<span class="muted">暂无差评标签</span>';
+  document.getElementById('recentBad').innerHTML = (r.recentBad || []).length
+    ? r.recentBad.map(x => `<div class="review-item"><b>${'★'.repeat(Number(x.star || 0))}</b> ${esc(x.content || '（无文字评价）')} <span class="muted">${fmtTime(x.createdAt)}</span></div>`).join('')
+    : '<div class="muted">暂无差评</div>';
+  renderAdvices('reviewAdvices', r.advices);
+  llmTag('reviewLlm', r.llmUsed);
+}
+function renderCampaign(c) {
+  document.getElementById('campaignMetrics').innerHTML =
+    stat('有效订单', c.validOrderCount ?? 0) +
+    stat('营业额 GMV', money(c.gmv)) +
+    stat('平均客单价', money(c.avgOrderAmount)) +
+    stat('启用券模板', (c.couponTemplates || []).length) +
+    stat('统计天数', c.days ?? 0);
+  document.getElementById('tplBody').innerHTML = (c.couponTemplates || []).length
+    ? c.couponTemplates.map(x => `<tr>
+        <td>${x.id}</td><td>${esc(x.name)}</td><td>${money(x.amount)}</td><td>${money(x.minAmount)}</td>
+        <td>${['ALL','PLATFORM'].includes(x.scope) ? '全部门店' : '门店 #' + x.storeId}</td>
+        <td>${x.dailyLimit ?? '-'}</td><td>${x.validDays ?? '-'} 天</td>
+      </tr>`).join('')
+    : '<tr><td colspan="7" class="empty">暂无启用的优惠券模板</td></tr>';
+  renderAdvices('campaignAdvices', c.advices);
+  llmTag('campaignLlm', c.llmUsed);
+}
+async function loadAll() {
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true; btn.textContent = '加载中…';
+  const d = document.getElementById('days').value;
+  try {
+    const [b, m, r, c] = await Promise.all([
+      api('/brief?days=' + d),
+      api('/menu-advice?days=' + d),
+      api('/review-insights'),
+      api('/campaign-advice?days=' + d)
+    ]);
+    renderBrief(b); renderMenu(m); renderReviews(r); renderCampaign(c);
+  } catch (e) {
+    document.getElementById('briefMetrics').innerHTML = `<div class="muted">加载失败：${esc(e.message)}</div>`;
+    if (!loadAll._retried && String(e.message).includes('正在启动')) {
+      loadAll._retried = true; btn.disabled = false; btn.textContent = '刷新';
+      setTimeout(loadAll, 2500);
+      return;
+    }
+  } finally {
+    btn.disabled = false; btn.textContent = '刷新';
+  }
+}
+
+const QUICK_PROMPTS = ['为什么最近订单少？', '我不想降价，还有别的办法吗？', '预算 500 元怎么做活动？', '哪些菜应该下架？'];
+let currentConversationId = null;
+let chatSending = false;
+
+function chatInitialHint() {
+  document.getElementById('chatMessages').innerHTML =
+    '<div class="msg assistant"><div class="bubble">你好，我是商家 AI 参谋。可以基于本店真实经营数据多轮对话：不认同建议可以直接反驳，也可以补充长期约束（如“不降价”“预算 500 元”）。<span class="meta">数字全部来自确定性 SQL，模型只做解释和建议</span></div></div>';
+}
+function renderQuick() {
+  const box = document.getElementById('quickPrompts');
+  box.innerHTML = QUICK_PROMPTS.map(q => `<button type="button" onclick="quickAsk(this)" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+}
+function quickAsk(btn) {
+  document.getElementById('chatInput').value = btn.getAttribute('data-q');
+  sendChat();
+}
+function addBubble(role, content, meta) {
+  const box = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.innerHTML = `<div class="bubble">${esc(content || '')}${meta ? `<span class="meta">${esc(meta)}</span>` : ''}</div>`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+function renderConstraints(list) {
+  const text = (list && list.length) ? list.join('、') : '无';
+  document.getElementById('chatConstraints').textContent = '已记录约束：' + text;
+}
+function parseConstraintsJson(raw) {
+  if (!raw) return [];
+  try { const v = JSON.parse(raw); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+function renderConversations(rows) {
+  const box = document.getElementById('convList');
+  if (!rows || !rows.length) { box.innerHTML = '<div class="empty">暂无会话</div>'; return; }
+  box.innerHTML = rows.map(r => {
+    const title = r.title || ('会话 #' + r.id);
+    return `<div class="conv-item ${Number(r.id) === Number(currentConversationId) ? 'active' : ''}" title="${esc(title)}" onclick="loadConversation(${Number(r.id)})">${esc(title)}<div class="muted" style="font-size:11px" data-id="${Number(r.id)}"></div></div>`;
+  }).join('');
+  rows.forEach(r => {
+    const node = box.querySelector('.conv-item [data-id="' + Number(r.id) + '"]');
+    if (node) node.textContent = fmtTime(r.updatedAt) + ' · ' + (r.days || 7) + '天';
+  });
+}
+async function refreshConversations() {
+  try {
+    const rows = await api('/conversations');
+    renderConversations(rows);
+  } catch (e) { /* 会话列表加载失败不阻塞主页面 */ }
+}
+async function loadConversation(id) {
+  try {
+    currentConversationId = id;
+    const [msgs, rows] = await Promise.all([api('/conversations/' + id + '/messages'), api('/conversations')]);
+    const box = document.getElementById('chatMessages');
+    box.innerHTML = '';
+    if (!msgs || !msgs.length) {
+      chatInitialHint();
+    } else {
+      msgs.forEach(m => {
+        let meta = '';
+        if (m.role === 'assistant' && m.metaJson) {
+          try {
+            const mm = JSON.parse(m.metaJson);
+            meta = (mm.llmUsed ? 'LLM 生成' : '模板兜底') + (mm.latencyMs != null ? ' · ' + mm.latencyMs + 'ms' : '');
+          } catch (e) { /* ignore */ }
+        }
+        addBubble(m.role === 'user' ? 'user' : 'assistant', m.content, meta);
+      });
+    }
+    const conv = (rows || []).find(r => Number(r.id) === Number(id));
+    renderConstraints(conv ? parseConstraintsJson(conv.constraintsJson) : []);
+    renderConversations(rows);
+  } catch (e) {
+    document.getElementById('chatMessages').innerHTML = `<div class="msg assistant"><div class="bubble">会话加载失败：${esc(e.message)}</div></div>`;
+  }
+}
+function newConversation() {
+  currentConversationId = null;
+  document.getElementById('chatMessages').innerHTML = '';
+  chatInitialHint();
+  renderConstraints([]);
+  refreshConversations();
+  document.getElementById('chatInput').focus();
+}
+async function sendChat() {
+  if (chatSending) return;
+  const input = document.getElementById('chatInput');
+  const text = (input.value || '').trim();
+  if (!text) return;
+  chatSending = true;
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true; btn.textContent = '发送中…';
+  input.value = '';
+  addBubble('user', text, '');
+  const loading = addBubble('assistant', '正在结合本店数据思考…', '');
+  try {
+    const res = await api('/chat', { method: 'POST', body: { conversationId: currentConversationId, message: text, days: Number(document.getElementById('days').value) } });
+    loading.remove();
+    addBubble('assistant', res.answer, (res.llmUsed ? 'LLM 生成' : '模板兜底') + (res.latencyMs != null ? ' · ' + res.latencyMs + 'ms' : ''));
+    const newId = res.conversationId;
+    currentConversationId = newId;
+    renderConstraints(res.constraints || []);
+    const llmTagEl = document.getElementById('chatLlm');
+    llmTagEl.textContent = res.llmUsed ? 'LLM 生成建议' : '模板兜底（LLM 不可用）';
+    llmTagEl.className = 'llm' + (res.llmUsed ? '' : ' fallback');
+    const rows = await api('/conversations');
+    renderConversations(rows);
+  } catch (e) {
+    loading.remove();
+    addBubble('assistant', '发送失败：' + e.message, '');
+  } finally {
+    chatSending = false;
+    btn.disabled = false; btn.textContent = '发送';
+  }
+}
+async function initChat() {
+  chatInitialHint();
+  renderQuick();
+  await refreshConversations();
+  const rows = await api('/conversations').catch(() => []);
+  if (rows && rows.length) {
+    await loadConversation(rows[0].id);
+  }
+}
+
+loadAll();
+initChat();
+</script>
+</body>
+</html>

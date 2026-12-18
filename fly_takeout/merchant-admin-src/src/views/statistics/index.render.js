@@ -1,0 +1,4 @@
+var render = function () {var _vm=this;var _h=_vm.$createElement;var _c=_vm._self._c||_h;return _c('div',{staticClass:"dashboard-container home"},[_c('TitleIndex',{attrs:{"flag":_vm.flag,"tateData":_vm.tateData},on:{"sendTitleInd":_vm.getTitleNum}}),_c('div',{staticClass:"homeMain"},[_c('TurnoverStatistics',{attrs:{"turnoverdata":_vm.turnoverData}}),_c('UserStatistics',{attrs:{"userdata":_vm.userData}})],1),_c('div',{staticClass:"homeMain homecon"},[_c('OrderStatistics',{attrs:{"orderdata":_vm.orderData,"overviewData":_vm.overviewData}}),_c('Top',{attrs:{"top10data":_vm.top10Data}})],1)],1)}
+var staticRenderFns = []
+
+export { render, staticRenderFns }

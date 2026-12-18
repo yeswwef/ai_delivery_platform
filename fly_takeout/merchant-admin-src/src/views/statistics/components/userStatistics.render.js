@@ -1,0 +1,4 @@
+var render = function () {var _vm=this;var _h=_vm.$createElement;var _c=_vm._self._c||_h;return _vm._m(0)}
+var staticRenderFns = [function () {var _vm=this;var _h=_vm.$createElement;var _c=_vm._self._c||_h;return _c('div',{staticClass:"container"},[_c('h2',{staticClass:"homeTitle"},[_vm._v("用户统计")]),_c('div',{staticClass:"charBox"},[_c('div',{staticStyle:{"width":"100%","height":"320px"},attrs:{"id":"usermain"}}),_c('ul',{staticClass:"orderListLine user"},[_c('li',{staticClass:"one"},[_c('span'),_vm._v("用户总量（个）")]),_c('li',{staticClass:"three"},[_c('span'),_vm._v("新增用户（个）")])])])])}]
+
+export { render, staticRenderFns }

@@ -1,0 +1,4 @@
+var render = function () {var _vm=this;var _h=_vm.$createElement;var _c=_vm._self._c||_h;return _c('div',{staticClass:"tab-change"},_vm._l((_vm.changedOrderList),function(item){return _c('div',{key:item.value,staticClass:"tab-item",class:{ active: item.value === _vm.activeIndex },on:{"click":function($event){return _vm.tabChange(item.value)}}},[_c('el-badge',{staticClass:"item",class:{'special-item':item.num<10},attrs:{"value":item.num > 99 ? '99+' : item.num,"hidden":!([2, 3, 4].includes(item.value) && item.num)}},[_vm._v("\n      "+_vm._s(item.label)+"\n    ")])],1)}),0)}
+var staticRenderFns = []
+
+export { render, staticRenderFns }

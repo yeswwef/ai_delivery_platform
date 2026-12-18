@@ -1,0 +1,8 @@
+import './main'
+import './dashboard'
+import './pay'
+import './inform'
+import './employee'
+import './hamburger'
+import './vip'
+import './shop'

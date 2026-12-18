@@ -1,0 +1,4 @@
+var render = function () {var _vm=this;var _h=_vm.$createElement;var _c=_vm._self._c||_h;return _c('div',{staticClass:"selectInput"},[_c('el-input',{staticStyle:{"width":"100%"},attrs:{"type":"text","placeholder":"请选择口味","clearable":"","readonly":""},on:{"focus":function($event){return _vm.selectFlavor(true)},"blur":function($event){return _vm.outSelect(false)}},model:{value:(_vm.value),callback:function ($$v) {_vm.value=$$v},expression:"value"}}),(_vm.mak && _vm.dishFlavorsData.length)?_c('div',{staticClass:"flavorSelect"},[_vm._l((_vm.dishFlavorsData),function(it,ind){return _c('span',{key:ind,staticClass:"items",on:{"click":function($event){return _vm.checkOption(it, ind)}}},[_vm._v(_vm._s(it.name))])}),(_vm.dishFlavorsData == [])?_c('span',{staticClass:"none"},[_vm._v("无数据")]):_vm._e()],2):_vm._e()],1)}
+var staticRenderFns = []
+
+export { render, staticRenderFns }
