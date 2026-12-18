@@ -19,25 +19,6 @@
 
 > `start-env.bat` 不会自动重建应用镜像（本机网络不一定能拉取基础镜像）；只有改了后端代码或 Dockerfile 才需要重建，见下文「改了代码怎么更新」。
 
-### 访问地址与演示账号
-
-| 入口 | 地址 | 账号 |
-|---|---|---|
-| 用户端 H5 | <http://localhost/user/> | `demo` / `123456` |
-| 用户端 H5（PC 手机壳页） | <http://localhost/user/static/pc.html> | 同上 |
-| AI 点餐页 | <http://localhost/user/#/pages/ai/index> | 同上 |
-| 商家端后台 | <http://localhost/> | `admin` / `Zhenxiang@2026!` |
-| AI 运营台 | <http://localhost/ops.html> | 同上 |
-| AI 知识库 | <http://localhost/rag-admin.html> | 同上 |
-| 其他管理页 | `refund-admin.html` / `review-admin.html` / `coupon-admin.html` / `store-accounts.html` | 同上 |
-| 平台管理端 | <http://localhost/platform/> | `admin` / `Zhenxiang@2026!` |
-| 健康检查 | <http://localhost/api/actuator/health> | 应返回 `{"status":"UP"}` |
-
-> 这些是本地演示用初始口令；部署到公网前请改密并更换 `deploy/.env` 中的密钥。
->
-> 注意：`http://localhost/` 是商家端后台；如果打开 `http://localhost/static/pc.html` 会落到商家端 SPA 并显示白屏——用户端手机壳页是 `/user/static/pc.html`，不要漏掉 `/user/` 前缀。
-> Docker 模式下不需要打开 IDEA、HBuilderX、本机 Nginx 或本机 MySQL；只要 Docker Desktop 在运行且原 MySQL `192.168.40.133:3306` 可达，双击 `start-env.bat` 即可（脚本会先检查数据库）。
-
 ## Docker Desktop 怎么用（最简版）
 
 Docker Desktop 只是一个**后台引擎**，日常不用在它的界面里点来点去：
