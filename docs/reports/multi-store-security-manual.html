@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>多门店权限与租户隔离 · 完成度与剩余步骤说明书</title>
+<style>
+  @page { size:A4; margin:16mm 15mm 14mm; }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Microsoft YaHei","PingFang SC",-apple-system,sans-serif;color:#111827;font-size:10pt;line-height:1.75}
+  h1{font-size:26pt;line-height:1.25;margin:0 0 5mm}
+  h2{font-size:15pt;margin:8mm 0 3mm;padding-bottom:2mm;border-bottom:2px solid #f5a623;break-after:avoid}
+  h3{font-size:11pt;margin:5mm 0 2mm;color:#374151;break-after:avoid}
+  p{margin:0 0 3mm}
+  .muted{color:#6b7280;font-size:9pt}
+  .cover{height:245mm;display:flex;flex-direction:column;justify-content:space-between;padding:12mm;border-radius:8mm;color:#fff;background:radial-gradient(circle at 80% 15%,#6b4b16 0,#111827 45%,#0b1220 100%)}
+  .cover .tag{color:#f5a623;font-size:11pt;letter-spacing:1px}
+  .cover h1{margin-top:55mm}
+  .cover .sub{font-size:12pt;color:rgba(255,255,255,.82)}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8mm}
+  .chip{border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:4px 9px;font-size:8.5pt;color:rgba(255,255,255,.85)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:8pt;font-weight:700}
+  .done{background:#ecfdf5;color:#047857}.part{background:#fffbeb;color:#92400e}.todo{background:#fef2f2;color:#b91c1c}
+  table{width:100%;border-collapse:collapse;font-size:9pt;margin:3mm 0 4mm}
+  th,td{border:1px solid #e5e7eb;padding:2.4mm 2.6mm;vertical-align:top;text-align:left}
+  th{background:#111827;color:#fff;font-weight:600}
+  tr:nth-child(even) td{background:#fafafa}
+  .kpi{display:flex;gap:4mm;margin:4mm 0}
+  .kpi div{flex:1;background:#f9fafb;border:1px solid #eef0f3;border-radius:3mm;padding:4mm}
+  .kpi b{display:block;font-size:20pt;color:#b45309}
+  .box{background:#fffbeb;border:1px solid #fde68a;border-radius:3mm;padding:4mm;margin:4mm 0}
+  .box.red{background:#fef2f2;border-color:#fecaca}.box.green{background:#ecfdf5;border-color:#bbf7d0}
+  ul,ol{margin:0 0 3mm 5mm;padding:0}li{margin-bottom:1.4mm}
+  code{background:#f3f4f6;border-radius:3px;padding:1px 4px;font-family:Consolas,monospace;font-size:8.6pt}
+  pre{background:#111827;color:#e5e7eb;border-radius:3mm;padding:4mm;font-size:8.3pt;line-height:1.55;overflow:auto;white-space:pre-wrap}
+  .pb{page-break-before:always}
+  .small{font-size:8.5pt;color:#6b7280}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="tag">真香外卖 · MULTI-STORE SECURITY</div>
+  <div>
+    <h1>多门店权限与<br>租户隔离</h1>
+    <div class="sub">完成度评估 · 剩余步骤 · 验收标准</div>
+    <div class="chips">
+      <span class="chip">V36 RBAC</span><span class="chip">门店数据隔离</span><span class="chip">平台/商户分离</span><span class="chip">Token 失效</span><span class="chip">审计</span>
+    </div>
+  </div>
+  <div class="small" style="color:rgba(255,255,255,.55)">v1.0 · 2026-12-10 · 只写已落地，不把设计写成完成</div>
+</div>
+
+<div class="pb"></div>
+<h2>01 结论：完成到什么程度</h2>
+<div class="box">
+  <b>一句话结论：</b>“单商户 + 多门店”的 RBAC 和门店级数据隔离主线已经跑通，但还不是完整的租户隔离，也还没有做到“所有接口统一强制数据范围”。<br>
+  可以对外讲：平台/商户/门店三层账号、角色权限、门店数据隔离、token 失效、审计。<br>
+  不能讲：多租户 SaaS、行级安全、所有接口 100% 隔离。
+</div>
+<div class="kpi">
+  <div><b>65%</b><span class="small">权限与隔离整体</span></div>
+  <div><b>80%</b><span class="small">角色/菜单/接口权限</span></div>
+  <div><b>70%</b><span class="small">门店数据隔离</span></div>
+  <div><b>35%</b><span class="small">多租户/多商户</span></div>
+</div>
+
+<h3>分项完成度</h3>
+<table>
+<tr><th>能力</th><th>状态</th><th>说明</th></tr>
+<tr><td>RBAC 角色/权限模型</td><td><span class="badge done">基本完成</span></td><td>V36：4 角色、17 权限、角色权限表、员工 role_code</td></tr>
+<tr><td>平台/商户/门店账号分层</td><td><span class="badge done">基本完成</span></td><td>平台管理员、门店店长、店员；一账号绑一门店</td></tr>
+<tr><td>接口功能权限</td><td><span class="badge part">部分完成</span></td><td>核心控制器有 @RequirePermission，仍有 9 个控制器未覆盖</td></tr>
+<tr><td>门店级数据隔离</td><td><span class="badge part">部分完成</span></td><td>订单/菜单/评价/券/员工主链路已做，报告/AI/知识库仍有缺口</td></tr>
+<tr><td>Token 失效/账号停用</td><td><span class="badge done">基本完成</span></td><td>status + token_version 校验；旧 token 401</td></tr>
+<tr><td>平台超管跨店</td><td><span class="badge part">部分完成</span></td><td>平台只读接口已隔离；平台账号仍绑 store1，存在误用风险</td></tr>
+<tr><td>审计</td><td><span class="badge part">部分完成</span></td><td>写操作和权限拒绝有日志；读操作、导出、防篡改未做</td></tr>
+<tr><td>多商户租户</td><td><span class="badge todo">未完成</span></td><td>当前是单商户多门店；merchant 维度未真正使用</td></tr>
+<tr><td>前端按角色隐藏菜单/按钮</td><td><span class="badge todo">未完成</span></td><td>商户端仍是同一套菜单，靠后端 403 兜底</td></tr>
+<tr><td>自动化权限回归测试</td><td><span class="badge todo">未完成</span></td><td>目前只有手工验证</td></tr>
+</table>
+
+<div class="pb"></div>
+<h2>02 已经完成的机制</h2>
+
+<h3>2.1 数据模型</h3>
+<pre>employee: + role_code, + token_version
+sys_role(code, name, data_scope)
+sys_permission(code, name, type)
+sys_role_permission(role_code, perm_code)
+audit_log(employee_id, merchant_id, store_id, action, resource, result, ...)</pre>
+<p>四个角色：<code>PLATFORM_ADMIN</code>、<code>MERCHANT_OWNER</code>、<code>STORE_MANAGER</code>、<code>STORE_STAFF</code>。平台管理员数据范围 <code>PLATFORM</code>，店长/店员 <code>STORE</code>。</p>
+
+<h3>2.2 登录与上下文</h3>
+<p>登录签发 JWT 时写入：<code>empId</code>、<code>merchantId</code>、<code>storeId</code>、<code>role</code>、<code>dataScope</code>、<code>tokenVersion</code>。<br>
+<code>JwtTokenAdminInterceptor</code> 每次请求校验：账号存在、<code>status=1</code>、<code>tokenVersion</code> 一致；通过后写入 <code>BaseContext</code>。旧 token 缺少 role/dataScope 直接 401。</p>
+
+<h3>2.3 接口权限</h3>
+<p><code>PermissionInterceptor</code> 读取方法/类上的 <code>@RequirePermission</code>，查 <code>sys_role_permission</code>；无权限返回 403，并写一条 <code>PERMISSION_DENIED</code> 审计。</p>
+<p>已覆盖的核心控制器：订单、菜品、员工、门店、平台订单、平台审计、平台券、门店账号（手工校验）。</p>
+
+<h3>2.4 门店数据隔离</h3>
+<ul>
+  <li>订单/退款/评价/团购/优惠券：查询和写操作使用 <code>BaseContext.getStoreId()</code> 做门店条件。</li>
+  <li>菜单：分类、菜品、套餐的增删改查带 <code>store_id</code>；门店只能看自己的菜单。</li>
+  <li>员工：门店管理员只能看/改本门店员工。</li>
+  <li>平台跨店：<code>/admin/platform/orders</code>、<code>/admin/platform/*</code> 只允许 <code>platform:cross-store</code>。</li>
+  <li>前端：平台端 token 必须是 <code>PLATFORM_ADMIN</code>，否则跳登录/商户端。</li>
+</ul>
+
+<div class="pb"></div>
+<h2>03 还没完成的部分（重点）</h2>
+
+<h3>3.1 权限覆盖不完整</h3>
+<p>以下控制器目前 <b>没有 @RequirePermission</b>，任何已登录员工都可能调用：</p>
+<table>
+<tr><th>控制器</th><th>风险</th></tr>
+<tr><td>CategoryController</td><td>店员可新增/修改分类，只要知道门店上下文</td></tr>
+<tr><td>SetmealController</td><td>店员可维护套餐</td></tr>
+<tr><td>ShopController</td><td>店员可改营业状态</td></tr>
+<tr><td>ReportController</td><td>店员可看营业额/报表</td></tr>
+<tr><td>WorkSpaceController</td><td>店员可看工作台统计</td></tr>
+<tr><td>GroupAdminController</td><td>店员可操作团购后台</td></tr>
+<tr><td>AiOpsController</td><td>店员可看 AI 运行/评测</td></tr>
+<tr><td>AdminRagController</td><td>店员可上传/删除知识库</td></tr>
+<tr><td>CommonController</td><td>文件上传等公共能力未细分</td></tr>
+</table>
+
+<h3>3.2 数据范围没有统一强制</h3>
+<p>当前靠每个 Service 手写 <code>requireStoreId()</code>，不是框架级强制。新增一个查询忘记加 <code>store_id</code> 就会越权。<br>
+缺少：MyBatis 数据范围拦截器、统一 <code>DataScopeService</code>、行级安全策略、越权自动化测试。</p>
+
+<h3>3.3 平台管理员仍绑定 store1</h3>
+<p><code>admin</code> 员工记录 <code>store_id=1</code>，靠 <code>role=PLATFORM_ADMIN</code> 走平台接口。若误调用商户接口，可能被当成金山店管理员，而不是“无门店上下文”。<br>
+应改为：平台账号 <code>store_id=null</code>，商户接口对平台账号直接拒绝，平台只走 <code>/admin/platform/**</code>。</p>
+
+<h3>3.4 多商户租户未真正落地</h3>
+<ul>
+  <li><code>merchant</code> 表存在，但只有一个商户；所有门店默认 merchant_id=1。</li>
+  <li>没有 MERCHANT_OWNER 登录入口、商户级汇总、商户级账号管理。</li>
+  <li>没有租户级配置、租户级知识库、租户级文件隔离。</li>
+  <li>数据库没有 tenant_id 行级隔离，靠 store_id 手工过滤。</li>
+</ul>
+
+<h3>3.5 前端权限未做</h3>
+<p>商户端仍是同一套静态打包页面，店员登录后能看到菜单/退款/员工入口，只是点下去被 403。需要：</p>
+<ul>
+  <li>登录后按 role 生成菜单；</li>
+  <li>按钮级 <code>v-permission</code>；</li>
+  <li>无权限入口不渲染，不是只靠后端报错；</li>
+  <li>平台端与商户端路由守卫统一。</li>
+</ul>
+
+<h3>3.6 其他隔离缺口</h3>
+<ul>
+  <li><b>文件</b>：菜品图/评价图/头像按 URL 直接访问，没有门店/租户签名校验。</li>
+  <li><b>AI/RAG</b>：会话和工具带 storeId，知识库 chunk 仍是全平台；门店 A 的文档可能被门店 B 检索。</li>
+  <li><b>报表</b>：部分统计接口未按 store 过滤。</li>
+  <li><b>审计</b>：读操作、导出、平台跨店查看未全部记录；日志无防篡改/归档。</li>
+  <li><b>账号</b>：不能把账号从一个门店转移到另一个门店，不能批量导入。</li>
+</ul>
+
+<div class="pb"></div>
+<h2>04 剩余步骤（按优先级）</h2>
+
+<h3>P0：先把权限口子堵住（1–2 天）</h3>
+<ol>
+  <li>给 9 个未覆盖控制器补 <code>@RequirePermission</code>：分类/套餐只允许 <code>menu:write</code>，报表 <code>order:read</code>，工作台 <code>order:read</code>，团购 <code>order:read</code>，AI Ops <code>ai:ops</code>，RAG <code>ai:ops</code>，上传按业务权限。</li>
+  <li>平台管理员 <code>store_id</code> 置空；所有商户接口增加“平台账号拒绝”判断。</li>
+  <li>把 <code>StoreAccountController</code> 的手工校验改成 <code>@RequirePermission("platform:cross-store")</code>，避免漏检。</li>
+  <li>补权限回归脚本：店员/店长/平台三组账号逐接口 200/403 断言。</li>
+</ol>
+
+<h3>P1：统一数据范围（2–3 天）</h3>
+<ol>
+  <li>新增 <code>DataScopeService</code>：<code>applyStoreScope(query)</code>、<code>assertStore(storeId)</code>。</li>
+  <li>所有商户 Mapper 强制带 store_id；平台接口显式 <code>scope=PLATFORM</code>。</li>
+  <li>报表、AI Ops、RAG、文件列表全部补 store 过滤。</li>
+  <li>写一组越权测试：A 店 token 访问 B 店订单/菜品/评价/券/员工，全部 403 或空结果。</li>
+</ol>
+
+<h3>P2：多商户与账号运营（2–3 天）</h3>
+<ol>
+  <li>平台新增“商户”管理：商户 CRUD、商户下门店、商户管理员。</li>
+  <li>支持 MERCHANT_OWNER 登录，看本商户全部门店汇总。</li>
+  <li>账号转移门店、批量导入、员工离职交接。</li>
+  <li>租户级配置：品牌名、LOGO、知识库、文件空间。</li>
+</ol>
+
+<h3>P3：前端与审计（2 天）</h3>
+<ol>
+  <li>商户端菜单/按钮按角色渲染；平台端路由守卫统一。</li>
+  <li>审计补读操作、导出、平台跨店查看；增加归档/防篡改。</li>
+  <li>文件访问增加门店/租户校验或签名 URL。</li>
+</ol>
+
+<div class="pb"></div>
+<h2>05 验收清单</h2>
+<table>
+<tr><th>场景</th><th>期望</th><th>当前</th></tr>
+<tr><td>店员访问分类写接口</td><td>403</td><td><span class="badge todo">未覆盖</span></td></tr>
+<tr><td>店员访问套餐写接口</td><td>403</td><td><span class="badge todo">未覆盖</span></td></tr>
+<tr><td>店员访问报表</td><td>403</td><td><span class="badge todo">未覆盖</span></td></tr>
+<tr><td>店员访问 AI Ops/RAG</td><td>403</td><td><span class="badge todo">未覆盖</span></td></tr>
+<tr><td>金山店 token 查台江店订单</td><td>空/403</td><td><span class="badge done">已隔离</span></td></tr>
+<tr><td>金山店 token 查台江店菜品</td><td>空/403</td><td><span class="badge done">已隔离</span></td></tr>
+<tr><td>平台管理员改商户订单状态</td><td>拒绝</td><td><span class="badge done">平台只读</span></td></tr>
+<tr><td>停用账号后旧 token</td><td>401</td><td><span class="badge done">已验证</span></td></tr>
+<tr><td>角色变更后旧 token</td><td>401</td><td><span class="badge done">已验证</span></td></tr>
+<tr><td>A 店账号访问 B 店文件 URL</td><td>拒绝</td><td><span class="badge todo">未做</span></td></tr>
+<tr><td>A 店 RAG 检索 B 店知识</td><td>不可见</td><td><span class="badge todo">未做</span></td></tr>
+</table>
+
+<div class="box red">
+  <b>当前不能对外宣称：</b>“完整多租户隔离”“所有接口都做了数据权限”“多商户 SaaS”。<br>
+  可以宣称：“单商户多门店的 RBAC、门店级数据隔离、平台/商户分端、token 失效和审计已落地，仍有控制器覆盖和租户化缺口。”
+</div>
+
+<h2>06 一句话总结</h2>
+<p>这次完成的是“单商户多门店”的权限与隔离骨架：<b>角色、权限、门店上下文、关键接口 403、token 失效、审计</b>都已经能用。<br>
+距离“完整租户隔离”还差三件事：<b>把剩余接口的权限补齐、把数据范围从手写改成统一强制、把 merchant 租户维度真正用起来</b>。</p>
+<p class="small">说明：本文只描述当前代码状态，不把规划写成已完成；具体接口/表以仓库当前代码为准。</p>
+
+</body>
+</html>

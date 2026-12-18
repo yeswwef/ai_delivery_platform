@@ -1,0 +1,64 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1"><title>03-hall</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:390px;height:844px;overflow:hidden}
+body{font-family:'Microsoft YaHei','PingFang SC',Arial,sans-serif;background:#F5F6F8;color:#1F2430;font-size:14px;position:relative}
+.topbar{height:56px;background:#FFD100;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:700;position:relative;flex-shrink:0}
+.topbar .title{font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px}
+.topbar .back{font-size:20px;width:26px;text-align:left}
+.topbar .right{font-size:12px;font-weight:600;background:#ffffffaa;padding:4px 9px;border-radius:999px}
+.content{padding:14px 14px 80px;height:844px;overflow:hidden}
+.card{background:#fff;border:1px solid #ECEFF3;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(20,30,50,.04)}
+.card h3{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.muted{color:#8A93A2;font-size:12px}
+.btn{background:#FFD100;color:#1F2430;border:none;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;width:100%}
+.btn-dark{background:#1F2430;color:#fff;border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:700;width:100%}
+.btn-sm{border:none;border-radius:8px;background:#FFD100;color:#1F2430;padding:7px 12px;font-size:12px;font-weight:700}
+.chip{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#F1F3F6;color:#5A6473;margin-right:4px}
+.chip.on{background:#FFF6D8;color:#7A5E00}
+.chip.green{background:#E4F7EC;color:#168B4B}
+.chip.orange{background:#FFF0E0;color:#C26A00}
+.row{display:flex;align-items:center;justify-content:space-between}
+.bottom-nav{position:fixed;left:0;bottom:0;width:390px;height:62px;background:#fff;border-top:1px solid #EEF0F4;display:flex;align-items:center;justify-content:space-around;z-index:5}
+.bottom-nav .item{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#8A93A2;font-weight:600}
+.bottom-nav .item .ico{font-size:20px;line-height:22px}
+.bottom-nav .item.active{color:#1F2430}
+.bottom-nav .item.active .ico{filter:saturate(1.4)}
+.sep{height:1px;background:#EEF0F4;margin:10px 0}
+.path{display:flex;gap:6px;align-items:flex-start;font-size:13px}
+.path .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.path .pick{background:#FFD100}.path .drop{background:#2E7CF6}
+.path b{font-size:13px;display:block;font-weight:700}
+.path span{font-size:11px;color:#8A93A2;display:block;margin-top:2px}
+.list-item{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #F0F2F5;font-size:13px}
+.list-item:last-child{border-bottom:none}
+.list-item .left{display:flex;align-items:center;gap:9px}
+.arrow{color:#C2C8D2;font-size:15px}
+</style></head><body>
+<div class="topbar"><div class="title">抢单大厅</div><div class="right">刷新</div></div>
+<div class="content">
+  <div style="margin-bottom:10px"><span class="chip on">全部</span><span class="chip">金山店</span><span class="chip">距离最近</span></div>
+  <div class="card">
+      <div class="row"><div style="font-size:12px;font-weight:700;color:#5A6473">金山 · 真香小馆·金山店</div><div class="chip on">剩余 12:36</div></div>
+      <div class="path" style="margin-top:10px"><div class="dot pick"></div><div><b>取餐 · 真香小馆·金山店</b><span>金山街道金山大道100号</span></div></div>
+      <div class="path" style="margin-top:7px"><div class="dot drop"></div><div><b>送达 · 金山大道100号 3栋502</b><span>金山大道片区</span></div></div>
+      <div class="sep"></div>
+      <div class="row"><div><span style="font-size:16px;font-weight:800;color:#C98A00">¥6.00</span><span class="muted" style="margin-left:8px">1.8 km · 约 18 分钟</span></div><button class="btn-sm">抢单</button></div>
+    </div>
+  <div class="card">
+      <div class="row"><div style="font-size:12px;font-weight:700;color:#5A6473">台江 · 真香小馆·台江店</div><div class="chip on">剩余 08:12</div></div>
+      <div class="path" style="margin-top:10px"><div class="dot pick"></div><div><b>取餐 · 真香小馆·台江店</b><span>上下杭历史文化街区8号</span></div></div>
+      <div class="path" style="margin-top:7px"><div class="dot drop"></div><div><b>送达 · 台江区白马南路 12 号</b><span>金山大道片区</span></div></div>
+      <div class="sep"></div>
+      <div class="row"><div><span style="font-size:16px;font-weight:800;color:#C98A00">¥8.00</span><span class="muted" style="margin-left:8px">2.4 km · 约 22 分钟</span></div><button class="btn-sm">抢单</button></div>
+    </div>
+  <div class="card">
+      <div class="row"><div style="font-size:12px;font-weight:700;color:#5A6473">仓山 · 真香小馆·仓山万达店</div><div class="chip on">剩余 15:40</div></div>
+      <div class="path" style="margin-top:10px"><div class="dot pick"></div><div><b>取餐 · 真香小馆·仓山万达店</b><span>浦上大道276号仓山万达广场</span></div></div>
+      <div class="path" style="margin-top:7px"><div class="dot drop"></div><div><b>送达 · 仓山区浦上大道 88 号</b><span>金山大道片区</span></div></div>
+      <div class="sep"></div>
+      <div class="row"><div><span style="font-size:16px;font-weight:800;color:#C98A00">¥9.50</span><span class="muted" style="margin-left:8px">3.1 km · 约 26 分钟</span></div><button class="btn-sm">抢单</button></div>
+    </div>
+  <div class="muted" style="text-align:center;margin-top:6px">没有更多待抢任务了</div>
+</div><div class="bottom-nav"><div class="item"><div class="ico">🏠</div><div>工作台</div></div><div class="item active"><div class="ico">⚡</div><div>抢单</div></div><div class="item"><div class="ico">📦</div><div>任务</div></div><div class="item"><div class="ico">👤</div><div>我的</div></div></div></body></html>

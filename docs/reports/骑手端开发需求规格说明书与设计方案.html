@@ -1,0 +1,1297 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>骑手端开发需求规格说明书与设计方案</title><style>
+@page { size: A4; margin: 12mm 10mm 12mm 10mm; }
+body { font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; font-size: 10pt; line-height: 1.55; color: #222; max-width: 960px; margin: 0 auto; padding: 18px 22px; }
+h1 { font-size: 20pt; border-bottom: 2px solid #e6a700; padding-bottom: 4px; }
+h2 { font-size: 14pt; margin-top: 18px; border-left: 4px solid #e6a700; padding-left: 6px; }
+h3 { font-size: 11.5pt; margin-top: 12px; }
+h4 { font-size: 10.5pt; }
+pre { background: #f6f7f9; border: 1px solid #e2e5ea; padding: 7px 9px; font-size: 8.2pt; line-height: 1.4; white-space: pre-wrap; word-break: break-all; border-radius: 4px; }
+code { font-family: Consolas, 'Courier New', monospace; font-size: 8.6pt; background: #f2f3f5; padding: 0 2px; }
+pre code { background: none; padding: 0; font-size: 8.2pt; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font-size: 8.8pt; }
+th, td { border: 1px solid #cfd4dc; padding: 4px 6px; vertical-align: top; text-align: left; }
+th { background: #f4f6f8; }
+blockquote { border-left: 4px solid #c9ced6; margin: 0 0 8px; padding: 2px 10px; color: #555; background: #fafbfc; }
+a { color: #1a66cc; text-decoration: none; }
+</style></head><body><h1 id="_1">骑手端（履约域）开发需求规格说明书与设计方案</h1>
+<blockquote>
+<p>文档版本：v1.0 ｜ 日期：2026-12-18 ｜ 状态：评审稿
+适用范围：真香外卖 <code>sky-take-out</code> 项目 M2 履约域的最小可行骑手端（rider-app + 后端 rider 模块 + 用户/商家/平台联动）
+关联文档：《后续工作步骤说明书》Step 4（M2 履约域）、《项目目标与完成度清单》G6</p>
+</blockquote>
+<hr />
+<h2 id="1">1. 背景与目标</h2>
+<p>当前项目已完成 M1（登录/下单/模拟支付）、M3（AI 管家对话）、M5（Docker/CI/Actuator/演示链路），Step 3 已补商家 Copilot 与写操作审批队列；<strong>M2「可履约」仍为空</strong>：<code>rider-app/</code> 只有 README，没有骑手表、配送任务、抢单、取餐/送达与用户端展示。</p>
+<p><strong>建设目标</strong>：用 1.5–2 周（P0 约 7 天）做出一个可演示、可验收的履约闭环——商家接单后生成配送任务，骑手接单/取餐/送达，订单状态与用户端展示同步，全流程可观测、可回放、并发安全。<strong>不追求真实地图调度与真实支付</strong>，功能对标美团骑手端 80% 的业务语义，实现上按 2C2G 演示环境做减法。</p>
+<h2 id="2">2. 对标分析：美团骑手端能力 → 本项目取舍</h2>
+<p>参考美团骑手端公开资料（见文末来源）：骑手分<strong>专送（系统派单）与众包（抢单/顺路派单）</strong>；核心流程是 <strong>接单 → 到店取餐 → 配送 → 送达 → 结算</strong>；具备自动派单/抢单大厅、接单设置（近单/同城/一对一）、接单上限、转单（大转/小转）、路线规划与语音导航、异常上报（出餐慢、地址错误、联系不上顾客、顾客拒收等）及补时、健康证/线上培训、微笑行动抽检、收入明细与提现、等级/服务分等能力；近期还上线了“分配抢单模式”（多人抢单后 3–5 秒综合距离/负荷/准时率等评估再分配）。</p>
+<p>本项目对标取舍：</p>
+<table>
+<thead>
+<tr>
+<th>美团骑手端能力</th>
+<th>本项目</th>
+<th>实现方式（P0/P1/P2）</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>账号登录、上线/下线</td>
+<td>✅ 必做</td>
+<td>P0：手机号+密码登录；<code>ONLINE/OFFLINE/BUSY</code></td>
+<td>独立骑手 JWT</td>
+</tr>
+<tr>
+<td>健康证、线上培训考试</td>
+<td>✅ 简化做</td>
+<td>P0：资料字段 + 管理员审核；P1：上传/过期提醒</td>
+<td>不接第三方认证</td>
+</tr>
+<tr>
+<td>接单大厅（抢单）</td>
+<td>✅ 必做</td>
+<td>P0：任务池列表 + 原子抢单</td>
+<td>20 并发抢同一单只成功 1 个</td>
+</tr>
+<tr>
+<td>系统派单 / 顺路派单</td>
+<td>✅ 简化做</td>
+<td>P1：分配评估抢单（3 秒评估，距离/在手单量/准时率打分）</td>
+<td>P0 只做先到先得</td>
+</tr>
+<tr>
+<td>接单设置（近单/同城/一对一）与接单上限</td>
+<td>✅ 简化做</td>
+<td>P0：按门店过滤 + <code>max_concurrent</code> 上限；P1：距离/方向偏好</td>
+<td>不做多模式调度</td>
+</tr>
+<tr>
+<td>转单（大转/小转）</td>
+<td>✅ 简化做</td>
+<td>P1：骑手发起转单回到任务池，每日配额配置</td>
+<td>P0 不做</td>
+</tr>
+<tr>
+<td>到店/取餐/送达（滑动确认）</td>
+<td>✅ 必做</td>
+<td>P0：到店（可选）、取餐、送达；订单状态联动</td>
+<td>滑动交互、拍照 P1</td>
+</tr>
+<tr>
+<td>导航/语音播报/热力图</td>
+<td>◐ 简化</td>
+<td>P0：地址 + 坐标直线距离与“模拟导航”；P1：高德 SDK</td>
+<td>不接真实路网导航、不做热力图</td>
+</tr>
+<tr>
+<td>异常上报（出餐慢/联系不上顾客/拒收等）</td>
+<td>✅ 简化做</td>
+<td>P0：记录异常 + 通知平台；P1：补时/申诉审核</td>
+<td>不做自动补时算法</td>
+</tr>
+<tr>
+<td>收入明细、提现</td>
+<td>✅ 简化做</td>
+<td>P0：订单收入流水（模板计价）；P1：提现申请（模拟）</td>
+<td>不接真实支付</td>
+</tr>
+<tr>
+<td>新任务实时提醒、语音提醒</td>
+<td>✅ 简化做</td>
+<td>P0：WebSocket 推送 + 轮询兜底；P1：语音/震动</td>
+<td>复用 WebSocket 模式</td>
+</tr>
+<tr>
+<td>微笑行动（人脸抽检）、装备商城、保险</td>
+<td>◐ 仅设计</td>
+<td>P2：预留抽检接口与字段</td>
+<td>摄像头/活体/保险不实现</td>
+</tr>
+<tr>
+<td>等级/服务分、活动奖励、新手保护</td>
+<td>◐ 仅设计</td>
+<td>P1：完成率/准时率/评分计算服务分</td>
+<td>不做复杂等级权益</td>
+</tr>
+<tr>
+<td>多城市/跨区调度/多租户</td>
+<td>❌ 不做</td>
+<td>—</td>
+<td>演示环境为多门店单城</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3">3. 角色与核心场景</h2>
+<table>
+<thead>
+<tr>
+<th>角色</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>骑手</td>
+<td>登录上线 → 看任务/抢单 → 取餐/送达 → 上报异常 → 看收入</td>
+</tr>
+<tr>
+<td>平台/调度管理员</td>
+<td>骑手审核、任务池监控、手动改派/取消、异常处理、评价查看</td>
+</tr>
+<tr>
+<td>商家（已有）</td>
+<td>接单/拒单/出餐，触发配送任务生成/取消</td>
+</tr>
+<tr>
+<td>用户（已有）</td>
+<td>订单详情查看骑手状态、ETA，催单/联系骑手（脱敏）</td>
+</tr>
+<tr>
+<td>系统调度/定时任务</td>
+<td>订单状态与任务状态同步、超时回收、ETA 计算、WS 推送</td>
+</tr>
+</tbody>
+</table>
+<p>核心场景（用户故事）：
+1. 作为商家，我接单后系统自动生成配送任务，无需我手工找骑手。
+2. 作为骑手，我在线时能看到附近/本门店待抢任务，抢单成功后才能看到顾客完整地址与电话。
+3. 作为骑手，我取餐后订单变成“派送中”，送达后变成“已完成”，全程可回看事件。
+4. 作为用户，我在订单详情看到“骑手已接单/配送中/预计送达 xx 分钟”。
+5. 作为管理员，我能在后台看到每笔任务的骑手、状态、异常与收入，并能改派/取消。</p>
+<h2 id="4">4. 需求规格说明书</h2>
+<h3 id="41">4.1 功能需求清单</h3>
+<p>优先级：P0 = 本期必须（验收项）；P1 = 可演示增强（第 2 期）；P2 = 预留不实现。</p>
+<h4 id="a">A. 账号与准入</h4>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>需求</th>
+<th>优先级</th>
+<th>说明 / 验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-A01</td>
+<td>骑手登录</td>
+<td>P0</td>
+<td>手机号+密码（BCrypt/SHA-256 加盐）→ 返回骑手 JWT；禁用/未审核 403</td>
+</tr>
+<tr>
+<td>FR-A02</td>
+<td>骑手资料</td>
+<td>P0</td>
+<td>姓名、手机号、健康证号/有效期、培训状态、服务分、接单上限</td>
+</tr>
+<tr>
+<td>FR-A03</td>
+<td>上线/下线</td>
+<td>P0</td>
+<td>切换 <code>ONLINE/OFFLINE</code>；下线后自动退出任务池、不再被派单；手上有进行中任务时下线提示</td>
+</tr>
+<tr>
+<td>FR-A04</td>
+<td>准入校验</td>
+<td>P0</td>
+<td>健康证未通过或培训未通过禁止上线/抢单，返回明确原因</td>
+</tr>
+<tr>
+<td>FR-A05</td>
+<td>后台骑手管理</td>
+<td>P0</td>
+<td><code>/admin/rider-admin/**</code>：分页、审核通过/驳回、禁用、改接单上限（权限 <code>rider:manage</code>）</td>
+</tr>
+<tr>
+<td>FR-A06</td>
+<td>健康证上传</td>
+<td>P1</td>
+<td>图片上传 + 过期提醒；复用 <code>/upload</code></td>
+</tr>
+<tr>
+<td>FR-A07</td>
+<td>培训课程/考试</td>
+<td>P1</td>
+<td>至少 1 个规则文档 + 10 题答题，通过置 <code>training_passed=1</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="b">B. 接单</h4>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>需求</th>
+<th>优先级</th>
+<th>说明 / 验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-B01</td>
+<td>任务池列表</td>
+<td>P0</td>
+<td><code>GET /rider/tasks/available</code>：仅返回 <code>PENDING</code> 且所属门店匹配/在线骑手可见；含取送地址、距离、预计耗时、配送费、剩余奖励；按距离/时间排序；分页</td>
+</tr>
+<tr>
+<td>FR-B02</td>
+<td>抢单</td>
+<td>P0</td>
+<td><code>POST /rider/tasks/{id}/accept</code>：原子更新，只有 1 个骑手成功；成功返回任务；失败返回“已被抢/状态已变化/已达接单上限/未上线/准入未通过”</td>
+</tr>
+<tr>
+<td>FR-B03</td>
+<td>接单上限</td>
+<td>P0</td>
+<td>骑手 <code>max_concurrent</code>（默认 3），进行中任务数达到上限不可抢；通过 rider.active_tasks 原子增减</td>
+</tr>
+<tr>
+<td>FR-B04</td>
+<td>我的任务</td>
+<td>P0</td>
+<td>进行中 / 已完成 / 已取消列表，按状态筛选</td>
+</tr>
+<tr>
+<td>FR-B05</td>
+<td>任务详情</td>
+<td>P0</td>
+<td>取餐地址、送达地址（抢单后才返回完整门牌与顾客电话，之前脱敏）、备注、预计送达、倒计时</td>
+</tr>
+<tr>
+<td>FR-B06</td>
+<td>分配抢单模式</td>
+<td>P1</td>
+<td>多人抢单后进入 3 秒评估窗口，综合分高者得；失败返还评估结果</td>
+</tr>
+<tr>
+<td>FR-B07</td>
+<td>转单</td>
+<td>P1</td>
+<td>骑手发起大转（回池）/小转（指定手机号），每日配额配置，转单写事件</td>
+</tr>
+<tr>
+<td>FR-B08</td>
+<td>预约单/顺路单</td>
+<td>P1</td>
+<td>任务增加 <code>appointment_time</code>，按时间窗过滤；顺路单仅按方向推荐</td>
+</tr>
+</tbody>
+</table>
+<h4 id="c">C. 取送履约</h4>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>需求</th>
+<th>优先级</th>
+<th>说明 / 验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-C01</td>
+<td>到店</td>
+<td>P0</td>
+<td><code>POST /rider/tasks/{id}/arrive</code>，<code>ACCEPTED → ARRIVED_STORE</code>；写事件与时间戳（P0 可省略到店动作，直接取餐，接口预留）</td>
+</tr>
+<tr>
+<td>FR-C02</td>
+<td>取餐</td>
+<td>P0</td>
+<td><code>POST /rider/tasks/{id}/pickup</code>，<code>ACCEPTED/ARRIVED_STORE → PICKED_UP</code> 并自动转 <code>DELIVERING</code>；同时订单状态置为 4（派送中）；写 pickup_time</td>
+</tr>
+<tr>
+<td>FR-C03</td>
+<td>送达</td>
+<td>P0</td>
+<td><code>POST /rider/tasks/{id}/deliver</code>，<code>DELIVERING → DELIVERED</code>，订单状态置为 5（已完成）、checkout_time；写 delivered_time；幂等（重复调用返回已是完成状态）</td>
+</tr>
+<tr>
+<td>FR-C04</td>
+<td>送达凭证</td>
+<td>P1</td>
+<td>送达拍照（可选）与收货码/备注</td>
+</tr>
+<tr>
+<td>FR-C05</td>
+<td>任务详情操作按钮</td>
+<td>P0</td>
+<td>骑手端只显示当前动作（滑动确认防误触），非法操作由后端拒绝</td>
+</tr>
+<tr>
+<td>FR-C06</td>
+<td>模拟导航</td>
+<td>P0</td>
+<td>调用系统地图 Web 链接（经纬度）或骑手端内展示直线距离/方位；不接 SDK</td>
+</tr>
+<tr>
+<td>FR-C07</td>
+<td>位置上报</td>
+<td>P0</td>
+<td><code>POST /rider/location {lat,lng}</code>，写 <code>rider_location</code> 并更新 Redis GEO；P0 允许前端模拟坐标</td>
+</tr>
+<tr>
+<td>FR-C08</td>
+<td>用户端查看履约</td>
+<td>P0</td>
+<td><code>GET /user/order/{id}/delivery</code>：返回任务状态、骑手脱敏姓名/手机、ETA、骑手最新坐标（可选）</td>
+</tr>
+<tr>
+<td>FR-C09</td>
+<td>商家出餐联动</td>
+<td>P0</td>
+<td>商家接单后生成任务；商家拒单/用户取消/超时取消时任务自动 <code>CANCELLED</code></td>
+</tr>
+<tr>
+<td>FR-C10</td>
+<td>超时回收</td>
+<td>P1</td>
+<td>抢单后 N 分钟未到店自动释放回池（可配置），写事件并通知</td>
+</tr>
+</tbody>
+</table>
+<h4 id="d">D. 异常与申诉</h4>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>需求</th>
+<th>优先级</th>
+<th>说明 / 验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-D01</td>
+<td>异常上报</td>
+<td>P0</td>
+<td><code>POST /rider/tasks/{id}/exception</code>，类型：出餐慢/门店关闭/联系不上顾客/地址异常/顾客拒收/车辆故障/其他 + 备注；生成异常单并推送平台</td>
+</tr>
+<tr>
+<td>FR-D02</td>
+<td>异常查看</td>
+<td>P0</td>
+<td>骑手端我的异常记录；后台异常列表</td>
+</tr>
+<tr>
+<td>FR-D03</td>
+<td>补时/取消申请</td>
+<td>P1</td>
+<td>出餐慢等可申请补时分钟，平台审核后修改 eta；拒收等可申请取消（平台审核后 task CANCELLED、订单由管理员决定是否退款/取消）</td>
+</tr>
+<tr>
+<td>FR-D04</td>
+<td>申诉与违规</td>
+<td>P1</td>
+<td>超时/虚假送达记录与申诉单</td>
+</tr>
+<tr>
+<td>FR-D05</td>
+<td>微笑行动抽检</td>
+<td>P2</td>
+<td>预留抽检表/接口，不做活体识别</td>
+</tr>
+</tbody>
+</table>
+<h4 id="e">E. 收入结算（模拟）</h4>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>需求</th>
+<th>优先级</th>
+<th>说明 / 验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-E01</td>
+<td>订单收入计价</td>
+<td>P0</td>
+<td>送达后按模板生成流水：基础配送费 3 元 + 距离费（每公里 1 元，封顶 10）+ 时段/活动补贴（可配置）；写入 <code>rider_income_ledger</code>，<code>rider.balance</code> 累加</td>
+</tr>
+<tr>
+<td>FR-E02</td>
+<td>收入汇总与流水</td>
+<td>P0</td>
+<td><code>GET /rider/income/summary</code>（今日/7天/30天：单量、总额、奖励、扣款）；流水列表按时间倒序</td>
+</tr>
+<tr>
+<td>FR-E03</td>
+<td>提现申请</td>
+<td>P1</td>
+<td>骑手发起提现，平台审核；状态流转 PENDING→APPROVED/REJECTED；模拟打款不接真支付</td>
+</tr>
+<tr>
+<td>FR-E04</td>
+<td>服务分</td>
+<td>P1</td>
+<td>按完成率、准时率、评分计算（定时/事件更新）</td>
+</tr>
+</tbody>
+</table>
+<h4 id="f">F. 消息与提醒</h4>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>需求</th>
+<th>优先级</th>
+<th>说明 / 验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-F01</td>
+<td>新任务推送</td>
+<td>P0</td>
+<td>WebSocket <code>/ws/rider/{riderId}?token=...</code> 推送 <code>NEW_TASK</code>；断线自动重连；前端同时 10 秒轮询兜底</td>
+</tr>
+<tr>
+<td>FR-F02</td>
+<td>语音/震动提醒</td>
+<td>P1</td>
+<td>新任务播放语音提示 + 震动；静音开关</td>
+</tr>
+<tr>
+<td>FR-F03</td>
+<td>催单/系统消息</td>
+<td>P0</td>
+<td>复用现有订单催单事件推送给任务所属骑手；后台公告（P1）</td>
+</tr>
+</tbody>
+</table>
+<h4 id="g">G. 后台与可观测</h4>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>需求</th>
+<th>优先级</th>
+<th>说明 / 验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-G01</td>
+<td>任务管理</td>
+<td>P0</td>
+<td>后台分页查看任务状态/骑手/订单；手动改派、取消任务（写事件 + 审计）</td>
+</tr>
+<tr>
+<td>FR-G02</td>
+<td>异常工单列表</td>
+<td>P0</td>
+<td>后台查看异常类型/骑手/任务/时间，可处理备注（P1 审核流）</td>
+</tr>
+<tr>
+<td>FR-G03</td>
+<td>事件轨迹</td>
+<td>P0</td>
+<td><code>delivery_task_event</code> 记录 CREATE/ACCEPT/ARRIVE/PICKUP/DELIVER/CANCEL/EXCEPTION，满足回放</td>
+</tr>
+<tr>
+<td>FR-G04</td>
+<td>数据字典/统计</td>
+<td>P1</td>
+<td>骑手单量/准时率/完成率排行（后台）</td>
+</tr>
+<tr>
+<td>FR-G05</td>
+<td>WebSocket 心跳/在线监控</td>
+<td>P1</td>
+<td>骑手在线状态与链路由 <code>rider.status</code> + WS 连接双校验</td>
+</tr>
+</tbody>
+</table>
+<h3 id="42">4.2 核心状态机</h3>
+<pre><code>delivery_task:
+PENDING ──accept──▶ ACCEPTED ──arrive──▶ ARRIVED_STORE
+   │                   │                     │
+   │                   └──────pickup─────────┴──▶ PICKED_UP ──(自动)──▶ DELIVERING ──deliver──▶ DELIVERED
+   │                                                            │
+   ├──cancel/订单取消/拒单/改派/超时──▶ CANCELLED                 └──exception──▶ 记录异常但不改变状态
+   └──无骑手且订单取消──▶ CANCELLED
+</code></pre>
+<p>与现有订单状态（<code>orders.status</code>）联动：</p>
+<table>
+<thead>
+<tr>
+<th>触发</th>
+<th>订单状态</th>
+<th>任务状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>支付成功（模拟支付）</td>
+<td>2 待接单</td>
+<td>不生成任务（或生成 PENDING，见 §6.4 决策）</td>
+</tr>
+<tr>
+<td>商家接单（confirmOrder）</td>
+<td>3 已接单</td>
+<td>生成 <code>PENDING</code> 任务</td>
+</tr>
+<tr>
+<td>商家拒单/用户取消</td>
+<td>6 已取消</td>
+<td><code>CANCELLED</code></td>
+</tr>
+<tr>
+<td>骑手取餐</td>
+<td>4 派送中</td>
+<td><code>DELIVERING</code>（事件记录 PICKED_UP）</td>
+</tr>
+<tr>
+<td>骑手送达</td>
+<td>5 已完成</td>
+<td><code>DELIVERED</code></td>
+</tr>
+<tr>
+<td>后台取消/改派</td>
+<td>不变（按业务规则）</td>
+<td>写事件/改任务或取消</td>
+</tr>
+</tbody>
+</table>
+<p>状态迁移必须用条件更新（<code>WHERE status = 当前状态</code>），受影响行数≠1 返回 409/业务错误；禁止跨越状态（如 PENDING 直接 DELIVERED）。</p>
+<h3 id="43">4.3 业务规则</h3>
+<ol>
+<li><strong>抢单公平与并发</strong>：所有抢单写入以数据库条件更新为准，任何缓存/前端判断都不作为成功依据；一个任务只有从 PENDING 到 ACCEPTED 的一次成功迁移。</li>
+<li><strong>骑手可见性</strong>：任务池只返回自己门店（或未绑定门店的全部门店，按配置）且未过期的 PENDING 任务；骑手接单前看到地址脱敏（省/市/区+模糊门牌），接单后返回完整地址。</li>
+<li><strong>接单上限</strong>：<code>max_concurrent</code> 默认 3；抢单与 task 状态迁移同一事务，失败自动回滚 active_tasks 增量。</li>
+<li><strong>订单取消</strong>：用户/商家取消订单时同步取消未取餐任务；已取餐订单走退款/人工流程（P1）。</li>
+<li><strong>时间与超时</strong>：统一使用 <code>Asia/Shanghai</code>；<code>delivery_task.eta_minutes</code> 在下单/接单时计算并持久化；超时以服务端时间为准。</li>
+<li><strong>金额</strong>：配送费/收入只由后端计算，不接受前端传金额；骑手端只展示。</li>
+<li><strong>幂等</strong>：抢单、取餐、送达均需前端防抖 + 后端状态条件；重复送达返回成功幂等或“已完成”提示（两者择一，接口文档固定）。</li>
+<li><strong>隐私</strong>：骑手电话/顾客电话按需展示（接单后），用户端展示骑手手机号时中间 4 位脱敏；位置仅保存最新点，不存历史轨迹（P0）。</li>
+<li><strong>审计</strong>：后台对任务的改派/取消、骑手审核、提现/异常处理写 <code>audit_log</code>。</li>
+</ol>
+<h3 id="44">4.4 非功能需求</h3>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>要求</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>性能</td>
+<td>单接口 P95 &lt; 300ms（本机 2C2G 演示环境）；20 并发抢单成功率唯一；100 骑手在线轮询可接受（P0 每骑手 10s 轮询 1 次）</td>
+</tr>
+<tr>
+<td>安全</td>
+<td>骑手 JWT 独立鉴权（header <code>rider-token</code>）、Token 版本失效；接口按 riderId 数据隔离，越权操作其他骑手任务返回 403/404；密码加盐存储；管理端权限码 <code>rider:manage</code></td>
+</tr>
+<tr>
+<td>可靠性</td>
+<td>状态机条件更新 + 事务；任务生成/取消/抢单失败可回滚；WebSocket 断线重连；轮询兜底</td>
+</tr>
+<tr>
+<td>可观测</td>
+<td><code>delivery_task_event</code> 全事件；关键日志带 taskId/riderId/orderId；Actuator health 可查</td>
+</tr>
+<tr>
+<td>兼容</td>
+<td>不破坏现有 H5/商家端/平台端接口；新增字段/表通过 Flyway V47；<code>sky</code> 数据库现有数据不受影响</td>
+</tr>
+<tr>
+<td>移动端</td>
+<td>uni-app H5 演示可用（Chrome 手机模式）；优先适配微信小程序但不强制；弱网重试；定位权限提示（P1 真定位，P0 手动/模拟点）</td>
+</tr>
+</tbody>
+</table>
+<h3 id="45">4.5 范围与优先级裁剪</h3>
+<ul>
+<li><strong>P0（本期验收，约 7 个工作日）</strong>：A01–A05、B01–B05、C01–C03、C05–C09、D01–D02、E01–E02、F01/F03（推送可先用轮询）、G01–G03 + 数据表/权限/接口 + 前端 rider-app 基础页面 + 用户端订单详情履约展示。</li>
+<li><strong>P1（第 2 期，约 5 个工作日）</strong>：B06 分配抢单、B07 转单、B08 预约单、C04/C10、D03–D04、E03–E04、F02、G04–G05、真实定位/地图。</li>
+<li><strong>P2（不排期）</strong>：微笑行动、装备商城、保险、等级权益、跨区/多城调度。</li>
+</ul>
+<h2 id="5">5. 技术设计方案</h2>
+<h3 id="51">5.1 总体架构</h3>
+<pre><code>rider-app (uni-app H5/小程序, 独立端口或 /rider-ui)
+   │ /api/rider/*          JWT header: rider-token
+   ▼
+nginx / docker devServer ── 代理到后端 8080
+   │    /api/rider/ → sky_server/rider/   （新增，优先于 /api/ 规则）
+   │    /api/*      → sky_server/admin/  （已有）
+   │    /api/user/* → sky_server/user/   （已有）
+   ▼
+sky-server（Spring Boot 3.5 / MyBatis / Redis / WebSocket / Flyway）
+  ├─ com.sky.rider.controller  (RiderAuthController / RiderTaskController / RiderIncomeController / RiderExceptionController / RiderLocationController / RiderAdminController)
+  ├─ com.sky.rider.service.impl (RiderAuthService / RiderTaskService / RiderDispatchService(P1) / RiderIncomeService / RiderExceptionService / RiderLocationService)
+  ├─ com.sky.rider.mapper       (注解/ XML SQL)
+  ├─ com.sky.rider.websocket    (RiderWebSocketServer)
+  ├─ com.sky.rider.interceptor  (RiderJwtInterceptor + RiderContext ThreadLocal)
+  └─ 复用：OrderMapper/OrderService、WebSocketServer(催单)、AuditLogService、BaseContext(管理员侧)
+   │
+   ├─ MySQL 192.168.40.133:3306/sky_take_out  (V47 迁移)
+   ├─ Redis（rider 在线集合、GEO、任务池缓存、WS 会话）
+   └─ 用户端/商家端/平台端（联调查看订单详情、任务列表、异常列表）
+</code></pre>
+<h3 id="52">5.2 代码模块与改动清单</h3>
+<p><strong>新增（sky-server）</strong>：
+- 实体：<code>Rider</code>、<code>DeliveryTask</code>、<code>DeliveryTaskEvent</code>、<code>RiderIncomeLedger</code>、<code>DeliveryException</code>、<code>RiderLocation</code>、<code>RiderWithdrawal</code>(P1)
+- Mapper：<code>RiderMapper</code>、<code>DeliveryTaskMapper</code>、<code>DeliveryTaskEventMapper</code>、<code>RiderIncomeMapper</code>、<code>DeliveryExceptionMapper</code>、<code>RiderLocationMapper</code>、<code>RiderWithdrawalMapper</code>(P1)
+- Service/Impl：<code>RiderAuthService</code>、<code>RiderTaskService</code>、<code>RiderIncomeService</code>、<code>RiderExceptionService</code>、<code>RiderLocationService</code>、<code>RiderMessageService</code>、<code>RiderDispatchService</code>(P1)
+- Controller：
+  - <code>RiderAuthController</code>（<code>/rider/auth/login</code>、<code>/rider/auth/me</code>）
+  - <code>RiderProfileController</code>（<code>/rider/profile</code>、<code>/rider/status/online</code>、<code>/rider/status/offline</code>）
+  - <code>RiderTaskController</code>（<code>/rider/tasks/available</code>、<code>/rider/tasks/mine</code>、<code>/rider/tasks/{id}</code>、<code>/rider/tasks/{id}/accept|arrive|pickup|deliver|exception</code>）
+  - <code>RiderIncomeController</code>（<code>/rider/income/summary</code>、<code>/rider/income/ledger</code>、<code>/rider/income/withdraw</code>(P1)）
+  - <code>RiderLocationController</code>（<code>/rider/location</code>）
+  - <code>RiderMessageController</code>（<code>/rider/messages</code>，P0 可选）
+  - <code>RiderAdminController</code>（<code>/admin/rider-admin/**</code>，复用管理员 JWT + <code>@RequirePermission("rider:manage")</code>）
+- WebSocket：<code>RiderWebSocketServer</code> <code>@ServerEndpoint("/ws/rider/{riderId}")</code>；支持 <code>token</code> 参数校验；发送 <code>NEW_TASK</code> / <code>ORDER_URGE</code> / <code>EXCEPTION_RESULT</code>
+- 拦截器：<code>RiderJwtInterceptor</code>（header <code>rider-token</code>，解析后设置 <code>RiderContext</code>）；注册 <code>/rider/**</code>，排除 <code>/rider/auth/login</code>
+- 定时任务（P1）：超时未接单回收、抢单未到店回收、健康证过期提醒</p>
+<p><strong>修改</strong>：
+- <code>OrderServiceImpl</code>：<code>confirmOrder</code> 成功后生成 <code>delivery_task</code>（同一事务/E 事件表，失败重试）；<code>cancelOrder</code>/拒单路径取消未完成 task；写事件
+- <code>OrderController</code>/<code>OrderService</code>：新增 <code>GET /user/order/{id}/delivery</code>（返回任务状态/骑手脱敏信息/ETA/坐标）
+- <code>WebSocketServer</code> 或新增发送工具：订单催单（<code>OrderServiceImpl</code> 已有 <code>sendToAllClient</code>）时按任务找 <code>rider_id</code> 定向推送到 <code>/ws/rider/{riderId}</code>
+- <code>WebMvcConfiguration</code>：注册 Rider 拦截器（按路径 <code>/rider/**</code>）
+- <code>application.yml</code>：<code>sky.rider.*</code> 配置（默认接单上限、配送费、评估窗口等）
+- nginx 两处配置（<code>deploy/nginx.conf</code>、<code>fly_takeout/nginx-1.20.2/conf/nginx.conf</code>）：新增 <code>location /api/rider/ { proxy_pass http://sky_server/rider/; proxy_set_header Host localhost; ... }</code> 且放在 <code>/api/</code> 之前；开发代理 <code>webpack.config.js</code> 增加 <code>/api/rider</code> → 8080 且 rewrite <code>^/api/rider</code> → <code>/rider</code>
+- Flyway：新增 <code>V47__rider_delivery_domain.sql</code>（下表 + <code>rider:manage</code> 权限 + 给 PLATFORM_ADMIN/MERCHANT_OWNER 授权）
+- 管理端入口：ops.html 或商家端加「骑手管理」页（分页/审核/任务/异常）——P0 可先用接口 + 简单页面</p>
+<p><strong>新增前端</strong>：
+- <code>rider-app/</code>：uni-app 工程（可复用 web-user 的 request 封装风格），页面清单见 §5.8
+- 用户端 <code>web-user/pages/order-detail</code>：增加“配送进度”区块（状态、骑手、ETA、刷新/轮询）</p>
+<h3 id="53-v47">5.3 数据库设计（V47 草案）</h3>
+<blockquote>
+<p>命名/类型遵循现有库（MySQL 8、DATETIME 本地时间 <code>Asia/Shanghai</code>、下划线表名）。金额 <code>DECIMAL(10,2)</code>；状态用 VARCHAR 便于可读，应用层做枚举校验。</p>
+</blockquote>
+<pre><code class="language-sql">CREATE TABLE rider (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  name VARCHAR(50) NOT NULL,
+  phone VARCHAR(20) NOT NULL,
+  password_hash VARCHAR(128) NOT NULL,
+  token_version INT NOT NULL DEFAULT 0,
+  status VARCHAR(16) NOT NULL DEFAULT 'OFFLINE',      -- OFFLINE/ONLINE/BUSY
+  store_id BIGINT NULL,                               -- 归属门店；NULL=平台共享池
+  health_cert_no VARCHAR(64) NULL,
+  health_cert_expire DATE NULL,
+  health_cert_status VARCHAR(16) NOT NULL DEFAULT 'NONE', -- NONE/PENDING/APPROVED/REJECTED
+  training_passed TINYINT(1) NOT NULL DEFAULT 0,
+  service_score DECIMAL(5,2) NOT NULL DEFAULT 100.00,
+  rating DECIMAL(3,2) NOT NULL DEFAULT 5.00,
+  max_concurrent INT NOT NULL DEFAULT 3,
+  active_tasks INT NOT NULL DEFAULT 0,
+  balance DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+  enabled TINYINT(1) NOT NULL DEFAULT 1,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_rider_phone (phone),
+  KEY idx_rider_status_store (status, store_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE delivery_task (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  order_id BIGINT NOT NULL,
+  order_number VARCHAR(64) NOT NULL,
+  store_id BIGINT NOT NULL,
+  rider_id BIGINT NULL,
+  status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+  pickup_addr VARCHAR(255) NOT NULL,
+  pickup_lat DECIMAL(10,6) NULL,
+  pickup_lng DECIMAL(10,6) NULL,
+  drop_addr VARCHAR(255) NOT NULL,
+  drop_lat DECIMAL(10,6) NULL,
+  drop_lng DECIMAL(10,6) NULL,
+  distance_km DECIMAL(6,2) NULL,
+  eta_minutes INT NULL,
+  delivery_fee DECIMAL(8,2) NOT NULL DEFAULT 0.00,
+  accepted_at DATETIME NULL,
+  arrived_at DATETIME NULL,
+  pickup_time DATETIME NULL,
+  delivered_time DATETIME NULL,
+  cancelled_time DATETIME NULL,
+  cancel_reason VARCHAR(255) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_task_order (order_id),
+  KEY idx_task_pool (status, store_id, created_at),
+  KEY idx_task_rider (rider_id, status),
+  KEY idx_task_order_number (order_number)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE delivery_task_event (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  task_id BIGINT NOT NULL,
+  order_id BIGINT NOT NULL,
+  event_type VARCHAR(24) NOT NULL,   -- CREATE/ACCEPT/ARRIVE/PICKUP/DELIVER/CANCEL/EXCEPTION/REASSIGN
+  rider_id BIGINT NULL,
+  operator_id BIGINT NULL,           -- 管理员操作时记录
+  remark VARCHAR(500) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_task_event_task (task_id, id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE rider_location (
+  rider_id BIGINT NOT NULL,
+  lat DECIMAL(10,6) NOT NULL,
+  lng DECIMAL(10,6) NOT NULL,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (rider_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE delivery_exception (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  task_id BIGINT NOT NULL,
+  order_id BIGINT NOT NULL,
+  rider_id BIGINT NOT NULL,
+  type VARCHAR(32) NOT NULL,         -- SLOW_PREP/STORE_CLOSED/CUSTOMER_UNREACHABLE/ADDR_ERROR/CUSTOMER_REJECT/VEHICLE/OTHER
+  remark VARCHAR(500) NULL,
+  extra_minutes INT NULL,            -- 申请补时分钟（P1）
+  status VARCHAR(16) NOT NULL DEFAULT 'PENDING', -- PENDING/PROCESSED/REJECTED
+  processor_id BIGINT NULL,
+  process_remark VARCHAR(500) NULL,
+  processed_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_exception_task (task_id),
+  KEY idx_exception_rider (rider_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE rider_income_ledger (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  rider_id BIGINT NOT NULL,
+  task_id BIGINT NULL,
+  order_id BIGINT NULL,
+  type VARCHAR(24) NOT NULL,         -- DELIVERY_FEE/BONUS/PENALTY/WITHDRAW/ADJUST
+  amount DECIMAL(10,2) NOT NULL,
+  remark VARCHAR(255) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_income_rider (rider_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 权限（与 V45 相同表结构；按实际 id 自增）
+INSERT INTO sys_permission (name, code, type, sort, status)
+SELECT '骑手管理', 'rider:manage', 2, 90, 1 FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM sys_permission WHERE code = 'rider:manage');
+INSERT INTO sys_role_permission (role_id, permission_id)
+SELECT r.id, p.id FROM sys_role r, sys_permission p
+WHERE r.code IN ('PLATFORM_ADMIN','MERCHANT_OWNER') AND p.code = 'rider:manage'
+  AND NOT EXISTS (SELECT 1 FROM sys_role_permission rp WHERE rp.role_id=r.id AND rp.permission_id=p.id);
+</code></pre>
+<p><strong>表说明</strong>：
+- <code>rider.active_tasks</code> 是并发控制核心，只通过条件更新增减（见 §5.4）。
+- P0 用 <code>phone+password_hash</code>，密码哈希风格与 <code>employee.password</code>（SHA-256 <code>{sha256}</code>）保持一致；如果已有通用密码工具可复用。
+- 历史轨迹、装备、等级、抽检表等 P2 不建；P1 需要再加 <code>rider_withdrawal</code>、<code>rider_appointment</code> 等表，不要在本期混入。
+- 任务创建来源：<code>OrderServiceImpl.confirmOrder</code> 在订单状态置为 3 后插入（事务内），同时写 <code>delivery_task_event(CREATE)</code>；订单取消/拒单把未取餐任务置 <code>CANCELLED</code> 并写事件。</p>
+<h3 id="54">5.4 并发与状态迁移设计（核心）</h3>
+<p><strong>抢单事务</strong>：</p>
+<pre><code class="language-java">@Transactional
+public DeliveryTask accept(Long taskId, Long riderId) {
+    // 1) 骑手置 BUSY/校验在线并原子占名额
+    int r = riderMapper.increaseActiveTasks(riderId); // WHERE id=? AND enabled=1 AND status='ONLINE' AND active_tasks &lt; max_concurrent
+    if (r != 1) throw new BizException(&quot;未上线或已达接单上限&quot;);
+    // 2) 原子占任务
+    int t = deliveryTaskMapper.acceptIfPending(taskId, riderId); // WHERE id=? AND status='PENDING' AND rider_id IS NULL
+    if (t != 1) throw new BizException(&quot;任务已被抢或状态已变化&quot;); // 事务回滚，active_tasks 增量自动撤销
+    riderMapper.updateStatusBusy(riderId);
+    eventMapper.insert(taskId, &quot;ACCEPT&quot;, riderId, null);
+    // 3) 可选：通知平台/更新分配缓存
+    return deliveryTaskMapper.selectById(taskId);
+}
+</code></pre>
+<pre><code class="language-sql">-- RiderMapper.increaseActiveTasks
+UPDATE rider
+SET active_tasks = active_tasks + 1, updated_at = NOW()
+WHERE id = #{riderId} AND enabled = 1 AND status = 'ONLINE'
+  AND active_tasks &lt; max_concurrent;
+
+-- DeliveryTaskMapper.acceptIfPending
+UPDATE delivery_task
+SET rider_id = #{riderId}, status = 'ACCEPTED', accepted_at = NOW(), updated_at = NOW()
+WHERE id = #{taskId} AND status = 'PENDING' AND rider_id IS NULL;
+</code></pre>
+<p>迁移矩阵（服务层用 <code>UPDATE ... WHERE status=?</code> 条件更新，影响行数为 0 抛出业务错误 409）：</p>
+<table>
+<thead>
+<tr>
+<th>动作</th>
+<th>允许当前状态</th>
+<th>目标状态</th>
+<th>额外副作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>accept</td>
+<td>PENDING</td>
+<td>ACCEPTED</td>
+<td>rider.active_tasks+1、rider.status=BUSY（无法再抢则用 max_concurrent 控制）、写事件</td>
+</tr>
+<tr>
+<td>arrive</td>
+<td>ACCEPTED</td>
+<td>ARRIVED_STORE（P0 可选跳过）</td>
+<td>arrived_at、事件</td>
+</tr>
+<tr>
+<td>pickup</td>
+<td>ACCEPTED / ARRIVED_STORE</td>
+<td>DELIVERING（中间事件 PICKED_UP）</td>
+<td>pickup_time、order.status=4、事件</td>
+</tr>
+<tr>
+<td>deliver</td>
+<td>DELIVERING</td>
+<td>DELIVERED</td>
+<td>delivered_time、order.status=5、checkout_time、生成收入流水、rider.active_tasks-1、rider.status 回 ONLINE（若无其他任务）、事件</td>
+</tr>
+<tr>
+<td>cancel</td>
+<td>PENDING/ACCEPTED/ARRIVED_STORE（未取餐）</td>
+<td>CANCELLED</td>
+<td>回滚 active_tasks、写事件、通知骑手/商家</td>
+</tr>
+<tr>
+<td>exception</td>
+<td>ACCEPTED/ARRIVED_STORE/DELIVERING（或任意进行中）</td>
+<td>不变（P0 仅记录）</td>
+<td>新增 delivery_exception、写事件、推平台</td>
+</tr>
+</tbody>
+</table>
+<p><strong>并发验收要点</strong>：20 个线程/协程同时调用 accept 同一个 taskId，数据库更新成功 1 次，其余返回“已被抢”；需要记录实际结果到验收报告；测试脚本用 PowerShell 或 Python 并发请求并统计 <code>code==1</code> 数量。</p>
+<p><strong>为什么不把接单上限判断放在 SELECT</strong>：先 <code>SELECT</code> 再 <code>UPDATE</code> 会产生 TOCTOU；用 <code>UPDATE rider ... active_tasks &lt; max_concurrent</code> 作为原子闸门，再 <code>UPDATE delivery_task ... WHERE status='PENDING'</code> 作为任务闸门，两步都在一个事务里，任何一步失败整体回滚。</p>
+<h3 id="55-p0">5.5 接口设计（P0）</h3>
+<p>统一响应：<code>{"code":1,"msg":null,"data":...}</code>，业务错误 <code>code:0,msg:"..."</code>；HTTP 状态码保留 200/401/403/409（按现有风格统一）。</p>
+<p><strong>鉴权</strong>：骑手端用 <code>rider-token</code> 请求头（JWT claims: riderId, phone, tokenVersion；过期 24h）；登录接口放行。管理端沿用员工 token。</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径（经 nginx /api/rider/ → 后端 /rider/）</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>POST</td>
+<td><code>/rider/auth/login</code></td>
+<td>body <code>{phone,password}</code> → <code>{token,rider:{id,name,storeId,status,healthStatus,trainingPassed,maxConcurrent,activeTasks}}</code>；未审核/禁用 403</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/rider/auth/me</code></td>
+<td>当前骑手资料（含今日单量/收入摘要可选）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/rider/status/online</code></td>
+<td>置 ONLINE（校验健康证/培训）；返回状态</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/rider/status/offline</code></td>
+<td>置 OFFLINE；进行中任务&gt;0 时返回提示但允许下线（或拒绝，按产品定，建议 P0 允许并提示）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/rider/tasks/available?storeId=&amp;lat=&amp;lng=&amp;page=&amp;pageSize=</code></td>
+<td>任务池（PENDING、未过期、门店匹配、地址脱敏、距离/费用/ETA）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/rider/tasks/{id}/accept</code></td>
+<td>抢单；<code>code=1</code> 成功 + 任务完整信息；失败 msg 区分</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/rider/tasks/mine?status=ACTIVE|DONE|ALL</code></td>
+<td>我的任务（进行中/历史）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/rider/tasks/{id}</code></td>
+<td>任务详情（归属校验，非本人 404/403）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/rider/tasks/{id}/arrive</code></td>
+<td>到店（P0 可选动作；若前端跳过，接口保留）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/rider/tasks/{id}/pickup</code></td>
+<td>取餐；订单状态 3→4；任务 ACCEPTED/ARRIVED_STORE→DELIVERING</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/rider/tasks/{id}/deliver</code></td>
+<td>送达；订单 4→5；任务→DELIVERED；生成收入流水</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/rider/tasks/{id}/exception</code></td>
+<td>body <code>{type,remark}</code>；创建异常单；返回异常 id</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/rider/location</code></td>
+<td>body <code>{lat,lng}</code>；更新 rider_location + Redis GEO</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/rider/income/summary?days=1|7|30</code></td>
+<td>单量、总收入、奖励、扣款、余额</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/rider/income/ledger?page=&amp;pageSize=</code></td>
+<td>收入流水</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/user/order/{id}/delivery</code></td>
+<td>用户端：任务状态文案、骑手姓名/脱敏手机、ETA、坐标（可选）、时间戳</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/admin/rider-admin/page?keyword=&amp;status=</code></td>
+<td>员工端：骑手分页/审核列表（@RequirePermission("rider:manage")）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/admin/rider-admin/{id}/approve|reject|disable</code></td>
+<td>骑手审核/禁用（写审计）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/admin/rider-admin/tasks/page?status=&amp;storeId=</code></td>
+<td>任务监控（含事件轨迹摘要）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/admin/rider-admin/tasks/{id}/reassign</code> / <code>cancel</code></td>
+<td>后台改派/取消（写事件、审计）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/admin/rider-admin/exceptions/page?status=</code></td>
+<td>异常工单列表</td>
+</tr>
+</tbody>
+</table>
+<p><strong>示例</strong>：<code>POST /api/rider/tasks/12/accept</code>（header <code>rider-token</code>）：</p>
+<pre><code class="language-json">// 成功
+{&quot;code&quot;:1,&quot;msg&quot;:null,&quot;data&quot;:{&quot;id&quot;:12,&quot;orderNumber&quot;:&quot;1797424792500&quot;,&quot;status&quot;:&quot;ACCEPTED&quot;,
+  &quot;pickupAddr&quot;:&quot;真香小馆·金山店&quot;,&quot;dropAddr&quot;:&quot;福建省福州市仓山区金山街道金山大道100号 3栋502&quot;,
+  &quot;customerPhone&quot;:&quot;15546786765&quot;,&quot;etaMinutes&quot;:18,&quot;deliveryFee&quot;:6.00,&quot;acceptedAt&quot;:&quot;2026-12-18 19:00:00&quot;}}
+// 失败
+{&quot;code&quot;:0,&quot;msg&quot;:&quot;任务已被抢或状态已变化&quot;,&quot;data&quot;:null}
+</code></pre>
+<p><strong>用户端返回示例</strong>（<code>GET /api/user/order/109/delivery</code>）：</p>
+<pre><code class="language-json">{&quot;code&quot;:1,&quot;msg&quot;:null,&quot;data&quot;:{&quot;taskStatus&quot;:&quot;DELIVERING&quot;,&quot;statusText&quot;:&quot;配送中&quot;,
+ &quot;riderName&quot;:&quot;张三&quot;,&quot;riderPhone&quot;:&quot;138****5678&quot;,&quot;etaMinutes&quot;:12,
+ &quot;riderLat&quot;:26.056,&quot;riderLng&quot;:119.296,&quot;pickupTime&quot;:&quot;2026-12-18 18:50:00&quot;}}
+</code></pre>
+<h3 id="56-eta">5.6 位置、距离与 ETA</h3>
+<ul>
+<li><strong>Haversine 直线距离</strong>（单位 km）：<code>d = 2R·asin(√(sin²(Δφ/2)+cosφ1·cosφ2·sin²(Δλ/2)))</code>，R=6371。</li>
+<li><strong>任务距离</strong>：<code>pickup→drop</code> 距离（若骑手位置已知可用骑手→取餐 + 取餐→送达）。</li>
+<li><strong>ETA 模板</strong>：<code>eta = ceil(distKm / avgSpeedKmh * 60) + prepWaitMin + bufferMin</code>，默认 <code>avgSpeedKmh=18</code>（城市骑行）、<code>prepWaitMin=5</code>（商家出餐）、<code>bufferMin=2</code>；接单/取餐时重算可写回任务；P1 可做分段/时段系数。</li>
+<li><strong>位置上报</strong>：P0 前端每 30 秒上报（H5 测试可点选/输入模拟经纬度，或默认金山店坐标附近随机微偏移）；写 <code>rider_location</code>（单表 upsert），Redis <code>GEOADD rider:geo:{storeId} lng lat riderId</code> 便于“附近骑手”统计，P0 不依赖 Redis 做正确性判断。</li>
+<li><strong>导航</strong>：P0 只提供地址+距离，并在任务详情提供“用高德/百度地图打开”的 web URL 拼接（仅跳转，不接 SDK）；P1 再考虑地图 SDK 与路线规划。</li>
+</ul>
+<h3 id="57">5.7 派单 / 抢单策略</h3>
+<ul>
+<li><strong>P0：先到先得抢单</strong>：只做任务池 + 原子抢单；骑手在线且门店匹配/共享池、未达接单上限即可抢；公平性与并发以数据库条件更新为准。</li>
+<li><strong>P1：分配评估抢单</strong>（对标美团“分配抢单模式”：多人点击后 3–5 秒评估，按综合因素分配）：抢单请求先进入 Redis 等待集合（<code>task:claim:{taskId}</code>，3s TTL 窗口），定时任务对同任务候选人打分：</li>
+<li><code>score = 0.35*normd(距离) + 0.25*(1 - 当前在手单量/max_concurrent) + 0.20*准时率 + 0.10*服务分 + 0.10*顺路系数</code>；</li>
+<li>距门店/取餐点 3km 内加权、新手倾斜（前 14 天/前 20 单降距离权重）可作为配置项；选定后调用与 P0 相同的原子抢单写入，其余候选人收到“本单已分配”事件。</li>
+<li>评估窗口和权重放 <code>sky.rider.dispatch.*</code> 配置。</li>
+<li><strong>转单（P1）</strong>：骑手发起后任务回 <code>PENDING</code> 并写 <code>REASSIGN</code> 事件，每日配额 <code>rider.transfer_quota</code>；小转（指定骑手手机号）直接指派 + 通知。</li>
+<li>不做真实全局最优调度/多目标规划（演示环境不必要，复杂度高）。</li>
+</ul>
+<h3 id="58-rider-app-uni-app">5.8 前端 rider-app 设计（uni-app）</h3>
+<p><strong>技术基座</strong>：复用 uni-app（与 <code>web-user</code> 相同 HBuilderX/uni CLI 工程结构与 request 封装），登录后存 <code>rider-token</code>；支持 H5（演示）/微信小程序（可选）；轮询 WebSocket 双通道。</p>
+<p><strong>页面清单（P0）</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>页面</th>
+<th>路径</th>
+<th>要点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>登录</td>
+<td><code>pages/login/login</code></td>
+<td>手机号+密码；登录成功跳工作台；提示下载/入口</td>
+</tr>
+<tr>
+<td>工作台</td>
+<td><code>pages/workbench/workbench</code></td>
+<td>上线/下线开关；今日单量/收入；进行中任务卡片（取餐/送达下一步按钮）；新任务红点/提示音</td>
+</tr>
+<tr>
+<td>抢单大厅</td>
+<td><code>pages/task/hall</code></td>
+<td>列表：门店、取送地址（脱敏）、距离、ETA、配送费；下拉刷新+10s 自动刷新；点击进入详情/抢单；空态提示“暂无待抢任务”</td>
+</tr>
+<tr>
+<td>任务详情</td>
+<td><code>pages/task/detail</code></td>
+<td>状态条、取送地址/电话（接单后完整）、导航按钮（跳地图/显示直线距离）、滑动确认按钮（到店/取餐/送达）、异常上报入口</td>
+</tr>
+<tr>
+<td>我的任务</td>
+<td><code>pages/task/mine</code></td>
+<td>进行中/已完成/已取消 tabs；倒计时；重新联系</td>
+</tr>
+<tr>
+<td>异常上报</td>
+<td><code>pages/exception/report</code></td>
+<td>类型选择+备注；提交成功提示“已通知平台”</td>
+</tr>
+<tr>
+<td>收入</td>
+<td><code>pages/income/income</code></td>
+<td>汇总卡片（今日/7日/30日）+ 流水列表；P1 提现按钮</td>
+</tr>
+<tr>
+<td>我的</td>
+<td><code>pages/mine/mine</code></td>
+<td>个人资料、健康证/培训状态、在线状态、接单上限、退出登录；P1 接单设置/服务分</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键交互</strong>：滑动确认（防误触）按钮用 <code>movable-view</code> 或自定义 slider 组件；取餐/送达成功后有本地 toast + 刷新任务；若接口返回“已被抢/状态已变化”立即刷新列表并提示。推送：登录成功后连接 <code>ws://&lt;host&gt;/ws/rider/{riderId}?token=...</code>（通过 <code>/api</code>/nginx 代理），收到 <code>NEW_TASK</code> 播放提示音并在工作台/大厅提示；断线重连与 8091 商家端一致（本轮经验：不要在 <code>onerror</code> 弹不可消失的错误通知，自动重连）。</p>
+<p><strong>用户端订单详情</strong>（<code>web-user</code>）：订单状态改为动态读取接口；增加“配送进度”卡片：
+- 待接单：等待骑手接单；
+- 已接单/待取餐：骑手 XXX 正在前往商家，预计 xx 分钟送达；
+- 配送中：骑手 XXX 已取餐，预计 xx 分钟送达（每 15 秒轮询）；
+- 已完成/已取消：结束态提示。
+P0 轮询，P1 用 WebSocket/SSE 推。</p>
+<h3 id="59-applicationyml">5.9 配置项（application.yml 草案）</h3>
+<pre><code class="language-yaml">sky:
+  rider:
+    default-max-concurrent: 3
+    avg-speed-kmh: 18
+    prep-wait-minutes: 5
+    eta-buffer-minutes: 2
+    delivery-fee:
+      base: 3.00
+      per-km: 1.00
+      max-distance-fee: 10.00
+      bonus: 0.00
+    location-report-interval-seconds: 30
+    dispatch:
+      enabled: false          # P1 开启分配抢单
+      evaluation-window-ms: 3000
+      weights:
+        distance: 0.35
+        load: 0.25
+        ontime-rate: 0.20
+        service-score: 0.10
+        direction: 0.10
+    timezone: Asia/Shanghai
+</code></pre>
+<h3 id="510">5.10 安全与权限</h3>
+<ul>
+<li>骑手端鉴权独立于员工/用户：<code>RiderJwtInterceptor</code> + <code>RiderContext</code>，login 放行；JWT 签名密钥独立配置（<code>sky.rider.jwt-secret</code>），48h 过期；<code>token_version</code> 改密/禁用后失效。</li>
+<li>数据隔离：所有 <code>/rider/tasks/**</code> 接口先从 <code>RiderContext</code> 取 riderId，Mapper 条件必须带 <code>rider_id = #{riderId}</code> 或任务归属校验；管理员改派/取消记录操作人。</li>
+<li>管理端权限：<code>rider:manage</code> 只授予 <code>PLATFORM_ADMIN</code> / <code>MERCHANT_OWNER</code>（V47）；权限拦截器复用现有体系，403 写权限审计。</li>
+<li>输入校验：经纬度范围、地址长度、异常类型白名单、分页上限 100；订单金额/配送费只能后端计算。</li>
+<li>隐私：手机号脱敏（用户端/任务池）、地址在抢单前脱敏；不持久化完整轨迹（P0）；日志不打印完整手机号/身份证/健康证号。</li>
+<li>时区：项目已统一 <code>TZ=Asia/Shanghai</code> 与 <code>-Duser.timezone=Asia/Shanghai</code>，任务时间戳与现有一致。</li>
+<li>反作弊（P1）：取餐/送达坐标与门店/用户地址偏差过大时标记异常；后台可抽查；不做人脸识别。</li>
+</ul>
+<h2 id="6">6. 测试与验收方案</h2>
+<table>
+<thead>
+<tr>
+<th>验收项</th>
+<th>方法</th>
+<th>通过标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>20 骑手并发抢同一单</td>
+<td>Python/PowerShell 20 线程同时 POST accept</td>
+<td>仅 1 个成功；任务 rider_id 唯一；rider.active_tasks 只 +1</td>
+</tr>
+<tr>
+<td>抢单上限</td>
+<td>骑手 max_concurrent=1，同时抢 2 单</td>
+<td>第二单失败“已达接单上限”，第一单成功</td>
+</tr>
+<tr>
+<td>全链路</td>
+<td>下单（模拟支付）→ 商家接单 → 骑手 accept → pickup → deliver</td>
+<td>订单状态 2→3→4→5；任务事件 CREATE→ACCEPT→PICKUP→DELIVER；用户端详情文案正确</td>
+</tr>
+<tr>
+<td>非法跃迁</td>
+<td>PENDING 直接 deliver；非本人任务 pickup；已完成再 deliver</td>
+<td>4xx/业务错误；无脏写；重复 deliver 幂等处理符合文档</td>
+</tr>
+<tr>
+<td>取消联动</td>
+<td>商家拒单/用户取消/后台取消</td>
+<td>任务 <code>CANCELLED</code>，事件记录原因，订单状态按现有规则</td>
+</tr>
+<tr>
+<td>异常上报</td>
+<td>骑手上报“出餐慢/联系不上顾客”</td>
+<td>delivery_exception 新增；平台端列表可见；任务状态不变</td>
+</tr>
+<tr>
+<td>收入</td>
+<td>送达后查 summary/ledger</td>
+<td>流水金额=模板计价；余额与流水一致；并发送达不重复入账（唯一约束/幂等）</td>
+</tr>
+<tr>
+<td>权限</td>
+<td>无 token/其他骑手 id/未上线/健康证未审核</td>
+<td>401/403/404 明确；管理接口无 rider:manage 403</td>
+</tr>
+<tr>
+<td>用户端展示</td>
+<td>GET /user/order/{id}/delivery</td>
+<td>状态、ETA、骑手脱敏电话正确；接单前空态</td>
+</tr>
+<tr>
+<td>实时推送</td>
+<td>开 2 个骑手 WS，商家接单生成任务</td>
+<td>在线骑手收到 NEW_TASK；断线 3 秒重连（前端不弹错误通知）</td>
+</tr>
+<tr>
+<td>性能</td>
+<td>100 骑手在线轮询 + 任务池接口压测（JMeter/脚本）</td>
+<td>P95 &lt; 300ms（本机 demo）；无明显锁等待</td>
+</tr>
+<tr>
+<td>前端</td>
+<td>H5 手机模拟全流程 + 上线/接单/取送/异常/收入</td>
+<td>无白屏；接口错误有可读提示；轮询/ WS 正常</td>
+</tr>
+</tbody>
+</table>
+<p><strong>回归</strong>：不动现有 H5/商家/平台/AI 链路的正常测试；Flyway V47 在已有库上可重复执行（只跑一次，先 dry-run 备份 VM 库）；Docker compose 重建后能自动迁移；24h 内完成并发与全链路复测并写入报告。</p>
+<h2 id="7-152-p0">7. 迭代计划（1.5–2 周，按 P0 拆分）</h2>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>内容</th>
+<th>预计</th>
+<th>产出/验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1–D2</td>
+<td>V47 表 + 骑手登录/资料/上线、拦截器、RiderAdmin 审核接口 + 单元/接口自测</td>
+<td>2 天</td>
+<td>Flyway 成功；登录/上线/403 验证</td>
+</tr>
+<tr>
+<td>D3–D4</td>
+<td>交易联动（confirmOrder 生成任务/取消）、任务池、原子抢单、上限、我的任务/详情；20 并发抢单测试</td>
+<td>2 天</td>
+<td>并发验收通过；事件落库</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>取餐/送达、订单状态联动、收入流水、用户端 delivery 接口</td>
+<td>1 天</td>
+<td>全链路脚本通过</td>
+</tr>
+<tr>
+<td>D6–D7</td>
+<td>rider-app 6 页面（登录/工作台/大厅/详情/异常/我的+简单收入）、用户端配送进度；异常上报；后台任务/异常列表；联调与截图</td>
+<td>2 天</td>
+<td>演示录屏/报告；P0 验收清单勾完</td>
+</tr>
+<tr>
+<td>后续 P1</td>
+<td>分配抢单、转单、提现、真实定位/地图、语音/震动、服务分</td>
+<td>5 天</td>
+<td>按需</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>当前时间点若紧接面试演示：优先把 D1–D5 后端 + 抢单并发 + 全链路跑通（可无 rider-app，用 H5/Postman 演示接口），rider-app 最简 3 页（登录/大厅/详情）先落地，再补收入/异常。</p>
+</blockquote>
+<h2 id="8">8. 风险、合规与明确不做</h2>
+<table>
+<thead>
+<tr>
+<th>项</th>
+<th>风险/处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>真实调度/地理计算</td>
+<td>直线距离+模板 ETA，不接路网；面试中明确是演示级近似</td>
+</tr>
+<tr>
+<td>真实支付/提现</td>
+<td>全部模拟，不做资金流；页面上标注“模拟支付”</td>
+</tr>
+<tr>
+<td>并发/超卖</td>
+<td>原子条件更新 + 事务 + 唯一约束；20 并发验收固化进报告</td>
+</tr>
+<tr>
+<td>与现有订单状态耦合</td>
+<td>不新增 order 状态枚举，保持 1–6；任务状态独立，只通过事件和订单同步，回归现有订单测试</td>
+</tr>
+<tr>
+<td>时区/日期</td>
+<td>统一 Asia/Shanghai；沿用已修的 TZ 配置，避免 8 小时偏差重现</td>
+</tr>
+<tr>
+<td>隐私合规</td>
+<td>手机/地址脱敏、最小化采集、不存轨迹；真实上线需隐私政策与授权（本项目仅演示）</td>
+</tr>
+<tr>
+<td>前端范围</td>
+<td>不追求原生 App；uni-app H5 为主，小程序可选；地图/语音只做占位/模拟</td>
+</tr>
+<tr>
+<td>明确不做</td>
+<td>多城/跨区调度、微笑行动人脸、装备商城、保险、真实骑手注册审核对接、真实地图 SDK（P1 可选）、等级权益体系、跨端推送厂商通道</td>
+</tr>
+</tbody>
+</table>
+<h2 id="9-checklist">9. 与现有系统的衔接要点（给开发者的 checklist）</h2>
+<ol>
+<li><code>V47__rider_delivery_domain.sql</code> 入库并验证（后续新迁移编号从 V47 起，现最新 V46）。</li>
+<li>新增 <code>rider</code>、<code>delivery_task</code>、<code>delivery_task_event</code>、<code>rider_location</code>、<code>delivery_exception</code>、<code>rider_income_ledger</code> 实体/Mapper/Service/Controller；<code>OrderServiceImpl.confirmOrder</code> 生成任务，取消路径取消任务。</li>
+<li><code>WebMvcConfiguration</code> 注册 <code>RiderJwtInterceptor</code>；<code>/rider/auth/login</code> 排除；<code>RiderContext</code> 清理。</li>
+<li>nginx 两处配置加 <code>location ^~ /api/rider/</code> → <code>sky_server/rider/</code>，放在 <code>/api/</code> 前；devServer proxy 加 <code>/api/rider</code> 重写 <code>/rider</code>；rider-app H5 打包后放 <code>html/rider/</code>（P0 可先用 HBuilderX dev 8093）。</li>
+<li><code>ops.html</code>/平台端加“骑手管理/任务监控/异常列表”入口（P0 可用表格+按钮，不追求美观）。</li>
+<li>用户端订单详情加“配送进度”卡片（轮询 <code>/api/user/order/{id}/delivery</code>）。</li>
+<li>测试：20 并发抢单脚本、全链路脚本、非法迁移、权限、收入；结果写入 <code>docs/reports/Step4-骑手履约域验收报告.md</code>。</li>
+<li>更新 <code>docs/reports/项目目标与完成度清单.md</code> G6、以及本说明书验收记录。</li>
+</ol>
+<hr />
+<h2 id="_2">参考来源（美团骑手端公开资料，仅作产品对标）</h2>
+<ul>
+<li><a href="https://baike.baidu.com/item/%E7%BE%8E%E5%9B%A2%E9%AA%91%E6%89%8B/67920496">美团骑手 - 百度百科</a>：专送/众包、接单-取餐-配送-送达-结算流程、异常上报与结算/提现、等级与服务分等概述。</li>
+<li><a href="https://www.tmtpost.com/7828216.html">美团上线分配抢单模式，彻底“封杀”单王 - 钛媒体</a>：多人抢单后 3–5 秒综合评估（距离、负荷、准时率等）再分配的机制。</li>
+<li><a href="https://epaper.nfgb.cn/html/2026-10/20/content_15_46184.htm">聚焦劳动规则和算法协商，美团在粤问需骑手代表 - 南方工报</a>：出餐慢异常上报与补时、复杂路况自动补时、算法协商背景。</li>
+<li><a href="https://www.chedu.net/soft/mei-tuan-qi-shou-v13-7-0-6212.html">美团骑手app 功能介绍</a>：智能派单/抢单大厅、路线导航与语音提醒、收入统计与提现、线上培训、健康打卡/保险、异常上报等。</li>
+<li><a href="https://max.book118.com/html/2026/0514/8114132137010071.shtm">美团骑手入职培训（课件简介）</a>：接单大厅/我的订单/收入明细/在线客服、智能派单逻辑、骑手等级体系与 GPS 定位等。</li>
+</ul>
+<blockquote>
+<p>说明：以上为公开网络资料摘要，功能描述可能随版本/城市变化；本项目只取与演示相关的能力语义，并明确标注简化/不做范围。</p>
+</blockquote></body></html>

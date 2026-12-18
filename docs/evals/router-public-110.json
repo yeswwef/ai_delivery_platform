@@ -1,0 +1,626 @@
+[
+  {
+    "id": "pub-1",
+    "text": "请为晚餐订一些寿司",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_order"
+  },
+  {
+    "id": "pub-2",
+    "text": "我想你下单汉堡包",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_order"
+  },
+  {
+    "id": "pub-3",
+    "text": "我能从萨莉亚意式餐厅点外卖当晚餐吗",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_order"
+  },
+  {
+    "id": "pub-4",
+    "text": "下单比萨",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_order"
+  },
+  {
+    "id": "pub-5",
+    "text": "从美团外卖点比萨",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_order"
+  },
+  {
+    "id": "pub-6",
+    "text": "外带西班牙的",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_order"
+  },
+  {
+    "id": "pub-7",
+    "text": "你能帮我从戶戶送订一些寿司吗",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_order"
+  },
+  {
+    "id": "pub-8",
+    "text": "从必胜客点一个比萨",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_order"
+  },
+  {
+    "id": "pub-9",
+    "text": "我想吃寿司你能帮我点个午饭吗",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_order"
+  },
+  {
+    "id": "pub-10",
+    "text": "艾利克斯我想吃寿司请帮我点午餐",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_order"
+  },
+  {
+    "id": "pub-11",
+    "text": "欧丽列出所有评分高的中式外送",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_query"
+  },
+  {
+    "id": "pub-12",
+    "text": "评分最高的中餐外送",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_query"
+  },
+  {
+    "id": "pub-13",
+    "text": "olly 评分最高的中餐外送",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_query"
+  },
+  {
+    "id": "pub-14",
+    "text": "我想要吃一些咖喱有什么推荐吗",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_query"
+  },
+  {
+    "id": "pub-15",
+    "text": "天猫精灵如果有任何推荐的话我想吃点咖喱",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_query"
+  },
+  {
+    "id": "pub-16",
+    "text": "在三源里菜市场附近找我的泰国菜外卖",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_query"
+  },
+  {
+    "id": "pub-17",
+    "text": "拜伦有外卖吗",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_query"
+  },
+  {
+    "id": "pub-18",
+    "text": "我的订单什么时候到",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_query"
+  },
+  {
+    "id": "pub-19",
+    "text": "我的外卖还有多久",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_query"
+  },
+  {
+    "id": "pub-20",
+    "text": "多米诺的运送情况",
+    "route": "TOOL",
+    "sourceLabel": "takeaway_query"
+  },
+  {
+    "id": "pub-21",
+    "text": "帮我找一家不错的餐馆吃晚餐",
+    "route": "TOOL",
+    "sourceLabel": "recommendation_locations"
+  },
+  {
+    "id": "pub-22",
+    "text": "最近的还在营业的餐馆是哪家",
+    "route": "TOOL",
+    "sourceLabel": "recommendation_locations"
+  },
+  {
+    "id": "pub-23",
+    "text": "哪里可以吃到便宜好吃的巴基斯坦菜",
+    "route": "TOOL",
+    "sourceLabel": "recommendation_locations"
+  },
+  {
+    "id": "pub-24",
+    "text": "这个月最值得游览的地方是哪个",
+    "route": "TOOL",
+    "sourceLabel": "recommendation_locations"
+  },
+  {
+    "id": "pub-25",
+    "text": "这附近我可以从哪里买到包子",
+    "route": "TOOL",
+    "sourceLabel": "recommendation_locations"
+  },
+  {
+    "id": "pub-26",
+    "text": "在镇上找一个卖烟熏火腿的食品店",
+    "route": "TOOL",
+    "sourceLabel": "recommendation_locations"
+  },
+  {
+    "id": "pub-27",
+    "text": "这附近最好的意大利餐馆是哪家",
+    "route": "TOOL",
+    "sourceLabel": "recommendation_locations"
+  },
+  {
+    "id": "pub-28",
+    "text": "列出附近的餐厅",
+    "route": "TOOL",
+    "sourceLabel": "recommendation_locations"
+  },
+  {
+    "id": "pub-29",
+    "text": "附近有哪些酒吧",
+    "route": "TOOL",
+    "sourceLabel": "recommendation_locations"
+  },
+  {
+    "id": "pub-30",
+    "text": "我附近最好的炸鸡店是哪家",
+    "route": "TOOL",
+    "sourceLabel": "recommendation_locations"
+  },
+  {
+    "id": "pub-31",
+    "text": "煮鸡蛋需要多长时间",
+    "route": "RAG",
+    "sourceLabel": "cooking_recipe"
+  },
+  {
+    "id": "pub-32",
+    "text": "西红柿汤需要什么材料",
+    "route": "RAG",
+    "sourceLabel": "cooking_recipe"
+  },
+  {
+    "id": "pub-33",
+    "text": "如何制作芝士蛋糕",
+    "route": "RAG",
+    "sourceLabel": "cooking_recipe"
+  },
+  {
+    "id": "pub-34",
+    "text": "告诉我怎样做牛排",
+    "route": "RAG",
+    "sourceLabel": "cooking_recipe"
+  },
+  {
+    "id": "pub-35",
+    "text": "做比萨需要什么",
+    "route": "RAG",
+    "sourceLabel": "cooking_recipe"
+  },
+  {
+    "id": "pub-36",
+    "text": "做披萨都需要什么",
+    "route": "RAG",
+    "sourceLabel": "cooking_recipe"
+  },
+  {
+    "id": "pub-37",
+    "text": "北京炸酱面的菜谱是什么",
+    "route": "RAG",
+    "sourceLabel": "cooking_recipe"
+  },
+  {
+    "id": "pub-38",
+    "text": "意大利面酱的食谱是什么",
+    "route": "RAG",
+    "sourceLabel": "cooking_recipe"
+  },
+  {
+    "id": "pub-39",
+    "text": "我该怎么卷寿司",
+    "route": "RAG",
+    "sourceLabel": "cooking_recipe"
+  },
+  {
+    "id": "pub-40",
+    "text": "煮鸡蛋我需要多久",
+    "route": "RAG",
+    "sourceLabel": "cooking_recipe"
+  },
+  {
+    "id": "pub-41",
+    "text": "午饭做什么",
+    "route": "RAG",
+    "sourceLabel": "cooking_query"
+  },
+  {
+    "id": "pub-42",
+    "text": "鸡腿食谱我的高压锅",
+    "route": "RAG",
+    "sourceLabel": "cooking_query"
+  },
+  {
+    "id": "pub-43",
+    "text": "欧丽我能用红糖代替白糖做花生酱饼干吗",
+    "route": "RAG",
+    "sourceLabel": "cooking_query"
+  },
+  {
+    "id": "pub-44",
+    "text": "什么是煮火鸡最简单快捷的方法",
+    "route": "RAG",
+    "sourceLabel": "cooking_query"
+  },
+  {
+    "id": "pub-45",
+    "text": "天网是什么",
+    "route": "RAG",
+    "sourceLabel": "qa_definition"
+  },
+  {
+    "id": "pub-46",
+    "text": "告诉我怎么回事儿",
+    "route": "RAG",
+    "sourceLabel": "qa_definition"
+  },
+  {
+    "id": "pub-47",
+    "text": "奥利告诉我吧",
+    "route": "RAG",
+    "sourceLabel": "qa_definition"
+  },
+  {
+    "id": "pub-48",
+    "text": "雨伞意思",
+    "route": "RAG",
+    "sourceLabel": "qa_definition"
+  },
+  {
+    "id": "pub-49",
+    "text": "你什么时候可以使用设置这个词",
+    "route": "RAG",
+    "sourceLabel": "qa_definition"
+  },
+  {
+    "id": "pub-50",
+    "text": "解释 g. d. p. 的意思",
+    "route": "RAG",
+    "sourceLabel": "qa_definition"
+  },
+  {
+    "id": "pub-51",
+    "text": "定义法医",
+    "route": "RAG",
+    "sourceLabel": "qa_definition"
+  },
+  {
+    "id": "pub-52",
+    "text": "反复无常的定义是什么",
+    "route": "RAG",
+    "sourceLabel": "qa_definition"
+  },
+  {
+    "id": "pub-53",
+    "text": "定义变化无常",
+    "route": "RAG",
+    "sourceLabel": "qa_definition"
+  },
+  {
+    "id": "pub-54",
+    "text": "无穷什么",
+    "route": "RAG",
+    "sourceLabel": "qa_definition"
+  },
+  {
+    "id": "pub-55",
+    "text": "美国的国内生产总值是多少",
+    "route": "RAG",
+    "sourceLabel": "qa_factoid"
+  },
+  {
+    "id": "pub-56",
+    "text": "跟我说说有关李大钊的资料",
+    "route": "RAG",
+    "sourceLabel": "qa_factoid"
+  },
+  {
+    "id": "pub-57",
+    "text": "谁被任命为北方邦邦长",
+    "route": "RAG",
+    "sourceLabel": "qa_factoid"
+  },
+  {
+    "id": "pub-58",
+    "text": "什么创造了酪乳",
+    "route": "RAG",
+    "sourceLabel": "qa_factoid"
+  },
+  {
+    "id": "pub-59",
+    "text": "olly 反恐特警组在 imdb 上收到了多少颗星",
+    "route": "RAG",
+    "sourceLabel": "qa_factoid"
+  },
+  {
+    "id": "pub-60",
+    "text": "地方在哪里",
+    "route": "RAG",
+    "sourceLabel": "qa_factoid"
+  },
+  {
+    "id": "pub-61",
+    "text": "告诉我一些关于",
+    "route": "RAG",
+    "sourceLabel": "qa_factoid"
+  },
+  {
+    "id": "pub-62",
+    "text": "你应该知道",
+    "route": "RAG",
+    "sourceLabel": "qa_factoid"
+  },
+  {
+    "id": "pub-63",
+    "text": "谁是毛泽东",
+    "route": "RAG",
+    "sourceLabel": "qa_factoid"
+  },
+  {
+    "id": "pub-64",
+    "text": "张国荣有多高",
+    "route": "RAG",
+    "sourceLabel": "qa_factoid"
+  },
+  {
+    "id": "pub-65",
+    "text": "最近怎样",
+    "route": "DIRECT",
+    "sourceLabel": "general_greet"
+  },
+  {
+    "id": "pub-66",
+    "text": "你好",
+    "route": "DIRECT",
+    "sourceLabel": "general_greet"
+  },
+  {
+    "id": "pub-67",
+    "text": "你好吗",
+    "route": "DIRECT",
+    "sourceLabel": "general_greet"
+  },
+  {
+    "id": "pub-68",
+    "text": "早上好怎么了",
+    "route": "DIRECT",
+    "sourceLabel": "general_greet"
+  },
+  {
+    "id": "pub-69",
+    "text": "你好",
+    "route": "DIRECT",
+    "sourceLabel": "general_greet"
+  },
+  {
+    "id": "pub-70",
+    "text": "你好",
+    "route": "DIRECT",
+    "sourceLabel": "general_greet"
+  },
+  {
+    "id": "pub-71",
+    "text": "嘿你好吗",
+    "route": "DIRECT",
+    "sourceLabel": "general_greet"
+  },
+  {
+    "id": "pub-72",
+    "text": "你今天过得如何",
+    "route": "DIRECT",
+    "sourceLabel": "general_greet"
+  },
+  {
+    "id": "pub-73",
+    "text": "早上好 olly",
+    "route": "DIRECT",
+    "sourceLabel": "general_greet"
+  },
+  {
+    "id": "pub-74",
+    "text": "早上好",
+    "route": "DIRECT",
+    "sourceLabel": "general_greet"
+  },
+  {
+    "id": "pub-75",
+    "text": "让我笑",
+    "route": "DIRECT",
+    "sourceLabel": "general_joke"
+  },
+  {
+    "id": "pub-76",
+    "text": "olly 让我笑",
+    "route": "DIRECT",
+    "sourceLabel": "general_joke"
+  },
+  {
+    "id": "pub-77",
+    "text": "给我讲一个有趣的笑话",
+    "route": "DIRECT",
+    "sourceLabel": "general_joke"
+  },
+  {
+    "id": "pub-78",
+    "text": "给我讲个笑话",
+    "route": "DIRECT",
+    "sourceLabel": "general_joke"
+  },
+  {
+    "id": "pub-79",
+    "text": "alexa 给我讲个笑话",
+    "route": "DIRECT",
+    "sourceLabel": "general_joke"
+  },
+  {
+    "id": "pub-80",
+    "text": "鼓励一下我",
+    "route": "DIRECT",
+    "sourceLabel": "general_joke"
+  },
+  {
+    "id": "pub-81",
+    "text": "给我讲些笑话把",
+    "route": "DIRECT",
+    "sourceLabel": "general_joke"
+  },
+  {
+    "id": "pub-82",
+    "text": "你知道哪些笑话",
+    "route": "DIRECT",
+    "sourceLabel": "general_joke"
+  },
+  {
+    "id": "pub-83",
+    "text": "你知​​道什么愚蠢的笑话吗",
+    "route": "DIRECT",
+    "sourceLabel": "general_joke"
+  },
+  {
+    "id": "pub-84",
+    "text": "你知道吗这个笑话太蠢了",
+    "route": "DIRECT",
+    "sourceLabel": "general_joke"
+  },
+  {
+    "id": "pub-85",
+    "text": "确认一下我的车准备好了吗",
+    "route": "DIRECT",
+    "sourceLabel": "general_quirky"
+  },
+  {
+    "id": "pub-86",
+    "text": "检查我的笔记本在工作吗",
+    "route": "DIRECT",
+    "sourceLabel": "general_quirky"
+  },
+  {
+    "id": "pub-87",
+    "text": "我的屏幕的亮度降低了嗎",
+    "route": "DIRECT",
+    "sourceLabel": "general_quirky"
+  },
+  {
+    "id": "pub-88",
+    "text": "我需要打开定位服务你能查一下吗",
+    "route": "DIRECT",
+    "sourceLabel": "general_quirky"
+  },
+  {
+    "id": "pub-89",
+    "text": "检查我的电量使用状态",
+    "route": "DIRECT",
+    "sourceLabel": "general_quirky"
+  },
+  {
+    "id": "pub-90",
+    "text": "我不累我真的很开心",
+    "route": "DIRECT",
+    "sourceLabel": "general_quirky"
+  },
+  {
+    "id": "pub-91",
+    "text": "小度我不累我真的很开心",
+    "route": "DIRECT",
+    "sourceLabel": "general_quirky"
+  },
+  {
+    "id": "pub-92",
+    "text": "告诉我今天的情况",
+    "route": "DIRECT",
+    "sourceLabel": "general_quirky"
+  },
+  {
+    "id": "pub-93",
+    "text": "嗨你在干什么",
+    "route": "DIRECT",
+    "sourceLabel": "general_quirky"
+  },
+  {
+    "id": "pub-94",
+    "text": "学生",
+    "route": "DIRECT",
+    "sourceLabel": "general_quirky"
+  },
+  {
+    "id": "pub-95",
+    "text": "下雨了吗",
+    "route": "DIRECT",
+    "sourceLabel": "weather_query"
+  },
+  {
+    "id": "pub-96",
+    "text": "要下雨了嘛",
+    "route": "DIRECT",
+    "sourceLabel": "weather_query"
+  },
+  {
+    "id": "pub-97",
+    "text": "正在下雪吗",
+    "route": "DIRECT",
+    "sourceLabel": "weather_query"
+  },
+  {
+    "id": "pub-98",
+    "text": "这周的天气如何",
+    "route": "DIRECT",
+    "sourceLabel": "weather_query"
+  },
+  {
+    "id": "pub-99",
+    "text": "告诉我天气如何",
+    "route": "DIRECT",
+    "sourceLabel": "weather_query"
+  },
+  {
+    "id": "pub-100",
+    "text": "现在的天气如何",
+    "route": "DIRECT",
+    "sourceLabel": "weather_query"
+  },
+  {
+    "id": "pub-101",
+    "text": "现在下雨了吗",
+    "route": "DIRECT",
+    "sourceLabel": "weather_query"
+  },
+  {
+    "id": "pub-102",
+    "text": "北京天气咋样啊",
+    "route": "DIRECT",
+    "sourceLabel": "weather_query"
+  },
+  {
+    "id": "pub-103",
+    "text": "告诉我上海的天气情况",
+    "route": "DIRECT",
+    "sourceLabel": "weather_query"
+  },
+  {
+    "id": "pub-104",
+    "text": "小爱下雨",
+    "route": "DIRECT",
+    "sourceLabel": "weather_query"
+  }
+]

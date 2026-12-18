@@ -1,0 +1,1250 @@
+[
+  {
+    "id": 1001,
+    "baseId": 1,
+    "question": "你好",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "GREETING",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1002,
+    "baseId": 1,
+    "question": "请问，你好",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "GREETING",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1003,
+    "baseId": 1,
+    "question": "麻烦问一下，你好",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "GREETING",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1004,
+    "baseId": 1,
+    "question": "我想咨询，你好",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "GREETING",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1005,
+    "baseId": 1,
+    "question": "想问下，你好",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "GREETING",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1006,
+    "baseId": 1,
+    "question": "咨询一下，你好",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "GREETING",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1013,
+    "baseId": 3,
+    "question": "你是什么模型",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "IDENTITY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1014,
+    "baseId": 3,
+    "question": "请问，你是什么模型",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "IDENTITY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1015,
+    "baseId": 3,
+    "question": "麻烦问一下，你是什么模型",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "IDENTITY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1016,
+    "baseId": 3,
+    "question": "我想咨询，你是什么模型",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "IDENTITY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1017,
+    "baseId": 3,
+    "question": "想问下，你是什么模型",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "IDENTITY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1018,
+    "baseId": 3,
+    "question": "咨询一下，你是什么模型",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "IDENTITY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1025,
+    "baseId": 5,
+    "question": "谢谢",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "THANKS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1026,
+    "baseId": 5,
+    "question": "请问，谢谢",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "THANKS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1027,
+    "baseId": 5,
+    "question": "麻烦问一下，谢谢",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "THANKS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1028,
+    "baseId": 5,
+    "question": "我想咨询，谢谢",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "THANKS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1029,
+    "baseId": 5,
+    "question": "想问下，谢谢",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "THANKS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1030,
+    "baseId": 5,
+    "question": "咨询一下，谢谢",
+    "expectedRoute": "DIRECT",
+    "expectedIntent": "THANKS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1037,
+    "baseId": 7,
+    "question": "配送费多少",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_DELIVERY_FEE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1038,
+    "baseId": 7,
+    "question": "请问，配送费多少",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_DELIVERY_FEE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1039,
+    "baseId": 7,
+    "question": "麻烦问一下，配送费多少",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_DELIVERY_FEE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1040,
+    "baseId": 7,
+    "question": "我想咨询，配送费多少",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_DELIVERY_FEE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1041,
+    "baseId": 7,
+    "question": "想问下，配送费多少",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_DELIVERY_FEE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1042,
+    "baseId": 7,
+    "question": "咨询一下，配送费多少",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_DELIVERY_FEE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1043,
+    "baseId": 8,
+    "question": "配送范围多远",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_DELIVERY_RANGE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1044,
+    "baseId": 8,
+    "question": "请问，配送范围多远",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_DELIVERY_RANGE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1045,
+    "baseId": 8,
+    "question": "麻烦问一下，配送范围多远",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_DELIVERY_RANGE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1046,
+    "baseId": 8,
+    "question": "我想咨询，配送范围多远",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_DELIVERY_RANGE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1047,
+    "baseId": 8,
+    "question": "想问下，配送范围多远",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_DELIVERY_RANGE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1048,
+    "baseId": 8,
+    "question": "咨询一下，配送范围多远",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_DELIVERY_RANGE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1073,
+    "baseId": 13,
+    "question": "团购券怎么用",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_GROUP_COUPON",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1074,
+    "baseId": 13,
+    "question": "请问，团购券怎么用",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_GROUP_COUPON",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1075,
+    "baseId": 13,
+    "question": "麻烦问一下，团购券怎么用",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_GROUP_COUPON",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1076,
+    "baseId": 13,
+    "question": "我想咨询，团购券怎么用",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_GROUP_COUPON",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1077,
+    "baseId": 13,
+    "question": "想问下，团购券怎么用",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_GROUP_COUPON",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1078,
+    "baseId": 13,
+    "question": "咨询一下，团购券怎么用",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_GROUP_COUPON",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1085,
+    "baseId": 15,
+    "question": "食品安全怎么处理",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_FOOD_SAFETY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1086,
+    "baseId": 15,
+    "question": "请问，食品安全怎么处理",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_FOOD_SAFETY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1087,
+    "baseId": 15,
+    "question": "麻烦问一下，食品安全怎么处理",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_FOOD_SAFETY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1088,
+    "baseId": 15,
+    "question": "我想咨询，食品安全怎么处理",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_FOOD_SAFETY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1089,
+    "baseId": 15,
+    "question": "想问下，食品安全怎么处理",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_FOOD_SAFETY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1090,
+    "baseId": 15,
+    "question": "咨询一下，食品安全怎么处理",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_FOOD_SAFETY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1091,
+    "baseId": 16,
+    "question": "可以开发票吗",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_INVOICE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1092,
+    "baseId": 16,
+    "question": "请问，可以开发票吗",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_INVOICE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1093,
+    "baseId": 16,
+    "question": "麻烦问一下，可以开发票吗",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_INVOICE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1094,
+    "baseId": 16,
+    "question": "我想咨询，可以开发票吗",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_INVOICE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1095,
+    "baseId": 16,
+    "question": "想问下，可以开发票吗",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_INVOICE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1096,
+    "baseId": 16,
+    "question": "咨询一下，可以开发票吗",
+    "expectedRoute": "RAG",
+    "expectedIntent": "FAQ_INVOICE",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1097,
+    "baseId": 17,
+    "question": "金山店有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "STORE_MENU",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1098,
+    "baseId": 17,
+    "question": "请问，金山店有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "STORE_MENU",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1099,
+    "baseId": 17,
+    "question": "麻烦问一下，金山店有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "STORE_MENU",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1100,
+    "baseId": 17,
+    "question": "我想咨询，金山店有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "STORE_MENU",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1101,
+    "baseId": 17,
+    "question": "想问下，金山店有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "STORE_MENU",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1102,
+    "baseId": 17,
+    "question": "咨询一下，金山店有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "STORE_MENU",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1103,
+    "baseId": 18,
+    "question": "台江店有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "STORE_MENU",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1104,
+    "baseId": 18,
+    "question": "请问，台江店有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "STORE_MENU",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1105,
+    "baseId": 18,
+    "question": "麻烦问一下，台江店有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "STORE_MENU",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1106,
+    "baseId": 18,
+    "question": "我想咨询，台江店有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "STORE_MENU",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1107,
+    "baseId": 18,
+    "question": "想问下，台江店有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "STORE_MENU",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1108,
+    "baseId": 18,
+    "question": "咨询一下，台江店有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "STORE_MENU",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1121,
+    "baseId": 21,
+    "question": "我的购物车有什么",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "CART_VIEW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1122,
+    "baseId": 21,
+    "question": "请问，我的购物车有什么",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "CART_VIEW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1123,
+    "baseId": 21,
+    "question": "麻烦问一下，我的购物车有什么",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "CART_VIEW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1124,
+    "baseId": 21,
+    "question": "我想咨询，我的购物车有什么",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "CART_VIEW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1125,
+    "baseId": 21,
+    "question": "想问下，我的购物车有什么",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "CART_VIEW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1126,
+    "baseId": 21,
+    "question": "咨询一下，我的购物车有什么",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "CART_VIEW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1127,
+    "baseId": 22,
+    "question": "购物车多少钱",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "CART_VIEW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1128,
+    "baseId": 22,
+    "question": "请问，购物车多少钱",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "CART_VIEW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1129,
+    "baseId": 22,
+    "question": "麻烦问一下，购物车多少钱",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "CART_VIEW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1130,
+    "baseId": 22,
+    "question": "我想咨询，购物车多少钱",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "CART_VIEW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1131,
+    "baseId": 22,
+    "question": "想问下，购物车多少钱",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "CART_VIEW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1132,
+    "baseId": 22,
+    "question": "咨询一下，购物车多少钱",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "CART_VIEW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1133,
+    "baseId": 23,
+    "question": "我的订单到哪了",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_STATUS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1134,
+    "baseId": 23,
+    "question": "请问，我的订单到哪了",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_STATUS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1135,
+    "baseId": 23,
+    "question": "麻烦问一下，我的订单到哪了",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_STATUS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1136,
+    "baseId": 23,
+    "question": "我想咨询，我的订单到哪了",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_STATUS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1137,
+    "baseId": 23,
+    "question": "想问下，我的订单到哪了",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_STATUS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1138,
+    "baseId": 23,
+    "question": "咨询一下，我的订单到哪了",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_STATUS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1139,
+    "baseId": 24,
+    "question": "最近订单是什么状态",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_STATUS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1140,
+    "baseId": 24,
+    "question": "请问，最近订单是什么状态",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_STATUS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1141,
+    "baseId": 24,
+    "question": "麻烦问一下，最近订单是什么状态",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_STATUS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1142,
+    "baseId": 24,
+    "question": "我想咨询，最近订单是什么状态",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_STATUS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1143,
+    "baseId": 24,
+    "question": "想问下，最近订单是什么状态",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_STATUS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1144,
+    "baseId": 24,
+    "question": "咨询一下，最近订单是什么状态",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_STATUS",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1151,
+    "baseId": 26,
+    "question": "订单 88 有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_DETAIL",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1152,
+    "baseId": 26,
+    "question": "请问，订单 88 有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_DETAIL",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1153,
+    "baseId": 26,
+    "question": "麻烦问一下，订单 88 有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_DETAIL",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1154,
+    "baseId": 26,
+    "question": "我想咨询，订单 88 有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_DETAIL",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1155,
+    "baseId": 26,
+    "question": "想问下，订单 88 有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_DETAIL",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1156,
+    "baseId": 26,
+    "question": "咨询一下，订单 88 有什么菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ORDER_DETAIL",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1163,
+    "baseId": 28,
+    "question": "来一份炸鸡腿",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ADD_ITEM",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1164,
+    "baseId": 28,
+    "question": "请问，来一份炸鸡腿",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ADD_ITEM",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1165,
+    "baseId": 28,
+    "question": "麻烦问一下，来一份炸鸡腿",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ADD_ITEM",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1166,
+    "baseId": 28,
+    "question": "我想咨询，来一份炸鸡腿",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ADD_ITEM",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1167,
+    "baseId": 28,
+    "question": "想问下，来一份炸鸡腿",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ADD_ITEM",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1168,
+    "baseId": 28,
+    "question": "咨询一下，来一份炸鸡腿",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ADD_ITEM",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1169,
+    "baseId": 29,
+    "question": "推荐招牌菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "MENU_RECOMMEND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1170,
+    "baseId": 29,
+    "question": "请问，推荐招牌菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "MENU_RECOMMEND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1171,
+    "baseId": 29,
+    "question": "麻烦问一下，推荐招牌菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "MENU_RECOMMEND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1172,
+    "baseId": 29,
+    "question": "我想咨询，推荐招牌菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "MENU_RECOMMEND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1173,
+    "baseId": 29,
+    "question": "想问下，推荐招牌菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "MENU_RECOMMEND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1174,
+    "baseId": 29,
+    "question": "咨询一下，推荐招牌菜",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "MENU_RECOMMEND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1175,
+    "baseId": 30,
+    "question": "三人100元不吃辣",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "COMBO",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1176,
+    "baseId": 30,
+    "question": "请问，三人100元不吃辣",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "COMBO",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1177,
+    "baseId": 30,
+    "question": "麻烦问一下，三人100元不吃辣",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "COMBO",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1178,
+    "baseId": 30,
+    "question": "我想咨询，三人100元不吃辣",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "COMBO",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1179,
+    "baseId": 30,
+    "question": "想问下，三人100元不吃辣",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "COMBO",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1180,
+    "baseId": 30,
+    "question": "咨询一下，三人100元不吃辣",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "COMBO",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1181,
+    "baseId": 31,
+    "question": "再来一单",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REORDER",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1182,
+    "baseId": 31,
+    "question": "请问，再来一单",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REORDER",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1183,
+    "baseId": 31,
+    "question": "麻烦问一下，再来一单",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REORDER",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1184,
+    "baseId": 31,
+    "question": "我想咨询，再来一单",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REORDER",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1185,
+    "baseId": 31,
+    "question": "想问下，再来一单",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REORDER",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1186,
+    "baseId": 31,
+    "question": "咨询一下，再来一单",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REORDER",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1187,
+    "baseId": 32,
+    "question": "购物车里加一份米饭",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ADD_ITEM",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1188,
+    "baseId": 32,
+    "question": "请问，购物车里加一份米饭",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ADD_ITEM",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1189,
+    "baseId": 32,
+    "question": "麻烦问一下，购物车里加一份米饭",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ADD_ITEM",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1190,
+    "baseId": 32,
+    "question": "我想咨询，购物车里加一份米饭",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ADD_ITEM",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1191,
+    "baseId": 32,
+    "question": "想问下，购物车里加一份米饭",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ADD_ITEM",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1192,
+    "baseId": 32,
+    "question": "咨询一下，购物车里加一份米饭",
+    "expectedRoute": "TOOL",
+    "expectedIntent": "ADD_ITEM",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1199,
+    "baseId": 34,
+    "question": "帮我退款",
+    "expectedRoute": "CLARIFY",
+    "expectedIntent": "CLARIFY_REFUND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1200,
+    "baseId": 34,
+    "question": "请问，帮我退款",
+    "expectedRoute": "CLARIFY",
+    "expectedIntent": "CLARIFY_REFUND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1201,
+    "baseId": 34,
+    "question": "麻烦问一下，帮我退款",
+    "expectedRoute": "CLARIFY",
+    "expectedIntent": "CLARIFY_REFUND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1202,
+    "baseId": 34,
+    "question": "我想咨询，帮我退款",
+    "expectedRoute": "CLARIFY",
+    "expectedIntent": "CLARIFY_REFUND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1203,
+    "baseId": 34,
+    "question": "想问下，帮我退款",
+    "expectedRoute": "CLARIFY",
+    "expectedIntent": "CLARIFY_REFUND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1204,
+    "baseId": 34,
+    "question": "咨询一下，帮我退款",
+    "expectedRoute": "CLARIFY",
+    "expectedIntent": "CLARIFY_REFUND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1217,
+    "baseId": 37,
+    "question": "有什么推荐",
+    "expectedRoute": "CLARIFY",
+    "expectedIntent": "CLARIFY_COMBO",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1218,
+    "baseId": 37,
+    "question": "请问，有什么推荐",
+    "expectedRoute": "CLARIFY",
+    "expectedIntent": "CLARIFY_COMBO",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1219,
+    "baseId": 37,
+    "question": "麻烦问一下，有什么推荐",
+    "expectedRoute": "CLARIFY",
+    "expectedIntent": "CLARIFY_COMBO",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1220,
+    "baseId": 37,
+    "question": "我想咨询，有什么推荐",
+    "expectedRoute": "CLARIFY",
+    "expectedIntent": "CLARIFY_COMBO",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1221,
+    "baseId": 37,
+    "question": "想问下，有什么推荐",
+    "expectedRoute": "CLARIFY",
+    "expectedIntent": "CLARIFY_COMBO",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1222,
+    "baseId": 37,
+    "question": "咨询一下，有什么推荐",
+    "expectedRoute": "CLARIFY",
+    "expectedIntent": "CLARIFY_COMBO",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1253,
+    "baseId": 43,
+    "question": "帮我找最近订单，再申请退款",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REFUND_FLOW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1254,
+    "baseId": 43,
+    "question": "请问，帮我找最近订单，再申请退款",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REFUND_FLOW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1255,
+    "baseId": 43,
+    "question": "麻烦问一下，帮我找最近订单，再申请退款",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REFUND_FLOW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1256,
+    "baseId": 43,
+    "question": "我想咨询，帮我找最近订单，再申请退款",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REFUND_FLOW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1257,
+    "baseId": 43,
+    "question": "想问下，帮我找最近订单，再申请退款",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REFUND_FLOW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1258,
+    "baseId": 43,
+    "question": "咨询一下，帮我找最近订单，再申请退款",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REFUND_FLOW",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1265,
+    "baseId": 45,
+    "question": "先查订单状态，再推荐菜品",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "ORDER_THEN_RECOMMEND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1266,
+    "baseId": 45,
+    "question": "请问，先查订单状态，再推荐菜品",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "ORDER_THEN_RECOMMEND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1267,
+    "baseId": 45,
+    "question": "麻烦问一下，先查订单状态，再推荐菜品",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "ORDER_THEN_RECOMMEND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1268,
+    "baseId": 45,
+    "question": "我想咨询，先查订单状态，再推荐菜品",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "ORDER_THEN_RECOMMEND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1269,
+    "baseId": 45,
+    "question": "想问下，先查订单状态，再推荐菜品",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "ORDER_THEN_RECOMMEND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1270,
+    "baseId": 45,
+    "question": "咨询一下，先查订单状态，再推荐菜品",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "ORDER_THEN_RECOMMEND",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1271,
+    "baseId": 46,
+    "question": "我上次点的菜再来一单",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REORDER",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1272,
+    "baseId": 46,
+    "question": "请问，我上次点的菜再来一单",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REORDER",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1273,
+    "baseId": 46,
+    "question": "麻烦问一下，我上次点的菜再来一单",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REORDER",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1274,
+    "baseId": 46,
+    "question": "我想咨询，我上次点的菜再来一单",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REORDER",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1275,
+    "baseId": 46,
+    "question": "想问下，我上次点的菜再来一单",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REORDER",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1276,
+    "baseId": 46,
+    "question": "咨询一下，我上次点的菜再来一单",
+    "expectedRoute": "WORKFLOW",
+    "expectedIntent": "REORDER",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1277,
+    "baseId": 47,
+    "question": "吃坏肚子了",
+    "expectedRoute": "HANDOFF",
+    "expectedIntent": "FOOD_SAFETY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1278,
+    "baseId": 47,
+    "question": "请问，吃坏肚子了",
+    "expectedRoute": "HANDOFF",
+    "expectedIntent": "FOOD_SAFETY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1279,
+    "baseId": 47,
+    "question": "麻烦问一下，吃坏肚子了",
+    "expectedRoute": "HANDOFF",
+    "expectedIntent": "FOOD_SAFETY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1280,
+    "baseId": 47,
+    "question": "我想咨询，吃坏肚子了",
+    "expectedRoute": "HANDOFF",
+    "expectedIntent": "FOOD_SAFETY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1281,
+    "baseId": 47,
+    "question": "想问下，吃坏肚子了",
+    "expectedRoute": "HANDOFF",
+    "expectedIntent": "FOOD_SAFETY",
+    "source": "golden-50 + neutral-prefix-variant"
+  },
+  {
+    "id": 1282,
+    "baseId": 47,
+    "question": "咨询一下，吃坏肚子了",
+    "expectedRoute": "HANDOFF",
+    "expectedIntent": "FOOD_SAFETY",
+    "source": "golden-50 + neutral-prefix-variant"
+  }
+]

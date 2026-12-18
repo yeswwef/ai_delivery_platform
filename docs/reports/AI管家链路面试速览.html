@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>AI 管家链路 · 面试速览</title>
+<style>
+  @page { size: A4; margin: 8mm 8.5mm 7mm 8.5mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    color: #1c2330; font-size: 9.1pt; line-height: 1.4; margin: 0;
+  }
+  h1 { font-size: 15pt; margin: 0 0 1.6mm; letter-spacing: .5px; }
+  h1 small { font-size: 8.6pt; color: #6b7688; font-weight: 400; margin-left: 6px; letter-spacing: 0; }
+  h2 { font-size: 10.6pt; margin: 3.3mm 0 1.1mm; padding-left: 6px;
+       border-left: 3px solid #2f6fed; color: #17233a; }
+  .lead { background: #f3f6fc; border: 1px solid #dbe4f5; border-radius: 4px;
+          padding: 1.8mm 2.8mm; color: #2b3a55; }
+  pre { font-family: Consolas, "Courier New", monospace; font-size: 7.3pt; line-height: 1.32;
+        background: #0f1623; color: #cfe0ff; padding: 1.8mm 2.4mm; border-radius: 4px;
+        margin: .9mm 0 0; white-space: pre; overflow: hidden; }
+  .quote { border-left: 3px solid #f0a500; background: #fffaf0; padding: 1.6mm 2.6mm;
+           margin: .8mm 0; border-radius: 0 4px 4px 0; }
+  .cols { column-count: 2; column-gap: 5mm; }
+  .qa { break-inside: avoid; margin-bottom: 1.05mm; }
+  .qa b { color: #16407a; }
+  .qa span { color: #43506a; }
+  .tag { display: inline-block; font-size: 7.2pt; color: #fff; background: #2f6fed;
+         border-radius: 3px; padding: 0 3px; margin-right: 3px; vertical-align: 1px; }
+  .tag.g { background: #1f9d63; } .tag.o { background: #e08a00; } .tag.r { background: #d64545; }
+  ul, ol { margin: .5mm 0 .9mm; padding-left: 4.4mm; }
+  li { margin-bottom: .35mm; }
+  .warn { color: #b23b3b; }
+  .foot { margin-top: 2.2mm; border-top: 1px solid #dde3ee; padding-top: 1.3mm;
+          font-size: 7.4pt; color: #6b7688; display: flex; justify-content: space-between; }
+  .num { font-variant-numeric: tabular-nums; }
+  .two { display: flex; gap: 4mm; }
+  .two > div { flex: 1; }
+
+  @media print {
+    body { font-size: 8.35pt; line-height: 1.31; }
+    h1 { font-size: 13.2pt; margin-bottom: 1.3mm; }
+    h1 small { font-size: 8pt; }
+    h2 { font-size: 9.8pt; margin: 2.6mm 0 .9mm; }
+    .lead { padding: 1.5mm 2.4mm; }
+    pre { font-size: 6.75pt; line-height: 1.28; padding: 1.5mm 2.2mm; }
+    .quote { padding: 1.3mm 2.3mm; }
+    .qa { margin-bottom: .85mm; }
+    .tag { font-size: 6.8pt; }
+    ul, ol { margin: .4mm 0 .7mm; }
+    li { margin-bottom: .25mm; }
+    .foot { font-size: 7pt; margin-top: 1.8mm; }
+  }
+</style>
+</head>
+<body>
+
+<h1>AI 管家回答链路 · 面试速览<small>外卖平台 / Spring AI + 自研分层路由 / 224 题评测</small></h1>
+
+<div class="lead">
+一句话定位：<b>不是"大模型 + prompt"，而是"规则路由 + 受控工具 + 混合检索 RAG + 确定性模板 + 全链路可观测 + 分层评测"</b>的工程系统。模型只做生成与兜底，数字类答案永远来自工具或模板。
+</div>
+
+<h2>一、链路一行图</h2>
+<pre>小程序/SSE → AiController(/user/ai/chat[/stream]) → JWT(userId,storeId) → preferSync?
+  → AiServiceImpl.chat → router.enabled ? chatWithRouter : chatLegacy
+      ├─ AgentRouter.decide：显式门店 > 追问补槽 > 有序规则 > 分类器 > LLM兜底(0.75)
+      ├─ DIRECT 直答 / RAG 知识库 / TOOL 业务工具 / WORKFLOW 多专家 / CLARIFY 追问 / HANDOFF 转人工
+      └─ AnswerVerifier(软/硬校验) → AnswerSanitizer(去markdown/复读)
+  → 落库 ai_message + ai_run(route/handler/latency/verify_issues) → SSE 分片推送</pre>
+
+<h2>二、30 秒版</h2>
+<div class="quote">
+"我做的是外卖平台的 AI 点餐管家。核心不是写 prompt，而是分层：高频意图用规则路由到工具（菜单/订单/购物车），知识类走 dense+BM25 混合检索的 RAG，模型只负责生成和长尾兜底；所有价格库存订单状态由工具或模板产出，模型不许改；每轮落 <b>ai_run</b> 做可观测，配 224 条分层评测集做回归。验收集从 13/24 做到 24/24，回归 200/200。"
+</div>
+
+<h2>三、3 分钟四拍</h2>
+<ol>
+  <li><b>问题</b>：上线初期答非所问——"有没有油炸的菜"答成"订单里有炸鸡腿"。根因：任何历史消息出现"订单"二字，就把当前问题劫持成订单明细查询。</li>
+  <li><b>架构</b>：路由分五层，每层记 <span class="num">route_reason</span>；工具用 Function Calling 但结果模板渲染；RAG 混合检索 + 引用校验 + "资料不足"降级。</li>
+  <li><b>工程化</b>：上下文三层（消息/槽位/lastIntent）、storeId 贯穿流式链路、软硬校验、答案清洗、全链路埋点。</li>
+  <li><b>验证</b>：regression 200 + acceptance 24 分集、独立评测用户、质量门、LLM judge + 人工抽检；13→19→24 的迭代曲线。</li>
+</ol>
+
+<h2>四、追问速答（20 条）</h2>
+<div class="cols">
+
+<div class="qa"><span class="tag">路由</span><b>为什么不全交给 LLM 路由？</b> <span>成本/延迟/稳定性；高频意图规则可 100% 回归，LLM 只处理长尾，按 route_reason 统计迭代。</span></div>
+
+<div class="qa"><span class="tag">路由</span><b>规则和 LLM 冲突？</b> <span>规则优先，但命中后仍过校验；冲突样本进评测集，用数据决定改哪边。</span></div>
+
+<div class="qa"><span class="tag">路由</span><b>路由错了怎么发现？</b> <span>ai_run.route/handler/route_reason + 评测断言 intent/tool；线上看踩+转人工率。</span></div>
+
+<div class="qa"><span class="tag">路由</span><b>为什么不用 LangChain？</b> <span>场景是确定性业务+少量生成；只要 Function Calling 与流式，路由编排自研便于埋点回归。</span></div>
+
+<div class="qa"><span class="tag g">RAG</span><b>为什么要混合检索？</b> <span>dense 擅语义改写，BM25 擅专名/短 query；RRF 融合避免单路偏差。</span></div>
+
+<div class="qa"><span class="tag g">RAG</span><b>chunk 怎么切？</b> <span>按"问答对"切，一条规则一个 chunk，标题进 keywords 参与 BM25，不按字数硬切。</span></div>
+
+<div class="qa"><span class="tag g">RAG</span><b>召回不准怎么调？</b> <span>看 score 分布 → 调阈值（dense&lt;0.30 且 sparse&lt;0.5 判空）→ 补同义词 → 最后才换 embedding 模型。</span></div>
+
+<div class="qa"><span class="tag g">RAG</span><b>怎么防幻觉？</b> <span>阈值门控 + CitationValidator 引用校验 + "只能依据资料"；仍不确定就降级"以资料为准+转人工"。</span></div>
+
+<div class="qa"><span class="tag g">RAG</span><b>KB 更新要重算向量吗？</b> <span>要；用 content_hash 增量，只对变更 chunk 重新 embedding。</span></div>
+
+<div class="qa"><span class="tag g">RAG</span><b>为什么本地 ollama embedding？</b> <span>成本低、数据不出域；质量弱于商用，所以配 BM25 兜底。</span></div>
+
+<div class="qa"><span class="tag o">工具</span><b>Function Calling 与直接查库区别？</b> <span>工具是受控查库：参数有 schema、有 Guard、结果结构化；模型只决定调谁、传什么，不碰 SQL。</span></div>
+
+<div class="qa"><span class="tag o">工具</span><b>模型乱改数字？</b> <span>业务结果不让模型二次改写，模板直出；模型只组织语言。</span></div>
+
+<div class="qa"><span class="tag o">工具</span><b>工具失败/超时？</b> <span>降级确定性模板，verify_issues 打标，不把异常抛给用户。</span></div>
+
+<div class="qa"><span class="tag o">工具</span><b>写操作防误触？</b> <span>两段式确认：preview 卡片 → 用户确认 → 执行；Guard 校验 storeId/商品归属。</span></div>
+
+<div class="qa"><span class="tag r">多轮</span><b>上下文怎么存？</b> <span>三层：消息表（原文）、槽位表（结构化状态）、lastIntent（路由用）；不全量塞 prompt。</span></div>
+
+<div class="qa"><span class="tag r">多轮</span><b>只说"金山店"怎么办？</b> <span>区分切换/补槽/查信息：pending 标记 + 门店名白名单。</span></div>
+
+<div class="qa"><span class="tag r">多轮</span><b>长会话丢上下文？</b> <span>会；历史只取最近 50 条（曾写成 asc 取到最早 50 条，已修），超长靠槽位兜底。</span></div>
+
+<div class="qa"><span class="tag">流式</span><b>流式怎么做？</b> <span>GENERAL 走 Spring AI 真流式；业务类先同步拿确定性答案再分片推，保证先结论后打字。</span></div>
+
+<div class="qa"><span class="tag">评测</span><b>怎么证明变好了？</b> <span>分层集 + 固定口径（intent/tool/keyword/answer_points）+ 回归集不调参；13→24。</span></div>
+
+<div class="qa"><span class="tag">评测</span><b>LLM judge 可信吗？</b> <span>不完全；同题会翻转。judge 只初筛，给评分点不给自由发挥，关键集人工抽检。</span></div>
+
+</div>
+
+<h2>五、踩坑三则（讲成亮点）</h2>
+<div class="two">
+<div>
+<ul>
+  <li><b>99.5% 通过率但答案是坏的</b>：评测直接调 chat(5L)、没传 storeId、不校验答案 → <span class="warn">"指标好看 ≠ 系统对，评测本身也要被评测"</span>。</li>
+  <li><b>油炸菜答成订单炸鸡腿</b>：lastOrderContext 用"历史出现过订单"判断 → <span class="warn">"上下文要显式状态机，不要隐式关键词"</span>。</li>
+</ul>
+</div>
+<div>
+<ul>
+  <li><b>流式链路门店丢了</b>：SSE 线程没有 BaseContext，工具拿不到 storeId → <span class="warn">"ThreadLocal 在异步链路是陷阱，跨线程必须显式传"</span>。</li>
+  <li><b>key 是占位符，401 刷屏</b>：配置了但没探活 → 加 AiStartupCheck，启动即真实调用一次。</li>
+</ul>
+</div>
+</div>
+
+<h2>六、别踩的雷</h2>
+<ul>
+  <li>别说"就是写 prompt"——强调<b>路由 / 工具 / 校验 / 评测</b>四件工程。</li>
+  <li>别把 24/24 说成通用能力——主动说"这是 24 条验收 + 200 条回归的口径"。</li>
+  <li>别回避 mock 支付、骑手端空壳——说清"产品范围决策，不是藏技术债"。</li>
+</ul>
+
+<div class="foot">
+  <span>数字口径：regression 200/200 · acceptance 24/24 · 平均响应 300–500ms · 规则路由挡掉大部分 LLM 调用</span>
+  <span>docs/reports/AI管家链路面试速览.html</span>
+</div>
+
+</body>
+</html>

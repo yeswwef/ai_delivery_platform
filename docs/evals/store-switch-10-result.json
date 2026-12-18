@@ -1,0 +1,70 @@
+{
+  "passed": 10,
+  "total": 10,
+  "cases": [
+    {
+      "name": "01 add store1 cart",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "02 chat store1 menu",
+      "pass": true,
+      "detail": {
+        "cid": 4270,
+        "intent": "agent",
+        "products": 6
+      }
+    },
+    {
+      "name": "03 switch requires confirm",
+      "pass": true,
+      "detail": "切换门店会清空当前购物车，请确认"
+    },
+    {
+      "name": "04 no silent switch",
+      "pass": true,
+      "detail": {
+        "convStore": 1,
+        "cart": 1
+      }
+    },
+    {
+      "name": "05 confirm switch",
+      "pass": true,
+      "detail": "已切换到 真香小馆·台江店，原购物车已清空"
+    },
+    {
+      "name": "06 cart cleared",
+      "pass": true,
+      "detail": {
+        "cart": 0
+      }
+    },
+    {
+      "name": "07 conversation store synced",
+      "pass": true,
+      "detail": {
+        "convStore": 2
+      }
+    },
+    {
+      "name": "08 cross-store add rejected",
+      "pass": true,
+      "detail": "菜品不属于当前门店"
+    },
+    {
+      "name": "09 store2 add allowed",
+      "pass": true,
+      "detail": null
+    },
+    {
+      "name": "10 cross-store query read-only",
+      "pass": true,
+      "detail": {
+        "intent": "agent",
+        "products": 6
+      }
+    }
+  ]
+}

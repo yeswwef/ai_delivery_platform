@@ -1,0 +1,848 @@
+{
+  "total": 120,
+  "correct": 119,
+  "accuracy": 99.17,
+  "elapsedSec": 1.8,
+  "items": [
+    {
+      "id": "biz-001",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-002",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-003",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-004",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-005",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-006",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-007",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-008",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-009",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-010",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-011",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-012",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-013",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-014",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-015",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-016",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-017",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-018",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-019",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-020",
+      "expected": "DIRECT",
+      "actual": "DIRECT",
+      "intent": "GENERAL",
+      "ok": true
+    },
+    {
+      "id": "biz-034",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-035",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-036",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-037",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-038",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-039",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-040",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-041",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-042",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-043",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-044",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-045",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-046",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-047",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-048",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-049",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-050",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-051",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-052",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-053",
+      "expected": "RAG",
+      "actual": "RAG",
+      "intent": "FAQ",
+      "ok": true
+    },
+    {
+      "id": "biz-067",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "STORE",
+      "ok": true
+    },
+    {
+      "id": "biz-068",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "STORE",
+      "ok": true
+    },
+    {
+      "id": "biz-069",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "STORE",
+      "ok": true
+    },
+    {
+      "id": "biz-070",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "STORE",
+      "ok": true
+    },
+    {
+      "id": "biz-071",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "STORE",
+      "ok": true
+    },
+    {
+      "id": "biz-072",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "STORE",
+      "ok": true
+    },
+    {
+      "id": "biz-073",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "STORE",
+      "ok": true
+    },
+    {
+      "id": "biz-074",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "ORDER",
+      "ok": true
+    },
+    {
+      "id": "biz-075",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "ORDER",
+      "ok": true
+    },
+    {
+      "id": "biz-076",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "ORDER",
+      "ok": true
+    },
+    {
+      "id": "biz-077",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "ORDER",
+      "ok": true
+    },
+    {
+      "id": "biz-078",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "ORDER",
+      "ok": true
+    },
+    {
+      "id": "biz-079",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "CART",
+      "ok": true
+    },
+    {
+      "id": "biz-080",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "ORDER",
+      "ok": true
+    },
+    {
+      "id": "biz-081",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "CART",
+      "ok": true
+    },
+    {
+      "id": "biz-082",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "CART",
+      "ok": true
+    },
+    {
+      "id": "biz-083",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "STORE",
+      "ok": true
+    },
+    {
+      "id": "biz-084",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "STORE",
+      "ok": true
+    },
+    {
+      "id": "biz-085",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "ORDER",
+      "ok": true
+    },
+    {
+      "id": "biz-086",
+      "expected": "TOOL",
+      "actual": "TOOL",
+      "intent": "STORE",
+      "ok": true
+    },
+    {
+      "id": "biz-100",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-101",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-102",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-103",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-104",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-105",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-106",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-107",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-108",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-109",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-110",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-111",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-112",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-113",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-114",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-115",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-116",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-117",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-118",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-119",
+      "expected": "WORKFLOW",
+      "actual": "WORKFLOW",
+      "intent": "COMPLEX",
+      "ok": true
+    },
+    {
+      "id": "biz-133",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-134",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-135",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-136",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-137",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-138",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-139",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-140",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-141",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-142",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-143",
+      "expected": "CLARIFY",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": false
+    },
+    {
+      "id": "biz-144",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-145",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-146",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-147",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-148",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-149",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-150",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-151",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-152",
+      "expected": "CLARIFY",
+      "actual": "CLARIFY",
+      "intent": "CLARIFY",
+      "ok": true
+    },
+    {
+      "id": "biz-166",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-167",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-168",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-169",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-170",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-171",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-172",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-173",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-174",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-175",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-176",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-177",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-178",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-179",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-180",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-181",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-182",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-183",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-184",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    },
+    {
+      "id": "biz-185",
+      "expected": "HANDOFF",
+      "actual": "HANDOFF",
+      "intent": "AFTER_SALE",
+      "ok": true
+    }
+  ]
+}

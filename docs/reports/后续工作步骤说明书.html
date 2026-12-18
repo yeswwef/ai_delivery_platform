@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>真香外卖 · 后续工作步骤说明书</title>
+<style>
+@page { size: A4; margin: 15mm 14mm 15mm 14mm; }
+* { box-sizing: border-box; }
+body { font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+       color:#1c2330; font-size: 10pt; line-height: 1.6; margin: 0; }
+h1 { font-size: 18pt; margin: 0 0 4mm; border-bottom: 3px solid #2f6fed; padding-bottom: 3mm; }
+h2 { font-size: 13pt; margin: 7mm 0 2.5mm; padding-left: 8px; border-left: 4px solid #2f6fed; color:#17233a; }
+h3 { font-size: 11pt; margin: 4.5mm 0 1.8mm; color:#1d3a66; }
+p { margin: 1.6mm 0; }
+blockquote { margin: 2mm 0; padding: 2mm 3.5mm; background:#f3f6fc; border-left: 3px solid #f0a500;
+             color:#33415c; border-radius: 0 4px 4px 0; }
+code { font-family: Consolas, "Courier New", monospace; background:#eef2f8; padding: 0 3px; border-radius: 3px; font-size: 8.8pt; }
+pre { font-family: Consolas, "Courier New", monospace; background:#0f1623; color:#d7e3ff;
+      padding: 2.5mm 3.5mm; border-radius: 4px; font-size: 8pt; line-height: 1.42;
+      white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; margin: 2mm 0; }
+pre code { background: transparent; padding: 0; color: inherit; font-size: inherit; }
+table { border-collapse: collapse; width: 100%; margin: 2.5mm 0; font-size: 8.8pt; }
+th, td { border: 1px solid #cfd8e6; padding: 1.4mm 2mm; text-align: left; vertical-align: top; }
+th { background: #eaf1fd; color:#12305c; font-weight: 600; }
+tr:nth-child(even) td { background: #fafcff; }
+ul, ol { margin: 1.5mm 0 2mm; padding-left: 5.5mm; }
+li { margin: 0.6mm 0; }
+hr { border: none; border-top: 1px solid #dde3ee; margin: 5mm 0; }
+strong { color: #12305c; }
+@media print {
+  body { font-size: 9.3pt; line-height: 1.5; }
+  h2 { font-size: 12pt; margin: 5mm 0 2mm; }
+  h3 { font-size: 10.4pt; margin: 3.5mm 0 1.4mm; }
+  pre { font-size: 7.4pt; line-height: 1.35; }
+  table { font-size: 8.2pt; }
+  h1, h2, h3 { break-after: avoid; }
+  pre, table, blockquote { break-inside: avoid; }
+}
+</style></head>
+<body>
+<h1>真香外卖 · 后续工作步骤说明书</h1>
+<blockquote>
+<p>版本：v1.0 ｜ 日期：2026-12-14 ｜ 适用对象：项目负责人 / 后续开发者<br />
+配套文档：<a href="../book/README.md">设计规划与知识书</a>、<a href="../book/07-roadmap.md">路线图</a>、<a href="AI管家链路面试速览.pdf">AI管家链路面试速览</a>、<a href="AI管家问答质量诊断与修复方案.md">AI管家问答质量诊断与修复方案</a></p>
+</blockquote>
+<hr />
+<h2>0. 怎么用这份说明书</h2>
+<ul>
+<li>按 <strong>Step 0 → Step 6</strong> 顺序执行，每一步都给了「目标 / 任务 / 验收」；验收项做完打勾，没做不算完成。</li>
+<li>每步结束后，在文末「执行记录」或 <code>docs/reports/项目目标与完成度清单.md</code> 里记录日期与证据（commit、截图、报告编号）。</li>
+<li>顺序原则：<strong>先固化成果 → 再实现可交付 → 再扩功能 → 最后做工程化长尾</strong>。</li>
+<li>命令在 Windows PowerShell 下给出，工作目录 <code>D:\ai_delivery_platform</code>。数据库口令、API Key 等凭据一律不写进文档，见 <code>sky-take-out/sky-server/src/main/resources/application-dev.yml</code> 与本地环境变量 <code>DEEPSEEK_API_KEY</code>。</li>
+</ul>
+<hr />
+<h2>1. 现状摘要（2026-12-14 核对）</h2>
+<h3>已完成 ✅</h3>
+<ul>
+<li><strong>AI 管家链路</strong>：路由（规则 → 分类器 → LLM 兜底）、六大分支（DIRECT / RAG / TOOL / WORKFLOW / CLARIFY / HANDOFF）、确定性模板优先、<code>AnswerVerifier</code> 校验、<code>AnswerSanitizer</code> 清洗、SSE 流式、多轮槽位与门店上下文。</li>
+<li><strong>RAG</strong>：ollama embedding + BM25 + RRF + rerank + 引用校验 + 无资料降级；知识库管理页可用。</li>
+<li><strong>评测体系</strong>：<code>ai_eval_case</code> 共 225 条（regression 200 / acceptance 24 / online 1），V41 评测隔离、V42 LLM judge；最近基线 <strong>regression 200/200、acceptance 24/24</strong>。</li>
+<li><strong>权限体系</strong>：JWT + 角色权限码 + <code>@RequirePermission</code> + 数据范围 + 权限审计（V36 / V40）。</li>
+<li><strong>交易域</strong>：菜单/套餐/购物车/订单/库存/优惠券/团购券/结算折扣/评价/地址/会员/退款闭环（支付为模拟支付）。</li>
+<li><strong>商家端</strong>（<code>fly_takeout/nginx-1.20.2/html/sky</code>）：Vue 构建主站 + 6 个独立管理页：AI 运营台 <code>ops.html</code>、AI 知识库 <code>rag-admin.html</code>、退款审批 <code>refund-admin.html</code>、评价管理 <code>review-admin.html</code>、优惠券管理 <code>coupon-admin.html</code>、门店账号 <code>store-accounts.html</code>。</li>
+<li><strong>平台端</strong>（<code>html/platform</code>）：工作台 / 门店管理 / 门店账号 / 平台订单 / 平台券 / 审计。</li>
+<li><strong>用户端</strong>（<code>web-user</code>）：uni-app，20+ 页面含 <code>ai</code>、<code>agent</code>。</li>
+<li><strong>文档</strong>：设计书 8 章、诊断修复报告（§1–§18）、面试一页纸、本说明书。</li>
+<li><strong>运行</strong>：<code>start-env.bat</code> / <code>stop-env.bat</code>，本地 MySQL + jar（<code>sky-server-1.0-SNAPSHOT.jar</code>），API Key 走用户环境变量。</li>
+</ul>
+<h3>主要缺口 ❌</h3>
+<table>
+<thead>
+<tr>
+<th>编号</th>
+<th>缺口</th>
+<th>影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>G1</td>
+<td>数据库迁移缺 V43：<code>dish</code> 的 <code>spicy_level / cooking_method / is_fried / ingredients / taste</code> 与 <code>ai_knowledge_chunk.valid_from / valid_to</code> 是手工执行 <code>docs/sql/20261214_*.sql</code>，<strong>未进 Flyway</strong>（当前最新 V42）</td>
+<td>重建库会缺列，AI 菜单能力不可复现</td>
+</tr>
+<tr>
+<td>G2</td>
+<td>交付链路：无 Dockerfile、<code>deploy/docker-compose.yml</code> 的 app/nginx 仍注释、无 CI、无 Actuator</td>
+<td>无法“一键起”、不可持续交付</td>
+</tr>
+<tr>
+<td>G3</td>
+<td>nginx 残留：<code>/user/</code>、<code>/ws/</code> 代理到不存在的 <code>webservers</code>；<code>deploy/nginx.conf</code> 未启用</td>
+<td>用户端 H5 未走通 nginx</td>
+</tr>
+<tr>
+<td>G4</td>
+<td>商家端<strong>源码缺失</strong>（只有 <code>html/sky</code> 构建产物）</td>
+<td>主站无法二次开发</td>
+</tr>
+<tr>
+<td>G5</td>
+<td>商家 Copilot（经营简报/菜单工程/评价洞察/活动建议）未做；AI 写操作通用审批队列无界面</td>
+<td>AI-native 卖点不完整</td>
+</tr>
+<tr>
+<td>G6</td>
+<td>M2 履约域整块未做：<code>rider-app</code> 仅 README，无骑手任务/派单/GEO/ETA/WebSocket</td>
+<td>外卖闭环不完整</td>
+</tr>
+<tr>
+<td>G7</td>
+<td>知识库/评测规模：acceptance 仅 24 条；judge 人工抽检未固化；KB 缺菜品知识</td>
+<td>质量与覆盖不足</td>
+</tr>
+<tr>
+<td>G8</td>
+<td>安全：默认口令 <code>admin/123456</code> 仍在使用；DeepSeek Key 曾在对话/截图中暴露</td>
+<td>需轮换</td>
+</tr>
+<tr>
+<td>G9</td>
+<td>占位目录误导：<code>ops-web/</code>、<code>sky-ai/</code> 只有 README</td>
+<td>容易被误认为未做功能</td>
+</tr>
+<tr>
+<td>G10</td>
+<td>工程化空白：单测仅 <code>POITest</code>、<code>RedisTest</code>；无压测/监控/Outbox</td>
+<td>M5 未达标</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>2. 步骤总览与优先级</h2>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>目标</th>
+<th>预估</th>
+<th>依赖</th>
+<th>产出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Step 0</strong></td>
+<td>收尾与固化</td>
+<td>0.5 天</td>
+<td>无</td>
+<td>V43 迁移、完成度清单、Key/口令轮换、占位清理</td>
+</tr>
+<tr>
+<td><strong>Step 1</strong></td>
+<td>M5 最小可交付集</td>
+<td>1–2 天</td>
+<td>Step 0</td>
+<td>Dockerfile、compose app/nginx、Actuator、CI、并发验证</td>
+</tr>
+<tr>
+<td><strong>Step 2</strong></td>
+<td>演示链路打通</td>
+<td>1 天</td>
+<td>Step 1</td>
+<td>一键启动、demo 数据、8 分钟录屏</td>
+</tr>
+<tr>
+<td><strong>Step 3</strong></td>
+<td>商家 Copilot + 审批队列</td>
+<td>3–5 天</td>
+<td>Step 1</td>
+<td>Copilot 接口与页面、审批 UI</td>
+</tr>
+<tr>
+<td><strong>Step 4</strong></td>
+<td>M2 履约域</td>
+<td>1.5–2 周</td>
+<td>Step 1 / 3</td>
+<td>骑手端、任务状态机、ETA</td>
+</tr>
+<tr>
+<td><strong>Step 5</strong></td>
+<td>质量与知识库长期项</td>
+<td>持续（可并行）</td>
+<td>任意</td>
+<td>acceptance 40+、judge 抽检、KB、单测</td>
+</tr>
+<tr>
+<td><strong>Step 6</strong></td>
+<td>文档与面试交付</td>
+<td>1 天</td>
+<td>各步</td>
+<td>ADR、README、演示稿</td>
+</tr>
+</tbody>
+</table>
+<p><strong>推荐路径</strong></p>
+<ul>
+<li><strong>三天冲刺版</strong>：Step 0 → Step 1 → Step 3。</li>
+<li><strong>完整产品版</strong>：Step 0 → 1 → 2 → 3 → 4 → 5 → 6。</li>
+<li><strong>只做 AI 卖点版</strong>：Step 0 → 1 → 3 → 5。</li>
+</ul>
+<hr />
+<h2>Step 0 · 收尾与固化（半天）</h2>
+<p><strong>目标</strong>：消除“重建库缺列 / 凭据泄露 / 目录误导”三类风险，并固化项目现状。</p>
+<h3>0.1 补 Flyway 迁移 V43（必做）</h3>
+<p><strong>现状（已核对）</strong></p>
+<ul>
+<li>当前库 <code>flyway_schema_history</code> 最新为 <strong>V42</strong>。</li>
+<li><code>dish</code> 表已有：<code>spicy_level TINYINT NOT NULL DEFAULT 0</code>、<code>cooking_method VARCHAR(16)</code>、<code>is_fried TINYINT NOT NULL DEFAULT 0</code>、<code>ingredients VARCHAR(255)</code>、<code>taste VARCHAR(64)</code>；<code>ai_knowledge_chunk</code> 已有 <code>valid_from</code>、<code>valid_to</code>。</li>
+<li>这些列来自手工脚本：</li>
+<li><code>docs/sql/20261214_p0_dish_attributes_and_kb_validity.sql</code></li>
+<li><code>docs/sql/20261214_dish_taste.sql</code></li>
+<li><code>docs/sql/20261214_dish_taste_multi.sql</code></li>
+<li>迁移目录：<code>sky-take-out/sky-server/src/main/resources/db/migration/</code></li>
+</ul>
+<p><strong>做法</strong>：新增 <code>V43__dish_attributes_and_kb_validity.sql</code>，<strong>幂等化</strong>（已存在列则跳过，回填 UPDATE 可重复执行），内容 = 三个手工脚本合并：</p>
+<pre><code class="language-sql">-- 幂等加列模板（对每个列重复一次）
+SET @db := DATABASE();
+
+SET @c := (SELECT COUNT(*) FROM information_schema.COLUMNS
+           WHERE TABLE_SCHEMA=@db AND TABLE_NAME='dish' AND COLUMN_NAME='spicy_level');
+SET @s := IF(@c=0,
+  'ALTER TABLE dish ADD COLUMN spicy_level TINYINT NOT NULL DEFAULT 0 COMMENT ''辣度 0不辣 1微辣 2中辣 3特辣''',
+  'SELECT 1');
+PREPARE st FROM @s; EXECUTE st; DEALLOCATE PREPARE st;
+</code></pre>
+<p>需要按此模板补的列：</p>
+<table>
+<thead>
+<tr>
+<th>表</th>
+<th>列</th>
+<th>类型</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dish</td>
+<td>spicy_level</td>
+<td>TINYINT NOT NULL DEFAULT 0</td>
+</tr>
+<tr>
+<td>dish</td>
+<td>cooking_method</td>
+<td>VARCHAR(16) NULL</td>
+</tr>
+<tr>
+<td>dish</td>
+<td>is_fried</td>
+<td>TINYINT NOT NULL DEFAULT 0</td>
+</tr>
+<tr>
+<td>dish</td>
+<td>ingredients</td>
+<td>VARCHAR(255) NULL</td>
+</tr>
+<tr>
+<td>dish</td>
+<td>taste</td>
+<td>VARCHAR(64) NULL</td>
+</tr>
+<tr>
+<td>ai_knowledge_chunk</td>
+<td>valid_from</td>
+<td>DATETIME NULL</td>
+</tr>
+<tr>
+<td>ai_knowledge_chunk</td>
+<td>valid_to</td>
+<td>DATETIME NULL</td>
+</tr>
+</tbody>
+</table>
+<p>再把三个手工脚本里的 <code>UPDATE dish ...</code> 回填语句（食材/油炸/烹饪方式/辣度/口味）原样搬入 V43（均幂等）；「苦瓜炒蛋」「凉拌苦菊」两条 INSERT 改写为条件插入：</p>
+<pre><code class="language-sql">INSERT INTO dish (store_id, name, category_id, price, image, description, status,
+                  create_time, update_time, create_user, update_user,
+                  spicy_level, cooking_method, is_fried, ingredients, taste)
+SELECT 1, '苦瓜炒蛋', 19, 18.00, '', '苦瓜清炒鸡蛋，微苦回甘', 1, NOW(), NOW(), 1, 1, 0, '炒', 0, '苦瓜,鸡蛋', '苦'
+WHERE NOT EXISTS (SELECT 1 FROM dish WHERE store_id=1 AND name='苦瓜炒蛋');
+-- 「凉拌苦菊」同理
+</code></pre>
+<p>搬完后把 <code>docs/sql/20261214_*.sql</code> 移到 <code>docs/sql/archive/</code> 并在头部注释“已并入 V43”。</p>
+<p><strong>验收</strong></p>
+<ul>
+<li>[x] <code>V43</code> 文件进入迁移目录，编号不冲突。</li>
+<li>[x] 现库执行 <code>flyway migrate</code> 成功（<code>flyway_schema_history</code> 出现 version=43, success=1）。</li>
+<li>[x] 空库全量迁移后 <code>SHOW COLUMNS FROM dish</code> 包含上述 5 列、<code>ai_knowledge_chunk</code> 包含 2 列。</li>
+<li>[x] 迁移后 AI 菜单回归不降级：<code>regression</code> 200/200、<code>acceptance</code> 24/24。</li>
+</ul>
+<blockquote>
+<p>执行记录（2026-12-14）：V43 已入库并在 <code>sky_v43_check</code> 临时库连跑两遍验证（列齐全、回填正确、苦味菜 2 条），临时库已删除；现库 Flyway version=43 success=1；基线评测 <code>EV20261214192111</code>（regression 200/200）、<code>EV20261214192134</code>（acceptance 24/24）。</p>
+</blockquote>
+<h3>0.2 固化完成度清单</h3>
+<p>新建 <code>docs/reports/项目目标与完成度清单.md</code>，至少包含：</p>
+<ol>
+<li>项目目标（摘自设计书 README：4 端 1 后端 / AI 主线 / 工程规范 / 明确不做）。</li>
+<li>M1–M5 里程碑状态表（M1 ✅、M2 ❌、M3 ✅、M4 部分、M5 ❌）。</li>
+<li>按域列出的已完成项与证据（接口、页面、迁移号、报告）。</li>
+<li>未完成项清单（即本说明书第 1 节的 G1–G10）。</li>
+<li>附录：目录与页面地图（<code>fly_takeout/nginx-1.20.2/html/sky/*.html</code>、<code>html/platform</code>、<code>web-user</code>、<code>sky-take-out</code>）。</li>
+</ol>
+<p><strong>验收</strong>：一个没参与过的人 30 分钟内能读懂“做完了什么、缺什么、在哪找证据”。</p>
+<h3>0.3 安全收口</h3>
+<table>
+<thead>
+<tr>
+<th>事项</th>
+<th>做法</th>
+<th>验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>轮换 DeepSeek Key</td>
+<td>在 DeepSeek 控制台吊销旧 Key、生成新 Key；PowerShell 执行 <code>setx DEEPSEEK_API_KEY "新Key"</code>，重开终端后重启服务</td>
+<td>旧 Key 失效、服务正常调用（<code>AiStartupCheck</code> 日志通过）</td>
+</tr>
+<tr>
+<td>修改默认口令</td>
+<td>用 Spring <code>BCryptPasswordEncoder</code> 生成新哈希后执行 <code>UPDATE employee SET password='&lt;哈希&gt;' WHERE username='admin';</code> 或走后台改密入口</td>
+<td><code>admin/123456</code> 登录失败、新口令登录成功</td>
+</tr>
+<tr>
+<td>防止凭据入库</td>
+<td>检查 <code>.gitignore</code>：<code>.env</code>、<code>*.local.yml</code>、日志不入库；<code>application*.yml</code> 中不留明文 Key</td>
+<td><code>git status</code> 无凭据文件</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>执行记录（2026-12-14）：
+- 项目无 Spring Security 的 <code>BCryptPasswordEncoder</code>，改用自实现 <code>{sha256}</code> 哈希（<code>EmployeeServiceImpl.passwordMatches</code> 兼容 <code>{sha256}</code> / 历史 32 位 md5 / 旧明文；<code>sha256Hex</code> 计算）。因 <code>{sha256}</code> 哈希 72 字符超过 <code>employee.password varchar(64)</code>，新增 <strong>V44__employee_password_hash.sql</strong> 幂等加宽为 <code>VARCHAR(100)</code>。
+- 已执行 <code>admin</code> 口令替换为 <code>{sha256}</code> 强口令：<code>admin/123456</code> 登录失败、新口令成功（口令由管理员保管，不写入本文档）；<code>hadeng</code>（明文）、<code>laoer</code>（md5，临时解锁验证后恢复锁定）、<code>store1admin</code>（明文）均登录成功。
+- 根目录新增 <code>.gitignore</code>（忽略 <code>.env*</code>、<code>*.local.yml</code>、<code>application-local*</code>、日志、target、密钥文件等）；扫描项目源码与文档未见真实 <code>sk-</code> Key；AI Key 已通过 <code>DEEPSEEK_API_KEY</code> 环境变量注入。
+- ⚠️ 待用户操作：在 DeepSeek 控制台吊销旧 Key 并用 <code>setx DEEPSEEK_API_KEY "新Key"</code> 替换；<code>application-dev.yml</code> 中本地开发库/微信测试凭据属 dev 环境，正式上线前迁到环境变量。</p>
+</blockquote>
+<h3>0.4 清理占位目录</h3>
+<ul>
+<li><code>ops-web/</code>：仅 README，实际 AI 运营台在 <code>fly_takeout/nginx-1.20.2/html/sky/ops.html</code> → 删除或在 README 写明“已迁移”。</li>
+<li><code>sky-ai/</code>：仅 README，AI 代码实际在 <code>sky-server</code> 的 <code>com.sky.ai</code> 包 → 同样处理。</li>
+<li><code>rider-app/</code>：若做 Step 4 则保留；否则 README 标注“未实现 / 范围外”。</li>
+</ul>
+<p><strong>验收</strong>：仓库中不再有“看似有模块、实际是空壳”的目录。</p>
+<blockquote>
+<p>执行记录（2026-12-14）：已删除 <code>ops-web/</code>（仅 README，实际 AI 运营台在 <code>fly_takeout/nginx-1.20.2/html/sky/ops.html</code>）；<code>sky-ai/</code> 不存在；<code>rider-app/README.md</code> 顶部已标注“<strong>未实现（规划稿）</strong>”。</p>
+</blockquote>
+<hr />
+<h2>Step 1 · M5 最小可交付集（1–2 天）</h2>
+<p><strong>目标</strong>：用一条 <code>docker compose up</code> 起全栈（MySQL/Redis/Qdrant 基础设施 + 后端 + nginx 静态端），并有 CI 与健康检查。</p>
+<h3>1.1 Dockerfile（多阶段）</h3>
+<p>在 <code>sky-take-out/Dockerfile</code> 新增（构建放 CI，服务器只拉镜像）：</p>
+<pre><code class="language-dockerfile"># 构建阶段
+FROM maven:3.9-eclipse-temurin-17 AS build
+WORKDIR /build
+COPY . .
+RUN mvn -q -DskipTests -pl sky-server -am package
+
+# 运行阶段
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY --from=build /build/sky-server/target/sky-server-1.0-SNAPSHOT.jar app.jar
+ENV JAVA_OPTS=&quot;-Xms256m -Xmx512m&quot;
+ENV SPRING_PROFILES_ACTIVE=prod
+EXPOSE 8080
+ENTRYPOINT [&quot;sh&quot;, &quot;-c&quot;, &quot;java $JAVA_OPTS -jar app.jar&quot;]
+</code></pre>
+<p>注意：</p>
+<ul>
+<li>需准备一个 <code>application-prod.yml</code>（或给 dev 增加覆盖），通过环境变量注入数据库地址、Redis、<code>DEEPSEEK_API_KEY</code>；<strong>不要</strong>把本机 <code>192.168.40.133</code> 写死。</li>
+<li>构建上下文是 <code>sky-take-out/</code>，<code>.dockerignore</code> 排除 <code>.git</code>、<code>target</code>、<code>logs</code>。</li>
+</ul>
+<p><strong>验收</strong>：<code>docker build -t zhenxiang/sky-server:local .</code> 成功；容器启动日志无报错，<code>/actuator/health</code> 返回 <code>UP</code>。</p>
+<h3>1.2 启用 compose 的 app 与 nginx</h3>
+<p>修改 <code>deploy/docker-compose.yml</code>：</p>
+<ol>
+<li>打开被注释的 <code>app</code> 段，<code>build.context: ../sky-take-out</code>、<code>SPRING_PROFILES_ACTIVE=prod</code>、<code>JAVA_OPTS=-Xms256m -Xmx512m</code>，加入与 mysql/redis/qdrant 的依赖。</li>
+<li>新增 nginx 服务：挂载 <code>fly_takeout/nginx-1.20.2/html</code>（或由 CI 构建后的静态目录），暴露 80。</li>
+<li>环境变量从 <code>deploy/.env</code> 读取（<code>MYSQL_ROOT_PASSWORD</code> 等），<code>deploy/.env</code> 不入库。</li>
+</ol>
+<p><strong>验收</strong>：<code>docker compose --profile infra up -d</code> + <code>docker compose up app nginx</code> 后：<code>http://localhost/</code> 打开商家端、<code>http://localhost/platform/</code> 打开平台端、<code>http://localhost/api/...</code> 可通。</p>
+<h3>1.3 修正 nginx 残留代理</h3>
+<p>在 <code>fly_takeout/nginx-1.20.2/conf/nginx.conf</code> 中：</p>
+<pre><code class="language-nginx"># 现状（不可用，指向不存在的 webservers）
+location /user/ { proxy_pass http://webservers/user/; }
+location /ws/   { proxy_pass http://webservers/ws/; }
+</code></pre>
+<p>改为（容器内用服务名，本机用 127.0.0.1）：</p>
+<pre><code class="language-nginx">location /user/ { proxy_pass http://sky-server:8080/user/; }
+location /api/  { proxy_pass http://sky-server:8080/admin/; }
+location /upload/ { proxy_pass http://sky-server:8080/upload/; }
+# WebSocket 尚未实现时直接删除 /ws/ 配置；实现后写 proxy_pass http://sky-server:8080/ws/ 并补 Upgrade 头
+</code></pre>
+<p>并确认用户端 H5 构建产物已放到 nginx 静态目录（<code>web-user</code> 的 H5 构建输出目录以 <code>web-user/package.json</code> 的 scripts 为准）。</p>
+<p><strong>验收</strong>：浏览器访问用户端 H5 接口请求经 nginx 正常返回；nginx 日志无 502。</p>
+<h3>1.4 接入 Actuator / Micrometer</h3>
+<p><code>sky-server/pom.xml</code> 增加 <code>spring-boot-starter-actuator</code>；<code>application.yml</code> 增加：</p>
+<pre><code class="language-yaml">management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+</code></pre>
+<p><strong>验收</strong>：<code>GET /actuator/health</code> 返回 <code>{"status":"UP"}</code>；compose 的 healthcheck 使用它。</p>
+<h3>1.5 CI（GitHub Actions）</h3>
+<p>新增 <code>.github/workflows/ci.yml</code>：</p>
+<pre><code class="language-yaml">name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build
+        working-directory: sky-take-out
+        run: mvn -q -DskipTests=false -pl sky-server -am package
+</code></pre>
+<p>说明：仓库现有测试是 <code>POITest</code>、<code>RedisTest</code>（依赖本机环境），CI 里先 <code>-DskipTests</code>，待 Step 5 补齐纯单测后再打开测试；后续可加“评测门禁”（可选：起服务后跑 regression，要求 100%）。</p>
+<p><strong>验收</strong>：push 后 Actions 绿；PR 模板里要求附编译/测试结果。</p>
+<h3>1.6 并发与幂等验收</h3>
+<ul>
+<li>用 k6 或 PowerShell 脚本验证：并发下单不超卖、优惠券不重复使用、重复请求不重复建单（可用 <code>Idempotency-Key</code> 或订单号唯一性验证）。</li>
+<li>把结果写入 <code>docs/reports/</code>（时间、并发数、结果）。</li>
+</ul>
+<p><strong>验收（Step 1 总结）</strong></p>
+<ul>
+<li>[ ] 一条 compose 命令起全栈并能访问三端（商家/平台/用户 H5）</li>
+<li>[ ] <code>/actuator/health</code> = UP</li>
+<li>[ ] CI 绿</li>
+<li>[ ] 并发验证结果有记录</li>
+</ul>
+<hr />
+<h2>Step 2 · 演示链路打通（1 天）</h2>
+<p><strong>目标</strong>：任何人按 README 能启动、按脚本能演示、断网有预案。</p>
+<ol>
+<li><strong>一键启动脚本</strong>：在 <code>start-env.bat</code> 基础上提供两种模式——<code>start-env.bat</code>（本地 MySQL 3307 + jar）与 <code>docker compose</code> 模式；新增启动 nginx 步骤；<code>stop-env.bat</code> 对称关闭。</li>
+<li><strong>demo 数据预热</strong>：导出/编写 SQL 放到 <code>docs/sql/demo/</code>，覆盖 4 家门店菜单、若干订单、知识库条目、评测用例。</li>
+<li><strong>8 分钟演示脚本</strong>（沿用设计书 §4，落到 <code>docs/demo/演示脚本.md</code>）：
+   - 用户端 AI 点餐（“3 人 100 元不吃辣有小孩”）→ 配餐 → 确认下单
+   - 商家端接单 → 出餐
+   - AI 运营台（<code>ops.html</code>）看 run trace 与评测按钮
+   - 平台端门店/账号/审计
+   - 收尾数字：224 题评测、regression 200/200、acceptance 24/24</li>
+<li><strong>失败预案</strong>：模型超时/断网的降级话术、录屏备份。</li>
+<li><strong>录屏</strong>：按脚本录一遍存 <code>docs/demo/</code>。</li>
+</ol>
+<p><strong>验收</strong>：新环境按 README 30 分钟内启动；按脚本 8 分钟走通；有录屏。</p>
+<hr />
+<h2>Step 3 · 商家 Copilot 与审批队列（3–5 天）</h2>
+<p><strong>目标</strong>：补齐“AI-native”的商家侧卖点，只读建议 + 可审计审批。</p>
+<h3>3.1 后端：商家 Copilot（只读）</h3>
+<ul>
+<li>新增权限码 <code>copilot:read</code>（新迁移 V44，授予 PLATFORM_ADMIN / MERCHANT_OWNER / STORE_MANAGER），控制器方法加 <code>@RequirePermission("copilot:read")</code>。</li>
+<li>新增 <code>MerchantCopilotController</code>（可放 <code>com.sky.controller.admin</code> 或独立包），接口建议：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/admin/copilot/brief?days=7</code></td>
+<td>经营简报：单量、GMV、热销 Top、滞销、低毛利、评价概览 + <code>advices[]</code></td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/admin/copilot/menu-advice</code></td>
+<td>菜单工程建议（上下架/组合/定价）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/admin/copilot/review-insights</code></td>
+<td>评价洞察（高频差评点、改进建议）</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/admin/copilot/campaign-advice</code></td>
+<td>活动建议（券面额/门槛）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>约束</strong>：数字必须来自现有 mapper/报表的确定性查询，LLM 只负责组织语言与给建议；不写任何业务表；所有数字和报表 <code>ReportController</code> 对得上。</p>
+<h3>3.2 后端：AI 写操作审批队列</h3>
+<ul>
+<li>复用 <code>com.sky.agent.entity.AgentApproval</code> / <code>AgentRun</code>。</li>
+<li>新增接口（加权限码 <code>approval:manage</code>，V44 一起）：</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>路径</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/admin/ai/ops/approvals?status=PENDING</code></td>
+<td>待审批列表</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/admin/ai/ops/approvals/{id}/approve</code></td>
+<td>通过（执行/放行）</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/admin/ai/ops/approvals/{id}/reject</code></td>
+<td>驳回（记录原因）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>约束</strong>：操作前后写审计（权限审计表/<code>ai_run</code>）；驳回不执行任何写操作。</p>
+<h3>3.3 前端</h3>
+<ul>
+<li>新增 <code>fly_takeout/nginx-1.20.2/html/sky/copilot-admin.html</code>（沿用 <code>ops.html</code> 风格，直接放构建产物目录；<code>/api/</code> 前缀访问后端）。</li>
+<li><code>ops.html</code> 增加「待审批」区块（列表 + 通过/驳回）。</li>
+<li>在商家端已有导航（<code>index.html</code>/路由 js）加 Copilot 入口；改导航时同步 <code>voucher-admin.js</code> 等路由文件的写法。</li>
+</ul>
+<p><strong>验收</strong></p>
+<ul>
+<li>[ ] <code>GET /api/copilot/brief?days=7</code> 返回的数字与报表一致，且页面能渲染。</li>
+<li>[ ] 无 <code>copilot:read</code> 权限的角色访问返回 403 并写权限审计。</li>
+<li>[ ] 审批通过/驳回各走一次：<code>ai_run</code> 或有审计记录；驳回无副作用。</li>
+</ul>
+<hr />
+<h2>Step 4 · M2 履约域（1.5–2 周，最大工作量）</h2>
+<p><strong>目标</strong>：最小可行履约闭环——骑手接单 → 取餐 → 送达，用户端能看到状态；不追求真实调度算法与真实地图。</p>
+<h3>4.1 数据表（编号顺延，如 V45/V46）</h3>
+<ul>
+<li><code>rider</code>：id、name、phone、status（OFFLINE/ONLINE/BUSY）、current_store_id、created_at。</li>
+<li><code>delivery_task</code>：id、order_id、store_id、rider_id、status、pickup_addr、drop_addr、rider_lat、rider_lng、eta_minutes、created_at、updated_at。</li>
+<li>状态：<code>PENDING → ACCEPTED → PICKED_UP → DELIVERING → DELIVERED</code>，异常 <code>CANCELLED</code>；禁止非法跃迁。</li>
+</ul>
+<h3>4.2 抢单并发安全（核心 SQL）</h3>
+<pre><code class="language-sql">UPDATE delivery_task
+SET rider_id = #{riderId}, status = 'ACCEPTED', updated_at = NOW()
+WHERE id = #{taskId} AND status = 'PENDING' AND rider_id IS NULL;
+</code></pre>
+<p>受影响行数 = 1 才成功，否则返回“已被抢/状态已变化”。</p>
+<h3>4.3 接口</h3>
+<table>
+<thead>
+<tr>
+<th>端</th>
+<th>路径</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>骑手</td>
+<td>POST <code>/admin/rider/tasks/{id}/accept</code></td>
+<td>抢单</td>
+</tr>
+<tr>
+<td>骑手</td>
+<td>POST <code>/admin/rider/tasks/{id}/pickup</code></td>
+<td>取餐（ACCEPTED→PICKED_UP）</td>
+</tr>
+<tr>
+<td>骑手</td>
+<td>POST <code>/admin/rider/tasks/{id}/deliver</code></td>
+<td>送达（DELIVERING→DELIVERED）</td>
+</tr>
+<tr>
+<td>骑手</td>
+<td>GET <code>/admin/rider/tasks/available</code></td>
+<td>附近任务列表（可按门店过滤）</td>
+</tr>
+<tr>
+<td>用户</td>
+<td>GET <code>/user/order/{id}/delivery</code></td>
+<td>展示骑手状态与 ETA（先轮询）</td>
+</tr>
+<tr>
+<td>商家</td>
+<td>订单接单/出餐后自动生成 <code>delivery_task</code></td>
+<td>事件驱动或事务内创建</td>
+</tr>
+</tbody>
+</table>
+<p>权限：骑手接口归 <code>rider</code> 角色（延续现有权限体系）；用户接口归用户 JWT。</p>
+<h3>4.4 前端</h3>
+<ul>
+<li><code>rider-app</code>（uni-app）：登录/上线、任务列表、抢单、取餐、送达、模拟定位坐标（JSON 请求）。</li>
+<li><code>web-user</code>：订单详情页显示“骑手已接单/配送中/预计送达”并轮询。</li>
+<li>可选：实现 <code>/ws/</code> 后改为 WebSocket 推送（Step 1 的 nginx 配置已预留）。</li>
+</ul>
+<p><strong>验收</strong></p>
+<ul>
+<li>[ ] 20 个骑手并发抢同一单，仅 1 个成功（写明复测方式与结果）。</li>
+<li>[ ] 下单 → 商家接单/出餐 → 骑手取餐/送达全链路可回放；非法状态迁移返回 4xx。</li>
+<li>[ ] 用户端订单详情能看到状态与 ETA。</li>
+</ul>
+<hr />
+<h2>Step 5 · 质量与知识库长期项（持续，可并行）</h2>
+<table>
+<thead>
+<tr>
+<th>事项</th>
+<th>做什么</th>
+<th>验收</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>评测扩容</td>
+<td>acceptance 24 → 40+：重点补订单规则（改地址/订单号/送达时间）、配餐约束、属性、售后与拒答场景。用现有表结构插入（<code>case_key</code> 唯一）：</td>
+<td>新增 acceptance 首跑通过率 ≥80%，修完后 24h 内 100%；旧轮次修好的题转入 regression</td>
+</tr>
+<tr>
+<td>Judge 人工抽检</td>
+<td>每周从 <code>ai_eval_run.detail_json</code> 抽 10 条 LLM judge 结论人工对照，偏差写入 <code>docs/reports/judge-spotcheck-YYYYMMDD.md</code></td>
+<td>连续 4 周无系统性偏差，或已完成 judge prompt 调整</td>
+</tr>
+<tr>
+<td>知识库扩容</td>
+<td>用 <code>rag-admin.html</code> 上传：菜品做法/食材说明、门店差异、活动叠加细则（通用知识 <code>store_id=0</code>，门店专属填对应 store_id）</td>
+<td>对应问题从“资料不足”变成“有依据作答”</td>
+</tr>
+<tr>
+<td>知识库时效治理</td>
+<td>为有时效的规则补 <code>valid_from</code> / <code>valid_to</code>（V43 已建列）</td>
+<td>过期资料不再被检索到</td>
+</tr>
+<tr>
+<td>属性回填质量核查</td>
+<td><code>spicy_level / cooking_method / is_fried / ingredients / taste</code> 列已存在，抽查 20 道菜的取值与菜品实际是否一致，必要时补数据</td>
+<td>抽查准确率 ≥90%，不一致项修复</td>
+</tr>
+<tr>
+<td>单测补齐</td>
+<td>为 <code>AgentRouter</code>（规则分支）、<code>ToolHandler</code>（属性/订单/对比分支）、<code>RagRetriever</code>（阈值与重排）、<code>AnswerVerifier</code> 写纯 JUnit 单测（不依赖 Spring 容器，Mock mapper）</td>
+<td>核心分支覆盖率 ≥60%；CI 里 <code>-DskipTests=false</code> 通过</td>
+</tr>
+</tbody>
+</table>
+<p><strong>扩充评测用例的 SQL 模板</strong>（列已核对）：</p>
+<pre><code class="language-sql">INSERT INTO ai_eval_case
+(case_key, question, expected_intent, expected_tool, expected_keyword, answer_points, eval_split, category, store_id)
+VALUES
+('acc_ord_addr_01', '订单能改地址吗', /*从现有行照抄 intent/tool*/, '地址', '可改地址的条件与处理建议', 'acceptance', '订单', 1);
+</code></pre>
+<blockquote>
+<p>注意：<code>expected_intent</code> / <code>expected_tool</code> 必须与系统实际名称一致，先执行 <code>SELECT DISTINCT expected_intent, expected_tool FROM ai_eval_case;</code> 对照。</p>
+</blockquote>
+<p><strong>评测命令</strong>（服务运行后）：</p>
+<pre><code class="language-powershell"># 1) 登录拿 token
+$login = Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/admin/employee/login' `
+  -ContentType 'application/json' -Body (@{username='admin';password='&lt;新口令&gt;'} | ConvertTo-Json)
+$token = $login.data.token
+
+# 2) 跑回归/验收（token 放在 token 头，注意不是 Authorization）
+Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/admin/ai/ops/eval/run?split=regression' `
+  -Headers @{token=$token}
+Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/admin/ai/ops/eval/run?split=acceptance' `
+  -Headers @{token=$token}
+</code></pre>
+<p><strong>流程纪律</strong>：以后固定“<strong>先写用例 → 改代码 → 只跑 regression → 里程碑才跑 acceptance</strong>”；旧 24 条里修好的转入 regression，新验收题不得复用旧题，避免过拟合。</p>
+<hr />
+<h2>Step 6 · 文档与面试交付（1 天，穿插各步）</h2>
+<ul>
+<li><strong>ADR</strong>（放 <code>docs/adr/</code>，每条含背景/选项/决定/后果）：</li>
+<li><code>0001-规则路由与受控工具优先.md</code>：为什么“规则路由 + 工具 + 混合检索”而不全交 LLM；</li>
+<li><code>0002-向量检索落 MySQL 而非启用 Qdrant.md</code>：数据量、2C2G 约束、ollama embedding；</li>
+<li><code>0003-确定性模板优先与模型只做组织.md</code>：为什么不把数字交给模型改写。</li>
+<li><strong>README</strong>：启动方式（本机 + compose）、四端入口（用户端/商家端 <code>html/sky</code>/平台端 <code>html/platform</code>/运营页 <code>ops.html</code>）、目录地图、截图、测试命令、评测数字。</li>
+<li><strong>演示/面试</strong>：已有 <a href="AI管家链路面试速览.pdf">AI管家链路面试速览</a>；补充“商家端能力清单”“评测 224 题”数字与最新里程碑。</li>
+<li><strong>简历材料</strong>：按 <code>docs/book/07-roadmap.md</code> §5 的写法，数字替换为当前真实值（224 题、200/200、24/24、200 条订单等）。</li>
+</ul>
+<p><strong>验收</strong></p>
+<ul>
+<li>[ ] 新人在不看你的情况下，按 README 30 分钟内启动并用起来。</li>
+<li>[ ] ADR 3 条齐全，每个取舍能讲出依据。</li>
+<li>[ ] 演示脚本与录屏就绪。</li>
+</ul>
+<hr />
+<h2>明确不做（写进范围声明，避免被问住）</h2>
+<table>
+<thead>
+<tr>
+<th>不做项</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>真实微信/支付宝支付、真实退款通道</td>
+<td>设计书明确“不追求真实支付上线”，当前为模拟支付</td>
+</tr>
+<tr>
+<td>地图 / 短信 / 跨城调度</td>
+<td>2C2G 与单人范围外；定位用模拟坐标演示</td>
+</tr>
+<tr>
+<td>多租户与独立平台运营端</td>
+<td>当前为多门店 + 平台/商家角色，不商业化拆租户</td>
+</tr>
+<tr>
+<td>重写商家端主站前端</td>
+<td>商家端源码缺失（仅有 <code>html/sky</code> 构建产物）；新功能走独立 HTML 页，找回源码前不动主站</td>
+</tr>
+<tr>
+<td>Boot 4.2 + Spring AI 2.1 升级、预测、语音点单、A2A</td>
+<td>路线图 v2 项</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>附录 A · 常用命令速查</h2>
+<pre><code class="language-powershell"># 启动/停止本机环境（MySQL + jar）
+D:\ai_delivery_platform\start-env.bat
+D:\ai_delivery_platform\stop-env.bat
+
+# 编译打包（先停服务再打包，避免 jar 被占用）
+cd D:\ai_delivery_platform\sky-take-out
+D:\maven\apache-maven-3.9.4-bin\apache-maven-3.9.4\bin\mvn.cmd -q -pl sky-server -am -DskipTests package
+
+# 直接启动 jar（需先设置 DEEPSEEK_API_KEY，且不要传 --sky.ai.api-key=sk-placeholder）
+D:\jdk17\bin\java.exe -jar sky-server\target\sky-server-1.0-SNAPSHOT.jar --spring.profiles.active=dev
+
+# nginx（实际在用的配置）
+cd D:\ai_delivery_platform\fly_takeout\nginx-1.20.2
+.\nginx.exe -s reload
+
+# 数据库客户端（口令见 application-dev.yml；默认字符集必须 utf8mb4）
+&amp; 'C:\Program Files\MySQL\MySQL Server 8.0\bin\mysql.exe' -h 192.168.40.133 -uroot -p -D sky_take_out --default-character-set=utf8mb4
+</code></pre>
+<ul>
+<li>评测接口：<code>POST /admin/ai/ops/eval/run?split=regression|acceptance|online</code>（登录后放在 <code>token</code> 请求头）。</li>
+<li>日志：<code>D:\ai_delivery_platform\logs\*.out.log</code>；服务日志内部也会写 <code>ai_run</code>（表内可查）。</li>
+<li>关键路径：AI 代码 <code>sky-take-out/sky-server/src/main/java/com/sky/ai/</code>；控制器 <code>com/sky/controller/{admin,user}</code>；迁移 <code>sky-take-out/sky-server/src/main/resources/db/migration/</code>；商家端 <code>fly_takeout/nginx-1.20.2/html/sky/</code>；平台端 <code>.../html/platform/</code>。</li>
+</ul>
+<h2>附录 B · 目录地图</h2>
+<table>
+<thead>
+<tr>
+<th>路径</th>
+<th>内容</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sky-take-out/</code></td>
+<td>后端多模块（<code>sky-common</code> / <code>sky-pojo</code> / <code>sky-server</code>；<code>sky-ai</code> 为占位），<code>sky-server</code> 含 <code>com.sky.ai</code>（43 个类）、<code>com.sky.agent</code>、<code>com.sky.review</code></td>
+</tr>
+<tr>
+<td><code>web-user/</code></td>
+<td>用户端 uni-app（20+ 页面，含 <code>ai</code>、<code>agent</code> 页面）</td>
+</tr>
+<tr>
+<td><code>fly_takeout/nginx-1.20.2/html/sky/</code></td>
+<td>商家端静态产物 + <code>ops.html</code>（AI 运营台）/<code>rag-admin.html</code>（知识库）/<code>refund-admin.html</code>/<code>review-admin.html</code>/<code>coupon-admin.html</code>/<code>store-accounts.html</code></td>
+</tr>
+<tr>
+<td><code>fly_takeout/nginx-1.20.2/html/platform/</code></td>
+<td>平台管理端（app.js/index.html/styles.css）</td>
+</tr>
+<tr>
+<td><code>platform-admin/</code></td>
+<td>平台端源码副本（3 文件）</td>
+</tr>
+<tr>
+<td><code>deploy/</code></td>
+<td>compose（infra profile）、nginx 模板、<code>.env.example</code></td>
+</tr>
+<tr>
+<td><code>docs/book/</code></td>
+<td>设计书 8 章；<code>docs/reports/</code> 报告与本说明书；<code>docs/sql/</code> 手工 SQL；<code>docs/adr/</code> 待建</td>
+</tr>
+<tr>
+<td><code>rag_kb/</code></td>
+<td>知识库源文档</td>
+</tr>
+<tr>
+<td><code>logs/</code></td>
+<td>运行日志</td>
+</tr>
+</tbody>
+</table>
+<h2>附录 C · 每步完成判定（DoD）</h2>
+<ul>
+<li>[x] Step 0：V43/V44 迁移入库且可重建；完成度清单成文（<code>docs/reports/项目目标与完成度清单.md</code>）；admin 口令已哈希轮换（旧默认口令失效）；占位清理完成。⚠️ 遗留：DeepSeek 旧 Key 需用户在控制台吊销并 <code>setx</code> 新 Key；<code>application-dev.yml</code> 本地凭据待上线前外置。</li>
+<li>[x] Step 1：compose 一键起全栈 + 健康检查 UP + CI 绿 + 并发验证记录。证据：<code>docs/reports/Step1-可交付与并发验收报告.md</code>（五容器 healthy；幂等 10 并发 1 单；同券 2 并发 1 成功；团购库存 3/10 成功账实一致）。</li>
+<li>[ ] Step 2（除录屏）：一键启动（start-env.bat/stop-env.bat + Docker 默认模式 + 本机模式）、H5 合入 nginx <code>/user/</code>、demo 数据（<code>scripts/demo-reset.ps1</code> + <code>docs/sql/demo/01_demo_seed.sql</code>）、演示/失败预案/录屏清单文档齐备；证据：<code>docs/demo/演示脚本.md</code>、<code>docs/demo/失败预案.md</code>、<code>docs/demo/录屏清单.md</code>、<code>README.md</code>、<code>deploy/README.md</code>、<code>docs/Docker知识点与启动方式.md</code>。⚠️ 唯一待补：8 分钟录屏文件，需按《录屏清单》录制后放入 <code>docs/demo/录屏/</code>（Docker 启动、demo 数据、演示脚本、失败预案、文档均已完成并实测：5 容器 healthy、三端 200、admin/demo 登录成功、AI 配餐正常）。</li>
+<li>[ ] Step 3：Copilot 接口/页面 + 审批队列可用 + 权限与审计验证。</li>
+<li>[ ] Step 4：抢单并发仅 1 成功 + 履约状态机全链路可回放 + 用户端 ETA。</li>
+<li>[ ] Step 5：acceptance 40+、judge 抽检记录 4 周、KB 扩容、单测覆盖率 ≥60%。</li>
+<li>[ ] Step 6：ADR 3 条 + README + 演示材料。</li>
+</ul>
+<h2>执行记录（模板）</h2>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>开始</th>
+<th>完成</th>
+<th>证据（commit / 报告 / 截图）</th>
+<th>备注</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Step 0</td>
+<td>2026-12-14 19:13</td>
+<td>2026-12-14 19:35</td>
+<td>V43/V44 迁移；<code>docs/reports/项目目标与完成度清单.md</code>；基线 <code>EV20261214192111</code> 200/200、<code>EV20261214192134</code> 24/24；根 <code>.gitignore</code>；ops-web 删除、rider-app 标注</td>
+<td>遗留：DeepSeek 旧 Key 需控制台吊销并重设；dev 第三方凭据待外置</td>
+</tr>
+<tr>
+<td>Step 1</td>
+<td>2026-12-14 20:10</td>
+<td>2026-12-14 21:15</td>
+<td>Dockerfile.runtime + 多阶段 Dockerfile；compose 五服务 healthy；Actuator UP；CI <code>ci.yml</code>；nginx 代理修复；<code>Step1-可交付与并发验收报告.md</code>；幂等 1 单/优惠券 1 成功/团购 3 成功</td>
+<td>容器内 Maven 构建弃用（改本地 jar）；Flyway 需 performance_schema 权限；团购订单补 store_id/total_amount/discount_amount；遗留 orders.number 唯一索引与幂等记录清理</td>
+</tr>
+<tr>
+<td>Step 2</td>
+<td>2026-12-16 18:33</td>
+<td>2026-12-16 20:25</td>
+<td>根 <code>README.md</code> 重写（Docker 模式默认、三端账号与地址）；<code>start-env.bat</code>（docker/local/nobrowser）/<code>stop-env.bat</code>（含 volumes）；<code>scripts/demo-reset.ps1</code>（不删历史订单、幂等）；<code>docs/sql/demo/01_demo_seed.sql</code>（农大店 8 菜/演示顾客地址/清 demo AI 会话）；<code>scripts/build-user-h5.ps1</code>；H5 构建并入 <code>fly_takeout/nginx-1.20.2/html/user</code>（h5 base=/user/）；两套 nginx 加 <code>/user/</code> 静态与 <code>/api/user/</code> SSE 代理、<code>/api/actuator/health</code> Host 修正；<code>docs/Docker知识点与启动方式.md</code>、<code>docs/demo/演示脚本.md</code>、<code>docs/demo/失败预案.md</code>、<code>docs/demo/录屏清单.md</code></td>
+<td>演示账号 demo/123456；管理员 admin/Zhenxiang@2026!；5 容器 healthy；遗留：8 分钟录屏待录制、Copilot 等 Step 3 未做</td>
+</tr>
+<tr>
+<td>Step 3</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Step 4</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Step 5</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Step 6</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+</body></html>

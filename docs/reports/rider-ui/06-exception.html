@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1"><title>06-exception</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:390px;height:844px;overflow:hidden}
+body{font-family:'Microsoft YaHei','PingFang SC',Arial,sans-serif;background:#F5F6F8;color:#1F2430;font-size:14px;position:relative}
+.topbar{height:56px;background:#FFD100;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:700;position:relative;flex-shrink:0}
+.topbar .title{font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px}
+.topbar .back{font-size:20px;width:26px;text-align:left}
+.topbar .right{font-size:12px;font-weight:600;background:#ffffffaa;padding:4px 9px;border-radius:999px}
+.content{padding:14px 14px 80px;height:844px;overflow:hidden}
+.card{background:#fff;border:1px solid #ECEFF3;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(20,30,50,.04)}
+.card h3{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.muted{color:#8A93A2;font-size:12px}
+.btn{background:#FFD100;color:#1F2430;border:none;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;width:100%}
+.btn-dark{background:#1F2430;color:#fff;border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:700;width:100%}
+.btn-sm{border:none;border-radius:8px;background:#FFD100;color:#1F2430;padding:7px 12px;font-size:12px;font-weight:700}
+.chip{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#F1F3F6;color:#5A6473;margin-right:4px}
+.chip.on{background:#FFF6D8;color:#7A5E00}
+.chip.green{background:#E4F7EC;color:#168B4B}
+.chip.orange{background:#FFF0E0;color:#C26A00}
+.row{display:flex;align-items:center;justify-content:space-between}
+.bottom-nav{position:fixed;left:0;bottom:0;width:390px;height:62px;background:#fff;border-top:1px solid #EEF0F4;display:flex;align-items:center;justify-content:space-around;z-index:5}
+.bottom-nav .item{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#8A93A2;font-weight:600}
+.bottom-nav .item .ico{font-size:20px;line-height:22px}
+.bottom-nav .item.active{color:#1F2430}
+.bottom-nav .item.active .ico{filter:saturate(1.4)}
+.sep{height:1px;background:#EEF0F4;margin:10px 0}
+.path{display:flex;gap:6px;align-items:flex-start;font-size:13px}
+.path .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.path .pick{background:#FFD100}.path .drop{background:#2E7CF6}
+.path b{font-size:13px;display:block;font-weight:700}
+.path span{font-size:11px;color:#8A93A2;display:block;margin-top:2px}
+.list-item{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #F0F2F5;font-size:13px}
+.list-item:last-child{border-bottom:none}
+.list-item .left{display:flex;align-items:center;gap:9px}
+.arrow{color:#C2C8D2;font-size:15px}
+</style></head><body>
+<div class="topbar"><div class="title"><span class="back">‹</span>异常上报</div><div class="right">订单 1797413170611</div></div>
+<div class="content">
+  <div class="card">
+    <h3>选择异常类型</h3>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+      <div style="border:1px solid #FFD100;background:#FFF7DB;border-radius:10px;padding:11px 8px;text-align:center;font-size:12px;font-weight:700;color:#6B5200">出餐慢</div><div style="border:1px solid #E5E9EF;background:#fff;border-radius:10px;padding:11px 8px;text-align:center;font-size:12px;font-weight:700;color:#4E5663">门店关闭</div><div style="border:1px solid #E5E9EF;background:#fff;border-radius:10px;padding:11px 8px;text-align:center;font-size:12px;font-weight:700;color:#4E5663">联系不上顾客</div>
+      <div style="border:1px solid #E5E9EF;background:#fff;border-radius:10px;padding:11px 8px;text-align:center;font-size:12px;font-weight:700;color:#4E5663">地址异常</div><div style="border:1px solid #E5E9EF;background:#fff;border-radius:10px;padding:11px 8px;text-align:center;font-size:12px;font-weight:700;color:#4E5663">顾客拒收</div><div style="border:1px solid #E5E9EF;background:#fff;border-radius:10px;padding:11px 8px;text-align:center;font-size:12px;font-weight:700;color:#4E5663">车辆故障</div>
+      <div style="border:1px solid #E5E9EF;background:#fff;border-radius:10px;padding:11px 8px;text-align:center;font-size:12px;font-weight:700;color:#4E5663">其他</div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>补充说明</h3>
+    <div style="border:1px solid #E5E9EF;border-radius:10px;padding:12px;min-height:96px;font-size:12px;color:#9AA2AE">例如：商家告知还需 10 分钟出餐，请协助处理…</div>
+    <div class="muted" style="margin-top:8px">可选：上传现场照片（P1）</div>
+  </div>
+  <div class="card" style="background:#FFF9E8;border-color:#F6E5A8">
+    <div style="font-size:12px;color:#7A5E00;line-height:1.6">提交后将通知平台调度处理，不会自动取消订单；如顾客拒收，请在备注中说明情况。</div>
+  </div>
+  <button class="btn">提交异常</button>
+</div></body></html>

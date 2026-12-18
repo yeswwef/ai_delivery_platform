@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1"><title>08-profile</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:390px;height:844px;overflow:hidden}
+body{font-family:'Microsoft YaHei','PingFang SC',Arial,sans-serif;background:#F5F6F8;color:#1F2430;font-size:14px;position:relative}
+.topbar{height:56px;background:#FFD100;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:700;position:relative;flex-shrink:0}
+.topbar .title{font-size:18px;font-weight:800;display:flex;align-items:center;gap:8px}
+.topbar .back{font-size:20px;width:26px;text-align:left}
+.topbar .right{font-size:12px;font-weight:600;background:#ffffffaa;padding:4px 9px;border-radius:999px}
+.content{padding:14px 14px 80px;height:844px;overflow:hidden}
+.card{background:#fff;border:1px solid #ECEFF3;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 2px 8px rgba(20,30,50,.04)}
+.card h3{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.muted{color:#8A93A2;font-size:12px}
+.btn{background:#FFD100;color:#1F2430;border:none;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;width:100%}
+.btn-dark{background:#1F2430;color:#fff;border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:700;width:100%}
+.btn-sm{border:none;border-radius:8px;background:#FFD100;color:#1F2430;padding:7px 12px;font-size:12px;font-weight:700}
+.chip{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#F1F3F6;color:#5A6473;margin-right:4px}
+.chip.on{background:#FFF6D8;color:#7A5E00}
+.chip.green{background:#E4F7EC;color:#168B4B}
+.chip.orange{background:#FFF0E0;color:#C26A00}
+.row{display:flex;align-items:center;justify-content:space-between}
+.bottom-nav{position:fixed;left:0;bottom:0;width:390px;height:62px;background:#fff;border-top:1px solid #EEF0F4;display:flex;align-items:center;justify-content:space-around;z-index:5}
+.bottom-nav .item{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#8A93A2;font-weight:600}
+.bottom-nav .item .ico{font-size:20px;line-height:22px}
+.bottom-nav .item.active{color:#1F2430}
+.bottom-nav .item.active .ico{filter:saturate(1.4)}
+.sep{height:1px;background:#EEF0F4;margin:10px 0}
+.path{display:flex;gap:6px;align-items:flex-start;font-size:13px}
+.path .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0}
+.path .pick{background:#FFD100}.path .drop{background:#2E7CF6}
+.path b{font-size:13px;display:block;font-weight:700}
+.path span{font-size:11px;color:#8A93A2;display:block;margin-top:2px}
+.list-item{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #F0F2F5;font-size:13px}
+.list-item:last-child{border-bottom:none}
+.list-item .left{display:flex;align-items:center;gap:9px}
+.arrow{color:#C2C8D2;font-size:15px}
+</style></head><body>
+<div class="topbar"><div class="title">我的</div><div class="right">在线</div></div>
+<div class="content">
+  <div class="card">
+    <div style="display:flex;gap:12px;align-items:center">
+      <div style="width:54px;height:54px;border-radius:50%;background:#1F2430;color:#FFD100;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center">张</div>
+      <div style="flex:1"><div style="font-size:17px;font-weight:800">张三</div><div class="muted" style="margin-top:3px">138****5678 · 金山店</div></div>
+      <span class="chip green">已认证</span>
+    </div>
+    <div class="sep"></div>
+    <div style="display:flex;justify-content:space-around;text-align:center"><div><div style="font-size:17px;font-weight:800">4.9</div><div class="muted">服务评分</div></div><div><div style="font-size:17px;font-weight:800">98</div><div class="muted">服务分</div></div><div><div style="font-size:17px;font-weight:800">3 单</div><div class="muted">接单上限</div></div></div>
+  </div>
+  <div class="card">
+    <div class="list-item"><div class="left"><span style="width:28px;height:28px;border-radius:8px;background:#FFF7DB;text-align:center;line-height:28px;font-size:14px">📄</span><div><div style="font-weight:600;font-size:13px">健康证与培训</div></div></div><span class="arrow">›</span></div>
+    <div class="list-item"><div class="left"><span style="width:28px;height:28px;border-radius:8px;background:#FFF7DB;text-align:center;line-height:28px;font-size:14px">⚙️</span><div><div style="font-weight:600;font-size:13px">接单设置</div></div></div><span class="arrow">›</span></div>
+    <div class="list-item"><div class="left"><span style="width:28px;height:28px;border-radius:8px;background:#FFF7DB;text-align:center;line-height:28px;font-size:14px">💰</span><div><div style="font-weight:600;font-size:13px">我的收入</div></div></div><span class="arrow">›</span></div>
+    <div class="list-item"><div class="left"><span style="width:28px;height:28px;border-radius:8px;background:#FFF7DB;text-align:center;line-height:28px;font-size:14px">⚠️</span><div><div style="font-weight:600;font-size:13px">我的异常</div></div></div><span class="arrow">›</span></div>
+    <div class="list-item"><div class="left"><span style="width:28px;height:28px;border-radius:8px;background:#FFF7DB;text-align:center;line-height:28px;font-size:14px">🎧</span><div><div style="font-weight:600;font-size:13px">客服与帮助</div></div></div><span class="arrow">›</span></div>
+    <div class="list-item"><div class="left"><span style="width:28px;height:28px;border-radius:8px;background:#FFF7DB;text-align:center;line-height:28px;font-size:14px">↩</span><div><div style="font-weight:600;font-size:13px">退出登录</div></div></div><span class="arrow">›</span></div>
+  </div>
+</div><div class="bottom-nav"><div class="item"><div class="ico">🏠</div><div>工作台</div></div><div class="item"><div class="ico">⚡</div><div>抢单</div></div><div class="item"><div class="ico">📦</div><div>任务</div></div><div class="item active"><div class="ico">👤</div><div>我的</div></div></div></body></html>

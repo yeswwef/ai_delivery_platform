@@ -1,0 +1,510 @@
+{
+  "summary": {
+    "total": 50,
+    "matched": 50,
+    "accuracy": 100.0,
+    "avgLatencyMs": 28
+  },
+  "results": [
+    {
+      "id": 1097,
+      "question": "金山店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 75
+    },
+    {
+      "id": 1098,
+      "question": "请问，金山店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 30
+    },
+    {
+      "id": 1099,
+      "question": "麻烦问一下，金山店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 33
+    },
+    {
+      "id": 1100,
+      "question": "我想咨询，金山店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 27
+    },
+    {
+      "id": 1101,
+      "question": "想问下，金山店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 35
+    },
+    {
+      "id": 1102,
+      "question": "咨询一下，金山店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 26
+    },
+    {
+      "id": 1103,
+      "question": "台江店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 29
+    },
+    {
+      "id": 1104,
+      "question": "请问，台江店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 31
+    },
+    {
+      "id": 1105,
+      "question": "麻烦问一下，台江店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 31
+    },
+    {
+      "id": 1106,
+      "question": "我想咨询，台江店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 34
+    },
+    {
+      "id": 1107,
+      "question": "想问下，台江店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 29
+    },
+    {
+      "id": 1108,
+      "question": "咨询一下，台江店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 29
+    },
+    {
+      "id": 1109,
+      "question": "仓山店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 37
+    },
+    {
+      "id": 1110,
+      "question": "请问，仓山店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 25
+    },
+    {
+      "id": 1111,
+      "question": "麻烦问一下，仓山店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 12
+    },
+    {
+      "id": 1112,
+      "question": "我想咨询，仓山店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 21
+    },
+    {
+      "id": 1113,
+      "question": "想问下，仓山店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 32
+    },
+    {
+      "id": 1114,
+      "question": "咨询一下，仓山店有什么菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 31
+    },
+    {
+      "id": 1115,
+      "question": "金山店配送费多少",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 12
+    },
+    {
+      "id": 1116,
+      "question": "请问，金山店配送费多少",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 33
+    },
+    {
+      "id": 1117,
+      "question": "麻烦问一下，金山店配送费多少",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 29
+    },
+    {
+      "id": 1118,
+      "question": "我想咨询，金山店配送费多少",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 32
+    },
+    {
+      "id": 1119,
+      "question": "想问下，金山店配送费多少",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 26
+    },
+    {
+      "id": 1120,
+      "question": "咨询一下，金山店配送费多少",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "STORE",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 31
+    },
+    {
+      "id": 1121,
+      "question": "我的购物车有什么",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 31
+    },
+    {
+      "id": 1122,
+      "question": "请问，我的购物车有什么",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 33
+    },
+    {
+      "id": 1123,
+      "question": "麻烦问一下，我的购物车有什么",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 35
+    },
+    {
+      "id": 1124,
+      "question": "我想咨询，我的购物车有什么",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 30
+    },
+    {
+      "id": 1125,
+      "question": "想问下，我的购物车有什么",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 34
+    },
+    {
+      "id": 1126,
+      "question": "咨询一下，我的购物车有什么",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 26
+    },
+    {
+      "id": 1127,
+      "question": "购物车多少钱",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 10
+    },
+    {
+      "id": 1128,
+      "question": "请问，购物车多少钱",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 19
+    },
+    {
+      "id": 1129,
+      "question": "麻烦问一下，购物车多少钱",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 29
+    },
+    {
+      "id": 1130,
+      "question": "我想咨询，购物车多少钱",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 32
+    },
+    {
+      "id": 1131,
+      "question": "想问下，购物车多少钱",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 29
+    },
+    {
+      "id": 1132,
+      "question": "咨询一下，购物车多少钱",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 26
+    },
+    {
+      "id": 1133,
+      "question": "我的订单到哪了",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 30
+    },
+    {
+      "id": 1134,
+      "question": "请问，我的订单到哪了",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 36
+    },
+    {
+      "id": 1135,
+      "question": "麻烦问一下，我的订单到哪了",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 26
+    },
+    {
+      "id": 1136,
+      "question": "我想咨询，我的订单到哪了",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 34
+    },
+    {
+      "id": 1137,
+      "question": "想问下，我的订单到哪了",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 30
+    },
+    {
+      "id": 1138,
+      "question": "咨询一下，我的订单到哪了",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 30
+    },
+    {
+      "id": 1139,
+      "question": "最近订单是什么状态",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 27
+    },
+    {
+      "id": 1140,
+      "question": "请问，最近订单是什么状态",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 8
+    },
+    {
+      "id": 1141,
+      "question": "麻烦问一下，最近订单是什么状态",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 25
+    },
+    {
+      "id": 1142,
+      "question": "我想咨询，最近订单是什么状态",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 35
+    },
+    {
+      "id": 1143,
+      "question": "想问下，最近订单是什么状态",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 28
+    },
+    {
+      "id": 1144,
+      "question": "咨询一下，最近订单是什么状态",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.9,
+      "pass": true,
+      "latencyMs": 9
+    },
+    {
+      "id": 1145,
+      "question": "帮我看下订单里的菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 6
+    },
+    {
+      "id": 1146,
+      "question": "请问，帮我看下订单里的菜",
+      "expectedRoute": "TOOL",
+      "actualRoute": "TOOL",
+      "intent": "ORDER",
+      "confidence": 0.88,
+      "pass": true,
+      "latencyMs": 31
+    }
+  ]
+}
