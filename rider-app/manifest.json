@@ -1,0 +1,39 @@
+{
+    "name" : "sky-take-out-rider",
+    "appid" : "__UNI__RIDER01",
+    "description" : "真香外卖骑手端",
+    "versionName" : "1.0.0",
+    "versionCode" : "100",
+    "transformPx" : false,
+    "uniStatistics" : {
+        "enable" : false
+    },
+    "h5" : {
+        "title" : "真香外卖·骑手端",
+        "domain" : "/",
+        "router" : {
+            "mode" : "hash",
+            "base" : "/"
+        },
+        "devServer" : {
+            "port" : 8092,
+            "proxy" : {
+                "/api" : {
+                    "target" : "http://127.0.0.1:8080",
+                    "changeOrigin" : true,
+                    "pathRewrite" : {
+                        "^/api" : ""
+                    }
+                },
+                "/ws" : {
+                    "target" : "http://127.0.0.1:8080",
+                    "changeOrigin" : true,
+                    "ws" : true
+                }
+            }
+        },
+        "rpxCalcMaxDeviceWidth" : 375,
+        "rpxCalcBaseDeviceWidth" : 750,
+        "rpxCalcIncludeWidth" : 375
+    }
+}

@@ -1,0 +1,18 @@
+{
+  "pages": [
+    { "path": "pages/login/index", "style": { "navigationStyle": "custom", "navigationBarTitleText": "登录" } },
+    { "path": "pages/workbench/index", "style": { "navigationStyle": "custom", "navigationBarTitleText": "工作台", "enablePullDownRefresh": true } },
+    { "path": "pages/hall/index", "style": { "navigationStyle": "custom", "navigationBarTitleText": "抢单大厅", "enablePullDownRefresh": true } },
+    { "path": "pages/task-detail/index", "style": { "navigationStyle": "custom", "navigationBarTitleText": "任务详情" } },
+    { "path": "pages/my-tasks/index", "style": { "navigationStyle": "custom", "navigationBarTitleText": "我的任务", "enablePullDownRefresh": true } },
+    { "path": "pages/exception/index", "style": { "navigationStyle": "custom", "navigationBarTitleText": "异常上报" } },
+    { "path": "pages/income/index", "style": { "navigationStyle": "custom", "navigationBarTitleText": "收入明细" } },
+    { "path": "pages/profile/index", "style": { "navigationStyle": "custom", "navigationBarTitleText": "我的" } }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "真香外卖·骑手端",
+    "navigationBarBackgroundColor": "#ffc200",
+    "backgroundColor": "#f5f6f8"
+  }
+}

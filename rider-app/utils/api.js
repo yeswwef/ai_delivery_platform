@@ -1,0 +1,18 @@
+import { request } from './request'
+
+export const riderLogin = (params) => request({ url: '/auth/login', method: 'POST', params })
+export const riderMe = () => request({ url: '/auth/me', method: 'GET' })
+export const riderOnline = () => request({ url: '/status/online', method: 'POST', params: {} })
+export const riderOffline = () => request({ url: '/status/offline', method: 'POST', params: {} })
+export const riderAvailable = (params) => request({ url: '/tasks/available', method: 'GET', params })
+export const riderMyTasks = () => request({ url: '/tasks/mine', method: 'GET' })
+export const riderTaskDetail = (id) => request({ url: `/tasks/${id}`, method: 'GET' })
+export const riderAccept = (id) => request({ url: `/tasks/${id}/accept`, method: 'POST', params: {} })
+export const riderArrive = (id) => request({ url: `/tasks/${id}/arrive`, method: 'POST', params: {} })
+export const riderPickup = (id) => request({ url: `/tasks/${id}/pickup`, method: 'POST', params: {} })
+export const riderDeliver = (id) => request({ url: `/tasks/${id}/deliver`, method: 'POST', params: {} })
+export const riderException = (id, params) => request({ url: `/tasks/${id}/exception`, method: 'POST', params })
+export const riderExceptionList = () => request({ url: '/exceptions', method: 'GET' })
+export const riderLocationReport = (params) => request({ url: '/location', method: 'POST', params })
+export const riderIncomeSummary = (days) => request({ url: `/income/summary?days=${days || 7}`, method: 'GET' })
+export const riderIncomeLedger = (page = 1, pageSize = 50) => request({ url: `/income/ledger?page=${page}&pageSize=${pageSize}`, method: 'GET' })
