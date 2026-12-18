@@ -1,24 +1,39 @@
-# build
-target/
-node_modules/
-unpackage/
-dist/
-.hbuilderx/
-.idea/
-*.class
-*.log
-
-# local data
-upload/
-.local-mysql/
+# 本地密钥与私有配置：禁止入库
 .env
 .env.*
-*.local
+!.env.example
+*.local.yml
+*.local.yaml
+*.local.properties
+application-local*.yml
+application-local*.yaml
+application-local*.properties
+**/application-local*.yml
+**/application-local*.yaml
+**/application-local*.properties
+secrets/
+*.pem
+*.key
 
-# OS
+# 运行时与构建产物
+logs/
+*.log
+*.out.log
+target/
+dist/
+node_modules/
+unpackage/
+.hbuilderx/
+*.class
+.idea/
+.vscode/
+*.iml
 .DS_Store
 Thumbs.db
 
-# temp
-*.tmp
+# 本地数据与临时文件
+upload/
+.local-mysql/
 *.bak
+*.tmp
+tmp/
