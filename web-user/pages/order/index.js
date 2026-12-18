@@ -305,6 +305,10 @@ export default {
 				}
 			}).catch(() => {})
 		},
+		couponScopeText(c) {
+			const scope = String((c && c.scope) || '')
+			return scope === 'PLATFORM' || scope === 'ALL' ? '【全店通用】' : '【本店】'
+		},
 		clearCoupon() {
 			this.selectedCouponId = null
 			this.selectedCouponName = ''
@@ -315,7 +319,7 @@ export default {
 				uni.showToast({ title: '暂无可用优惠券', icon: 'none' })
 				return
 			}
-			const list = this.coupons.map(c => `${c.name}  -¥${Number(c.amount).toFixed(2)}`)
+			const list = this.coupons.map(c => `${this.couponScopeText(c)}${c.name}  -¥${Number(c.amount).toFixed(2)}`)
 			list.push('不使用优惠券')
 			uni.showActionSheet({
 				itemList: list,
@@ -326,7 +330,7 @@ export default {
 					}
 					const c = this.coupons[res.tapIndex]
 					this.selectedCouponId = c.id
-					this.selectedCouponName = c.name
+					this.selectedCouponName = this.couponScopeText(c) + c.name
 					this.couponDiscount = Number(c.amount)
 				}
 			})

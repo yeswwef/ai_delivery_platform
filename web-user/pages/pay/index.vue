@@ -167,6 +167,12 @@ export default {
               icon: "none",
             });
           }
+        }).catch((err) => {
+          uni.showToast({
+            title: (err && err.msg) || "支付失败，请重试",
+            duration: 1500,
+            icon: "none",
+          });
         });
       }
     },

@@ -425,7 +425,7 @@ export default {
 		},
 		// 获取首页店铺信息
 		async getShopInfo() {
-			await getShopStatus()
+			await getShopStatus({ storeId: this.currentStoreId || uni.getStorageSync('currentStoreId') || 1 })
 				.then((res) => {
 					this.shopStatus = res.data
 					console.log(res.data);

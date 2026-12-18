@@ -144,11 +144,12 @@ export const querySetmeaList = (params) => {
 }
 
 // 获取购物车集合
-export const getShoppingCartList = (params) => {
+export const getShoppingCartList = (params = {}) => {
+	const storeId = params.storeId || Number(uni.getStorageSync('currentStoreId') || 1)
 	return request({
 		url: '/user/shoppingCart/list',
 		method: 'GET',
-		params
+		params: { ...params, storeId }
 	})
 }
 
@@ -299,7 +300,8 @@ export const querySetmealDishById = (params) => {
 export const getShopStatus = (params) => {
 	return request({
 		url: `/user/shop/status`,
-		method: 'GET'
+		method: 'GET',
+		params
 	})
 }
 // 获取门店详情
@@ -328,6 +330,12 @@ export const getOrderPage = (params) => {
 export const getOrderDetail = (params) =>
 	request({
 		url: `/user/order/orderDetail/${params}`,
+		method: 'GET'
+	})
+// 订单配送进度（骑手端）
+export const getOrderDelivery = (params) =>
+	request({
+		url: `/user/order/${params}/delivery`,
 		method: 'GET'
 	})
 // 取消订单
@@ -390,6 +398,9 @@ export const payGroupOrder = (orderNumber) =>
 export const myVouchers = (status) =>
 	request({ url: '/user/group/voucher/list', method: 'GET', params: status ? { status } : {} })
 
+export const getGroupOrderCount = () =>
+	request({ url: '/user/group/order/count', method: 'GET' })
+
 export const groupVoucherByOrder = (orderId) =>
 	request({ url: `/user/group/voucher/order/${orderId}`, method: 'GET' })
 
@@ -428,11 +439,14 @@ export const buyMembership = (level) =>
 
 const currentStoreId = () => Number(uni.getStorageSync('currentStoreId') || 1)
 
-export const getCouponTemplates = () =>
-	request({ url: '/user/coupon/templates', method: 'GET', params: { storeId: currentStoreId() } })
+export const getCouponTemplates = (storeId) =>
+	request({ url: '/user/coupon/templates', method: 'GET', params: { storeId: storeId || currentStoreId() } })
 
-export const grabCoupon = (id) =>
-	request({ url: `/user/coupon/grab/${id}`, method: 'POST', params: { storeId: currentStoreId() } })
+export const grabCoupon = (id, storeId) =>
+	request({ url: `/user/coupon/grab/${id}`, method: 'POST', params: { storeId: storeId || currentStoreId() } })
+
+export const getStoreList = () =>
+	request({ url: '/user/store/list', method: 'GET' })
 
 export const getMyCoupons = () =>
 	request({ url: '/user/coupon/mine', method: 'GET', params: { storeId: currentStoreId() } })
@@ -447,7 +461,10 @@ export const aiChat = (data) =>
 	request({ url: '/user/ai/chat', method: 'POST', params: { ...data, storeId: aiStoreId() } })
 
 export const aiCartAdd = (data) =>
-	request({ url: '/user/ai/cart/add', method: 'POST', params: data })
+	request({ url: '/user/ai/cart/add', method: 'POST', params: { ...data, storeId: data.storeId || aiStoreId() } })
+
+export const aiStoreSwitch = (data) =>
+	request({ url: '/user/ai/store/switch', method: 'POST', params: data })
 
 
 // ===== P4 Agent 任务 =====

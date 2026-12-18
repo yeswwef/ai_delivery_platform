@@ -53,6 +53,16 @@
 							<text class="fb-btn" @click.stop="sendFeedback(m, 'DOWN')">没用</text>
 						</view>
 
+						<view v-if="m.storeSwitch" class="store-switch-card">
+							<view class="ss-title">切换门店</view>
+							<view class="ss-desc">从「{{ m.storeSwitch.oldStoreName || m.storeSwitch.fromStoreName || '当前门店' }}」切换到「{{ m.storeSwitch.storeName }}」</view>
+							<view class="ss-warn">切换会清空当前门店购物车（{{ m.storeSwitch.cartCount || 0 }} 件），且不可恢复</view>
+							<view class="ss-btns">
+								<button class="ss-ghost" @click="m.storeSwitch = null">先不切</button>
+								<button class="ss-main" @click="confirmStoreSwitch(m)">确认切换</button>
+							</view>
+						</view>
+
 						<view v-if="m.sources && m.sources.length" class="sources">
 							<text class="source-label">参考</text>
 							<text v-for="s in m.sources" :key="s.title" class="source">{{ s.title }}</text>
@@ -73,11 +83,12 @@
 							</view>
 						</view>
 
-						<view v-if="m.intent === 'combo' && m.products && m.products.length && !m.comboAdded" class="combo-add">
+						<view v-if="m.intent === 'combo' && m.products && m.products.length && !m.comboAdded" class="confirm">
+							<view class="confirm-title">确认把以下 {{ m.products.length }} 件加入购物车？</view>
 							<button class="combo-btn" :loading="adding" @click="addCombo(m)">全部加入购物车 · ¥{{ comboTotal(m) }}</button>
 						</view>
 
-						<view v-if="m.confirm" class="confirm">
+						<view v-if="m.confirm && m.intent !== 'combo'" class="confirm">
 							<view class="confirm-title">确认加入购物车？</view>
 							<view class="confirm-row">
 								<image class="c-img" :src="m.confirm.image || '/static/logo_ruiji.png'" mode="aspectFill" />
@@ -147,7 +158,7 @@
 
 <script>
 	import store from '../../store'
-		import { aiChat, aiCartAdd, aiOrderSubmit, aiFeedback, getShoppingCartList, aiHistory, aiConversations } from '../api/api'
+		import { aiChat, aiCartAdd, aiOrderSubmit, aiFeedback, getShoppingCartList, aiHistory, aiConversations, aiStoreSwitch } from '../api/api'
 	import { baseUrl, fileBaseUrl } from '../../utils/env'
 
 	export default {
@@ -332,6 +343,7 @@
 					sources: [],
 					products: [],
 					confirm: null,
+					storeSwitch: null,
 					cart: null,
 					intent: '',
 					showCart: false
@@ -389,6 +401,7 @@
 							intent: meta.intent || '',
 							products: meta.products || [],
 							orderConfirm: meta.orderConfirm || null,
+							storeSwitch: meta.storeSwitch || null,
 							confirm: meta.confirm || null,
 							cart: meta.cart || null,
 							showCart: !!meta.showCart,
@@ -410,6 +423,7 @@
 				msg.sources = data.sources || []
 				msg.confirm = data.confirm || null
 				msg.orderConfirm = data.orderConfirm || null
+				msg.storeSwitch = data.storeSwitch || null
 				msg.cart = data.cart || null
 				msg.order = data.order || null
 				msg.runId = data.runId || null
@@ -529,6 +543,44 @@
 					uni.showToast({ title: (err && err.msg) || '加购失败', icon: 'none' })
 				} finally {
 					this.adding = false
+					this.scrollBottom()
+				}
+			},
+			async confirmStoreSwitch(m) {
+				const sw = m.storeSwitch
+				if (!sw || this.adding) return
+				this.adding = true
+				uni.showLoading({ title: '切换中' })
+				try {
+					const res = await aiStoreSwitch({
+						conversationId: this.conversationId,
+						storeId: sw.storeId,
+						confirm: true
+					})
+					const d = (res && res.data) || {}
+					uni.setStorageSync('currentStoreId', d.storeId || sw.storeId)
+					uni.setStorageSync('currentStoreName', d.storeName || sw.storeName)
+					m.storeSwitch = null
+					// 切店后旧门店的商品卡/确认卡不再可操作，避免误加购
+					this.messages.forEach((mm) => {
+						if (mm.role === 'assistant') {
+							mm.products = []
+							mm.confirm = null
+							mm.orderConfirm = null
+							mm.cart = null
+						}
+					})
+					this.messages.push({
+						role: 'assistant',
+						content: d.message || `已切换到「${sw.storeName}」，购物车已清空`,
+						quick: false
+					})
+					await this.syncCart()
+				} catch (err) {
+					uni.showToast({ title: (err && err.msg) || '切换失败', icon: 'none' })
+				} finally {
+					this.adding = false
+					uni.hideLoading()
 					this.scrollBottom()
 				}
 			},
@@ -750,4 +802,12 @@
 	.hp-item-sub { font-size: 21rpx; color: #9ca3af; margin-top: 6rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.hp-item-meta { font-size: 19rpx; color: #c4c8ce; margin-top: 4rpx; }
 	.hp-empty { padding: 80rpx 20rpx; text-align: center; font-size: 22rpx; color: #9ca3af; }
+.store-switch-card { margin-top: 16rpx; background: #fff7e6; border: 1rpx solid #f3d19e; border-radius: 18rpx; padding: 22rpx; }
+.ss-title { font-size: 30rpx; font-weight: 700; color: #8a5a00; }
+.ss-desc { margin-top: 10rpx; font-size: 26rpx; color: #5b4636; line-height: 1.6; }
+.ss-warn { margin-top: 10rpx; font-size: 24rpx; color: #c0392b; line-height: 1.5; }
+.ss-btns { display: flex; gap: 16rpx; margin-top: 18rpx; }
+.ss-ghost, .ss-main { flex: 1; height: 66rpx; line-height: 66rpx; border-radius: 999rpx; font-size: 26rpx; padding: 0; }
+.ss-ghost { background: #fff; color: #8a5a00; border: 1rpx solid #e8c98a; }
+.ss-main { background: #ffc200; color: #2b2b2b; border: none; }
 </style>

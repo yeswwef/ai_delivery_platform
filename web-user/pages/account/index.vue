@@ -35,7 +35,7 @@
 			</view>
 			<view class="stat" @click="goGroup">
 				<text class="stat-num">{{ groupCount }}</text>
-				<text class="stat-label">团购套餐</text>
+				<text class="stat-label">团购订单</text>
 			</view>
 		</view>
 
@@ -80,7 +80,7 @@
 
 <script>
 	import TabBar from '../../components/TabBar.vue'
-	import { getOrderPage, myVouchers } from '../api/api'
+	import { getOrderPage, myVouchers, getGroupOrderCount, userGetProfile } from '../api/api'
 	import { fileBaseUrl } from '../../utils/env'
 
 	export default {
@@ -111,9 +111,20 @@
 			}
 			this.user = this.$store.state.baseUserInfo || {}
 			this.userId = this.$store.state.userId || this.user.id
+			this.loadProfile()
 			this.loadStats()
 		},
 		methods: {
+			async loadProfile() {
+				try {
+					const res = await userGetProfile()
+					if (res && res.data) {
+						this.user = res.data
+						this.userId = res.data.id || this.userId
+						this.$store.commit('setBaseUserInfo', res.data)
+					}
+				} catch (e) { /* 保留本地登录态，不阻塞页面 */ }
+			},
 			async loadStats() {
 				try {
 					const res = await getOrderPage({ page: 1, pageSize: 1 })
@@ -123,7 +134,10 @@
 					const res = await myVouchers()
 					this.voucherCount = ((res && res.data) || []).length
 				} catch (e) { this.voucherCount = 0 }
-				this.groupCount = 3
+				try {
+					const res = await getGroupOrderCount()
+					this.groupCount = Number((res && res.data) || 0)
+				} catch (e) { this.groupCount = 0 }
 			},
 			goOrders(status) {
 				if (status === 'comment') {

@@ -146,8 +146,19 @@ export default {
     }
     this.getList();
   },
+  onShow() {
+    // 从订单详情返回或停留时自动刷新，骑手送达/退款审核后状态自动同步
+    if (this.recentOrdersList.length > 0 && this.pageInfo.page === 1) {
+      this.refreshCurrentList();
+    }
+    this.startAutoRefresh();
+  },
+  onHide() {
+    this.stopAutoRefresh();
+  },
   onUnload() {
     this.showTitle = false;
+    this.stopAutoRefresh();
   },
   onReady() {
     uni.getSystemInfo({
@@ -197,6 +208,45 @@ export default {
       this.pageInfo.page = 1;
       this.recentOrdersList = [];
       this.getList();
+    },
+    startAutoRefresh() {
+      this.stopAutoRefresh();
+      this.refreshTimer = setInterval(() => {
+        this.refreshCurrentList();
+      }, 4000);
+    },
+    stopAutoRefresh() {
+      if (this.refreshTimer) {
+        clearInterval(this.refreshTimer);
+        this.refreshTimer = null;
+      }
+    },
+    // 自动刷新当前列表（仅第一页，不弹 loading，避免打扰浏览和破坏分页）
+    refreshCurrentList() {
+      if (this.pageInfo.page !== 1) return;
+      const key = this.urlMap[this.tabIndex].key;
+      const fn = this.urlMap[this.tabIndex].fn;
+      const params = {
+        pageSize: 10,
+        page: 1,
+      };
+      if (this.scope === 'current') {
+        params.storeId = uni.getStorageSync('currentStoreId') || '';
+      }
+      params[key] = this[key];
+      this.quietSeq = (this.quietSeq || 0) + 1;
+      const seq = this.quietSeq;
+      fn(params)
+        .then((res) => {
+          if (seq !== this.quietSeq) return;
+          if (res.code === 1) {
+            const records = (res.data && res.data.records) || [];
+            this.recentOrdersList = records;
+            this.pageInfo.total = res.data.total;
+            this.isEmpty = true;
+          }
+        })
+        .catch(() => {});
     },
     // 获取历史订单列表
     getList() {

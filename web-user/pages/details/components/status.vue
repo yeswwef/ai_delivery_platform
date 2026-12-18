@@ -37,7 +37,7 @@
             立即支付
           </button>
           <button class="new_btn" type="default" @click="handleRefund('center')"
-            v-if="[3, 4, 5].includes(orderDetailsData.status) && (!refundInfo || refundInfo.status === 'REJECTED')">
+            v-if="[3, 4].includes(orderDetailsData.status) && (!refundInfo || refundInfo.status === 'REJECTED')">
             申请退款
           </button>
           <button class="new_btn btn" type="default" @click="goReview"
@@ -92,9 +92,9 @@ export default {
   computed: {
     refundText() {
       const s = this.refundInfo && this.refundInfo.status
-      if (s === 'PENDING') return '审核中，商家 30 分钟内处理，超时自动退款'
+      if (s === 'PENDING') return '审核中，未取餐时商家超时 10 分钟自动通过；已取餐需商家人工处理'
       if (s === 'APPROVED') return '已退款'
-      if (s === 'REJECTED') return '已驳回'
+      if (s === 'REJECTED') return this.refundInfo.remark ? '已驳回：' + this.refundInfo.remark : '已驳回'
       return s || ''
     },
   },

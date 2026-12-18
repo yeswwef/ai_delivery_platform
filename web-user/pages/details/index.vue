@@ -21,9 +21,9 @@
             <view class="phoneIcon"></view>
             联系商家
           </button>
-          <!-- 4 派送中 5 派送中 -->
-          <button class="call-rider" v-if="[4, 5].includes(orderDetailsData.status)"
-            @click="handlePhone('bottom', orderDetailsData.courierTelephone)">
+          <!-- 骑手接单后显示联系骑手 -->
+          <button class="call-rider" v-if="deliveryProgress && deliveryProgress.riderPhone"
+            @click="handlePhone('bottom', deliveryProgress.riderPhone)">
             <view class="phoneIcon"></view>
             联系骑手
           </button>
@@ -31,6 +31,19 @@
         <!-- end -->
         <!-- 配送信息 -->
         <delivery-info :orderDetailsData="orderDetailsData"></delivery-info>
+        <!-- end -->
+        <!-- 配送进度（骑手接单后实时进度） -->
+        <view class="box riderProgress" v-if="deliveryProgress && deliveryProgress.status">
+          <view class="rpTitle">配送进度</view>
+          <view class="rpStatus">
+            {{ deliveryProgress.statusText }}
+            <text v-if="deliveryProgress.etaMinutes"> · 预计 {{ deliveryProgress.etaMinutes }} 分钟送达</text>
+          </view>
+          <view class="rpRow" v-if="deliveryProgress.riderName">骑手：{{ deliveryProgress.riderName }} {{ deliveryProgress.riderPhone }}</view>
+          <view class="rpRow" v-if="deliveryProgress.pickupAddress">取餐点：{{ deliveryProgress.pickupAddress }}</view>
+          <view class="rpRow" v-if="deliveryProgress.dropAddress">送达地址：{{ deliveryProgress.dropAddress }}</view>
+          <view class="rpRow" v-if="deliveryProgress.riderLat">骑手位置：{{ deliveryProgress.riderLat }}, {{ deliveryProgress.riderLng }}（{{ deliveryProgress.riderLocationAt }}）</view>
+        </view>
         <!-- end -->
         <!-- 订单信息 -->
         <order-info :orderDetailsData="orderDetailsData"></order-info>
@@ -67,3 +80,13 @@
 <script src="./index.js"></script>
 <style src="./../common/Navbar/navbar.scss" lang="scss" scoped></style>
 <style src="../order/style.scss" lang="scss"></style>
+
+<style scoped>
+.riderProgress {
+  padding: 24rpx 30rpx;
+  border-top: 1rpx solid #f2f2f2;
+}
+.rpTitle { font-size: 30rpx; font-weight: 700; color: #333; margin-bottom: 12rpx; }
+.rpStatus { font-size: 28rpx; color: #ffc200; font-weight: 700; margin-bottom: 10rpx; }
+.rpRow { font-size: 26rpx; color: #666; line-height: 1.7; }
+</style>

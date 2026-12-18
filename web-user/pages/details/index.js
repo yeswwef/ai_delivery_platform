@@ -7,6 +7,7 @@ import {
 	cancelOrder,
 	applyOrderRefund,
 	orderRefundStatus,
+	getOrderDelivery,
 } from '../api/api.js'
 import { mapState, mapMutations } from 'vuex'
 import { baseUrl } from '../../utils/env'
@@ -34,7 +35,9 @@ export default {
 			phone: "",
 			refundInfo: null,
 			refundTimer: null,
-			lastRefundStatus: null
+			lastRefundStatus: null,
+			deliveryProgress: null,
+			deliveryTimer: null
 		}
 	},
 
@@ -65,8 +68,15 @@ export default {
 	onLoad(options) {
 		this.getBaseData(options.orderId)
 	},
+	onShow() {
+		// 返回页面或停留时刷新订单/配送/退款状态，避免骑手送达后仍显示旧状态
+		if (this.orderDetailsData && this.orderDetailsData.id) {
+			this.getBaseData(this.orderDetailsData.id)
+		}
+	},
 	onUnload() {
 		if (this.refundTimer) { clearInterval(this.refundTimer); this.refundTimer = null }
+		if (this.deliveryTimer) { clearInterval(this.deliveryTimer); this.deliveryTimer = null }
 	},
 
 	methods: {
@@ -79,13 +89,47 @@ export default {
 					this.orderDetailsData = res.data
 					this.initdishListMut(this.orderDetailsData.orderDetailList)
 					this.loadRefund(id)
+					this.loadDelivery(id)
+					if (this.deliveryTimer) { clearInterval(this.deliveryTimer); this.deliveryTimer = null }
+					if (this.orderDetailsData.status >= 2 && this.orderDetailsData.status <= 4) {
+						this.deliveryTimer = setInterval(() => this.refreshOrder(id), 5000)
+					}
 					if (this.orderDetailsData.status === 1) {
 						this.runTimeBack(this.orderDetailsData.orderTime)
 					}
 				}
 			})
 		},
+		// 定时刷新订单状态/配送进度/退款状态（骑手送达后自动显示订单已完成）
+		refreshOrder(id) {
+			getOrderDetail(id).then(res => {
+				if (res && res.code === 1 && res.data) {
+					const status = res.data.status
+					this.orderDetailsData = res.data
+					this.loadRefund(id)
+					this.loadDelivery(id)
+					if (status < 2 || status > 4) {
+						if (this.deliveryTimer) { clearInterval(this.deliveryTimer); this.deliveryTimer = null }
+					}
+					if (status === 1) {
+						this.runTimeBack(res.data.orderTime)
+					}
+				}
+			}).catch(() => {})
+		},
 
+		// 订单配送进度（骑手端）
+		loadDelivery(id) {
+			getOrderDelivery(id).then(res => {
+				if (res && res.code === 1 && res.data) {
+					this.deliveryProgress = res.data
+					if (![1, 2, 3, 4].includes(Number(res.data.state)) && this.deliveryTimer) {
+						clearInterval(this.deliveryTimer)
+						this.deliveryTimer = null
+					}
+				}
+			}).catch(() => {})
+		},
 		// 催单
 		handleReminder(val) {
 			reminderOrder(val.id).then(res => {
@@ -241,16 +285,23 @@ export default {
 			}
 			uni.showModal({
 				title: '申请退款',
-				content: '提交后商家 30 分钟内审核，超时自动退款。',
+				editable: true,
+				placeholderText: '请填写退款原因（必填）',
+				content: '',
 				success: (r) => {
 					if (!r.confirm) return
-					applyOrderRefund({ orderId: this.orderDetailsData.id, reason: '用户申请退款' }).then(res => {
+					const reason = (r.content || '').trim()
+					if (!reason) {
+						uni.showToast({ title: '请填写退款原因', icon: 'none' })
+						return
+					}
+					applyOrderRefund({ orderId: this.orderDetailsData.id, reason }).then(res => {
 						if (res.code === 1) {
-							uni.showToast({ title: '已提交，等待审核', icon: 'none' })
+							uni.showToast({ title: '已提交，等待商家审核', icon: 'none' })
 							this.loadRefund(this.orderDetailsData.id)
 						}
 					}).catch(err => {
-						uni.showToast({ title: (err.data && err.data.msg) || '提交失败', icon: 'none' })
+						uni.showToast({ title: (err.data && err.data.msg) || (err.msg) || '提交失败', icon: 'none' })
 					})
 				}
 			})

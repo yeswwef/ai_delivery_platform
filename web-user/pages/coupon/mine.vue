@@ -10,7 +10,7 @@
 		<view class="coupon" v-for="c in list" :key="c.id">
 			<view class="amount"><text class="rmb">¥</text>{{ c.amount }}</view>
 			<view class="info">
-				<text class="name">{{ c.name }}</text>
+				<text class="name">{{ c.name }}<text class="scope">{{ scopeText(c) }}</text></text>
 				<text class="rule">满 {{ c.minAmount }} 可用</text>
 				<text class="rule">有效期至 {{ fmt(c.expireTime) }}</text>
 				<text class="code">券码 {{ c.code }}</text>
@@ -26,6 +26,11 @@
 		data() { return { list: [] } },
 		onShow() { this.load() },
 		methods: {
+			scopeText(c) {
+				const s = String((c && c.scope) || '')
+				if (s === 'PLATFORM' || s === 'ALL') return '全店通用'
+				return String((c && c.storeName) || '本店').replace('真香小馆·', '')
+			},
 			back() { uni.navigateBack({ delta: 1 }) },
 			goCenter() { uni.navigateTo({ url: '/pages/coupon/index' }) },
 			async load() {
@@ -57,6 +62,7 @@
 	.amount .rmb { font-size: 24rpx; }
 	.info { flex: 1; }
 	.name { font-size: 30rpx; font-weight: 700; display: block; }
+	.scope { font-size: 20rpx; font-weight: 400; color: #b45309; background: #fef3c7; border-radius: 8rpx; padding: 2rpx 10rpx; margin-left: 10rpx; }
 	.rule { font-size: 22rpx; color: #9ca3af; display: block; margin-top: 6rpx; }
 	.code { font-size: 20rpx; color: #c4c4c4; display: block; margin-top: 8rpx; }
 	.state { font-size: 24rpx; color: #9ca3af; }
