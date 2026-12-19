@@ -1,8 +1,23 @@
 # 真香外卖 · AI Native 平台
 
-外卖平台（后端 + 用户端 H5 + 商家端 + 平台端 + AI 点餐管家），一条命令用 Docker 起全栈。
+外卖平台（后端 + 用户端 H5 + 商家端 + 平台端 + 骑手端 H5 + AI 点餐管家 / AI 参谋 / AgentOps），一条命令用 Docker 起全栈。
 
-> 骑手端 `rider-app`、`ops-web`、`sky-ai` 目前仍是规划占位（见下方目录结构）。AI 能力实际在 `sky-server` 的 `com.sky.ai` / `com.sky.agent` 包内。
+> 当前已完成 4 端 1 后端主链路：用户端、商家端、平台端、骑手端，以及 AI 管家、商家 AI 参谋、骑手履约（V47）、派单与退款流程（V48）、Docker/CI/演示脚本。
+> AI 能力在 `sky-server` 的 `com.sky.ai` / `com.sky.agent` 包内；商家端源码已从 source map 恢复并重建于 `fly_takeout/merchant-admin-rebuilt`；原 `ops-web`、`sky-ai` 占位已移除，AgentOps 页面位于商家端静态页（如 `html/sky/ops.html`）。
+
+## 核心功能
+
+- **用户端 H5**（`web-user`）：首页、AI 点餐管家、门店/菜单/购物车、下单与模拟支付、配送进度、退款申请、评价、历史订单、AI 客服会话。
+- **商家端**（`fly_takeout/nginx-1.20.2/html/sky`，源码 `fly_takeout/merchant-admin-rebuilt`）：订单管理（接单/拒单/呼叫骑手/退款审批）、菜单套餐、优惠券、团购核销、评价、门店账号、AI 参谋（经营简报 / 菜单 / 评价 / 活动 / 对话式多轮）与 AI 运营台。
+- **平台端**（`fly_takeout/nginx-1.20.2/html/platform`）：工作台、门店管理、门店账号、平台订单、平台券、审计。
+- **骑手端 H5**（`rider-app`）：登录/上线、工作台、抢单大厅、任务详情、我的任务、异常上报、收入明细、我的；与用户端同款 UI。
+- **AI 链路**：
+  - 用户端：`/user/ai/chat` 同步与 `/user/ai/chat/stream` SSE；规则路由 + 追问补槽 + 六大分支（DIRECT / RAG / TOOL / WORKFLOW / CLARIFY / HANDOFF）+ AnswerVerifier + AnswerSanitizer；落库 `ai_message` / `ai_run` / `ai_tool_call`。
+  - 商家端：`/admin/copilot/*` 只读 AI 参谋，确定性 SQL facts + LLM 组织建议 + 约束解析，对话式多轮落库 `copilot_conversation` / `copilot_message` / `copilot_run`。
+  - 模型：DeepSeek `deepseek-chat`；RAG = Ollama embedding + Qdrant（不可用时回退本地 MySQL 向量）+ BM25 + RRF + rerank + 引用校验。
+  - 评测：225 条 `ai_eval_case`（regression 200 / acceptance 24 / online 1），分层评测与 LLM Judge 门控。
+- **履约与退款（V48）**：商家接单后任务进入 `WAIT_CALL`，呼叫骑手后变成 `PENDING` 才可抢单；取餐后订单到 `4`，送达后完成；退款申请需填写原因，取餐前 10 分钟自动通过，取餐后商家审核；取消/退款自动取消任务并按配送费 50% 给已接单骑手补偿；三端订单页面自动刷新。
+- **工程化**：Dockerfile / Dockerfile.runtime、Docker Compose（app / nginx / redis / qdrant，四容器 healthy；MySQL 复用外部原库）、Actuator 健康检查、GitHub Actions CI 工作流、Nginx 多端路由、Flyway 迁移至 V48、Idempotency-Key 下单幂等。
 
 ## 最快启动（Docker Desktop · 推荐）
 
@@ -38,11 +53,11 @@ Docker Desktop 只是一个**后台引擎**，日常不用在它的界面里点�
 |---|---|---|
 | **Docker（默认）** | 双击 `start-env.bat`（或 `start-env.bat docker`） | 演示/验收；依赖 Docker Desktop + 原 MySQL `192.168.40.133:3306` 可达 |
 | 本机模式 | `start-env.bat local` | 没有 Docker 时：本机 MySQL 3307 + jar 8080 + 本机 nginx 80 |
-| 开发模式 | IDEA 运行 `SkyApplication`（dev profile）+ HBuilderX 运行 `web-user`（H5，端口 8090） | 改后端/前端代码 |
+| 开发模式 | IDEA 运行 `SkyApplication`（dev profile）+ HBuilderX 运行 `web-user`（H5，端口 8090）/ `rider-app` | 改后端/前端代码 |
 
 `start-env.bat nobrowser` = 不打开浏览器；`start-env.bat local nobrowser` 同理。
 
-> 开发模式：H5 路由 base 已改为 `/user/`，HBuilderX 里访问 `http://localhost:8090/user/`；后端默认连 `192.168.40.133:3306`（见 `application-dev.yml`），改本地数据库请自行调整。
+> 开发模式：用户端 H5 base 为 `/user/`，HBuilderX 里访问 `http://localhost:8090/user/`；骑手端 H5 base 为 `/rider/`（由 `scripts/build-rider-h5.ps1` 构建并复制到 `html/rider`）。后端默认连 `192.168.40.133:3306`（见 `application-dev.yml`），改本地数据库请自行调整。
 
 ## 常用操作
 
@@ -68,12 +83,16 @@ powershell -ExecutionPolicy Bypass -File scripts\demo-reset.ps1
 
 # 重新构建用户端 H5 并同步到 nginx 静态目录（需要本机 HBuilderX 自带的 node + uniapp-cli）
 powershell -ExecutionPolicy Bypass -File scripts\build-user-h5.ps1
+
+# 重新构建骑手端 H5 并同步到 nginx 静态目录
+powershell -ExecutionPolicy Bypass -File scripts\build-rider-h5.ps1
 ```
 
 ### 改了代码怎么更新
 
-- **商家端 / 平台端页面**（`fly_takeout/nginx-1.20.2/html/` 下）：nginx 直接挂载了宿主机目录，改完刷新浏览器即可（必要时 Ctrl+F5 清缓存）。
+- **商家端 / 平台端页面**（`fly_takeout/nginx-1.20.2/html/` 下）：nginx 直接挂载了宿主机目录，改完刷新浏览器即可（必要时 Ctrl+F5 清缓存）。商家端源码在 `fly_takeout/merchant-admin-rebuilt`，修改后 `npm run build`，将 `dist` 产物同步到 `html/sky`（独立管理页在 `dev-public`，复制到 `html/sky`）。
 - **用户端 H5**：改 `web-user` 后运行 `scripts\build-user-h5.ps1`（构建产物会复制到 `fly_takeout/nginx-1.20.2/html/user`），刷新页面。
+- **骑手端 H5**：改 `rider-app` 后运行 `scripts\build-rider-h5.ps1`（构建产物会复制到 `fly_takeout/nginx-1.20.2/html/rider`），刷新页面。
 - **后端**：在 `sky-take-out` 下本地打包，然后重建 app 镜像并重启（需要能拉取 `eclipse-temurin:17-jre` 基础镜像）：
 
   ```powershell
@@ -84,7 +103,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-user-h5.ps1
   docker compose -f deploy\docker-compose.yml build app
   docker compose -f deploy\docker-compose.yml up -d app
   ```
-- 数据库使用 `deploy/.env` 指定的**外部原 MySQL**（默认 `192.168.40.133:3306`），后端启动时由 Flyway 检查/执行迁移；`deploy/mysql/init/` 是早期容器 MySQL 的初始化脚本，现已不使用、保留作参考。Docker 数据卷只保存 Redis/Qdrant/上传文件（旧的 `zhenxiang_mysql_data` 卷可能还在，可手动删除）。
+- 数据库使用 `deploy/.env` 指定的**外部原 MySQL**（默认 `192.168.40.133:3306`），后端启动时由 Flyway 检查/执行迁移（当前最新迁移 V48）；`deploy/mysql/init/` 是早期容器 MySQL 的初始化脚本，现已不使用、保留作参考。Docker 数据卷只保存 Redis/Qdrant/上传文件（旧的 `zhenxiang_mysql_data` 卷可能还在，可手动删除）。
 
 ## 演示与文档
 
@@ -98,25 +117,30 @@ powershell -ExecutionPolicy Bypass -File scripts\build-user-h5.ps1
 - [项目目标与完成度清单](docs/reports/项目目标与完成度清单.md)
 - [AI 管家问答质量诊断与修复方案](docs/reports/AI管家问答质量诊断与修复方案.md)
 - [AI 管家链路面试速览（一页 PDF）](docs/reports/AI管家链路面试速览.pdf)
+- [Step 3 第一版 · 商家 Copilot 与 AI 写操作审批队列（含对话式参谋）](docs/reports/Step3-商家Copilot与审批队列-第一版.md)
+- [骑手端开发完成报告](docs/reports/骑手端开发完成报告.md)
+- [派单与退款流程第一版说明](docs/reports/派单与退款流程第一版说明.md)
+- [多门店数据与支付问题修复记录](docs/reports/多门店数据与支付问题修复记录.md)
 - [用户端 UI 概念稿](design/gallery-overview.png)
 
 ## 目录结构
 
 ```text
 ai_delivery_platform/
-├─ sky-take-out/            # 后端（Maven 多模块：sky-common / sky-pojo / sky-server；sky-ai 为规划占位）
-├─ web-user/                # 用户端 uni-app 源码（H5 由它构建到 nginx 的 html/user）
+├─ sky-take-out/            # 后端（Maven 多模块：sky-common / sky-pojo / sky-server；AI 在 sky-server com.sky.ai / com.sky.agent；Flyway 迁移至 V48）
+├─ web-user/                # 用户端 uni-app 源码（H5 构建到 nginx 的 html/user；含 AI 管家页面）
+├─ rider-app/               # 骑手端 uni-app H5 源码（8 页面，同款 UI，构建到 html/rider）
 ├─ mp-weixin/               # 用户端小程序源码
-├─ fly_takeout/             # 商家端运行目录：nginx-1.20.2/（conf + html/sky 商家端 + html/platform 平台端 + html/user H5）
-├─ deploy/                  # Docker Compose、容器 nginx.conf、.env.example、mysql/init（旧容器 MySQL 初始化脚本，已不使用）
-├─ scripts/                 # check-db.ps1、demo-reset.ps1、build-user-h5.ps1
-├─ docs/                    # 设计书 book/、诊断与报告 reports/、演示 demo/、SQL sql/
+├─ fly_takeout/             # 商家端运行目录：nginx-1.20.2/（conf + html/sky 商家端 + html/platform 平台端 + html/user H5 + html/rider H5）
+│  └─ merchant-admin-rebuilt/  # 从 source map 恢复并重建的商家端可构建源码工程（webpack5 + TS）
+├─ deploy/                  # Docker Compose（app/nginx/redis/qdrant，MySQL 外置）、容器 nginx.conf、.env.example、mysql/init（旧容器 MySQL 初始化脚本，已不使用）
+├─ scripts/                 # check-db.ps1、demo-reset.ps1、build-user-h5.ps1、build-rider-h5.ps1
+├─ docs/                    # 设计书 book/、诊断与报告 reports/、演示 demo/、SQL sql/、评测 evals/
 ├─ design/                  # 用户端 UI 概念稿
 ├─ .local-mysql/            # 本地备用 MySQL 8.0 数据目录（3307，本机模式用）
 ├─ start-env.bat            # 一键启动（默认 Docker；local 为本机模式）
 ├─ stop-env.bat             # 一键停止（volumes 参数连数据一起清）
-├─ rider-app/               # 规划占位：骑手端
-└─ ops-web/                 # 已清理（AgentOps 前端在商家端静态页）
+└─ (ops-web/、sky-ai/ 占位已删除；AgentOps 页面在 html/sky/ops.html 等)
 ```
 
 ## 规划约定
@@ -125,6 +149,14 @@ ai_delivery_platform/
 - **不引入重中间件**：Redis Stream 代替 Kafka，Qdrant 代替 Milvus，自研状态机代替 LangGraph。
 - **不搬现有目录**：避免破坏 Maven 相对路径、IDEA 配置和 Nginx 路径。
 
-## 下一步
+## 下一步（剩余收尾与后续规划）
 
-- 按 [后续工作步骤说明书](docs/reports/后续工作步骤说明书.md) 继续：Step 3 商家 Copilot 与审批队列、Step 4 骑手履约、Step 5 评测与知识库长期项。
+1. Docker app 镜像用最新代码重建并整体复验（四容器 + 三端全链路）。
+2. 录制 8 分钟演示视频（脚本已完成）。
+3. 补推 `.github/workflows/ci.yml`（GitHub token 需 workflow 权限）。
+4. 安全收口：轮换曾暴露的 DeepSeek Key、开发第三方凭据外置、清理演示弱口令。
+5. AI 评测与知识库长期项：acceptance 扩展到 40+、judge 人工抽检固化、补菜品知识、重跑最新 regression/acceptance。
+6. 质量与工程：补订单幂等/并发/退款状态机/抢单测试，`orders.number` 唯一索引，`idempotency_record` 清理，压测/监控/Outbox。
+7. 骑手端 P1/P2（自动派单、转单、健康证/培训、真实地图导航、提现、等级评分等）与商家端原始 template/SCSS 补齐。
+
+按 [后续工作步骤说明书](docs/reports/后续工作步骤说明书.md) 和 [项目目标与完成度清单](docs/reports/项目目标与完成度清单.md) 继续跟踪。
