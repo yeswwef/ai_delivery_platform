@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -44,6 +45,12 @@ public interface HandoffTicketMapper {
 
     @Select("select count(*) from handoff_ticket where status = 'WAITING'")
     int countWaiting();
+
+    @Select("select count(*) from handoff_ticket where status = 'WAITING' and id < #{id} and store_id = #{storeId}")
+    int countWaitingBeforeStore(@Param("id") Long id, @Param("storeId") Long storeId);
+
+    @Select("select count(*) from handoff_ticket where status = 'ACTIVE'")
+    int countActive();
 
     @Update("update handoff_ticket set status = 'CLOSED', closed_at = now(), close_reason = '用户取消转接', " +
             "awaiting_role = null, awaiting_since = null, updated_at = now() " +
@@ -159,4 +166,12 @@ public interface HandoffTicketMapper {
     int countHistoryViews(@Param("keyword") String keyword,
                           @Param("status") String status,
                           @Param("rating") String rating);
+
+    @Select("select " + VIEW_COLS + VIEW_FROM + "where t.status = 'CLOSED' " +
+            "and t.closed_at >= #{start} and t.closed_at < #{end} " +
+            "and (t.rating = 'UNSATISFIED' or t.close_reason like '%自动结束%') " +
+            "order by t.closed_at desc limit #{limit}")
+    List<Map<String, Object>> listQualityAlerts(@Param("start") LocalDateTime start,
+                                                @Param("end") LocalDateTime end,
+                                                @Param("limit") int limit);
 }

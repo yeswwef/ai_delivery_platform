@@ -139,3 +139,28 @@ input:focus,select:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(12
 .ho-hist-row select{flex:1;min-width:0;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:6px}
 .ho-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
 .tag.red{background:#fee2e2;color:#991b1b}
+
+/* 人工客服第四步：绩效统计与分配范围 */
+.ho-stats-view{padding:18px 22px}
+.ho-stats-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ho-stats-bar select{border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:12px;background:#fff}
+.ho-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.ho-kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fafafa}
+.ho-kpi .k{font-size:12px;color:var(--muted)}
+.ho-kpi .v{font-size:22px;font-weight:800;margin:6px 0 4px;color:var(--ink)}
+.ho-kpi .d{font-size:11px;color:var(--muted)}
+.ho-stats-section{margin-top:18px}
+.ho-stats-section h3{font-size:14px;margin:0 0 10px}
+.ho-table-wrap{overflow:auto}
+.ho-scope-list{display:flex;flex-direction:column;gap:14px}
+.ho-scope-item{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fafafa}
+.ho-scope-title{font-size:13px;margin-bottom:10px}
+.ho-scope-title .muted{font-weight:400}
+.ho-scope-check{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#374151;margin:4px 12px 4px 0;cursor:pointer}
+.ho-scope-check input{width:auto;margin:0}
+.ho-scope-all{margin-bottom:8px;font-weight:600}
+.ho-scope-groups{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ho-scope-label{font-size:12px;font-weight:700;margin-bottom:6px}
+.ho-scope-checks{max-height:170px;overflow:auto;border:1px solid #eef0f3;border-radius:8px;padding:8px;background:#fff}
+.ho-scope-actions{display:flex;justify-content:flex-end;margin-top:10px}
+@media(max-width:760px){.ho-summary-grid{grid-template-columns:1fr}.ho-scope-groups{grid-template-columns:1fr}}

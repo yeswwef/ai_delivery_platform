@@ -48,6 +48,7 @@
 				<button class="rate-btn good" :disabled="ratingSending" @click="submitHandoffRating('SATISFIED')">满意</button>
 				<button class="rate-btn bad" :disabled="ratingSending" @click="submitHandoffRating('UNSATISFIED')">不满意</button>
 			</view>
+			<textarea v-model="ratingComment" class="rate-input" maxlength="200" placeholder="补充一句评价（选填）" />
 		</view>
 
 		<scroll-view class="chat-scroll" scroll-y :scroll-into-view="scrollTo" :scroll-with-animation="true">
@@ -199,6 +200,7 @@
 				cancellingHandoff: false,
 				pendingRating: null,
 				ratingSending: false,
+				ratingComment: '',
 				handoffWs: null,
 				handoffWsConnected: false,
 				handoffWsRetry: null,
@@ -568,8 +570,10 @@
 				if (!ticketId) return
 				this.ratingSending = true
 				try {
-					await aiHandoffRate({ ticketId, rating, comment: '' })
+					const comment = (this.ratingComment || '').trim().slice(0, 200)
+					await aiHandoffRate({ ticketId, rating, comment })
 					this.pendingRating = null
+					this.ratingComment = ''
 					uni.showToast({ title: '感谢评价', icon: 'none' })
 				} catch (e) {
 					uni.showToast({ title: (e && e.msg) || '评价失败，请稍后再试', icon: 'none' })
@@ -1128,13 +1132,14 @@
 .ss-ghost { background: #fff; color: #8a5a00; border: 1rpx solid #e8c98a; }
 .ss-main { background: #ffc200; color: #2b2b2b; border: none; }
 
-	.rate-card { margin: 16rpx 20rpx 0; background: linear-gradient(135deg, #fffaf0, #fff4d6); border: 2rpx solid #ffe2a0; border-radius: 24rpx; padding: 22rpx 24rpx; display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
-	.rate-main { min-width: 0; }
+	.rate-card { margin: 16rpx 20rpx 0; background: linear-gradient(135deg, #fffaf0, #fff4d6); border: 2rpx solid #ffe2a0; border-radius: 24rpx; padding: 22rpx 24rpx; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16rpx; }
+	.rate-main { min-width: 0; flex: 1; }
 	.rate-title { font-size: 27rpx; font-weight: 800; color: #7c4a00; }
 	.rate-sub { margin-top: 6rpx; font-size: 21rpx; color: #9a7b45; line-height: 1.5; }
 	.rate-btns { display: flex; gap: 12rpx; flex-shrink: 0; }
 	.rate-btn { height: 58rpx; line-height: 58rpx; padding: 0 22rpx; border-radius: 30rpx; font-size: 23rpx; margin: 0; }
 	.rate-btn.good { background: #10b981; color: #fff; }
 	.rate-btn.bad { background: #fff; color: #6b7280; border: 2rpx solid #e5e7eb; }
+	.rate-input { width: 100%; box-sizing: border-box; min-height: 76rpx; margin-top: 4rpx; padding: 14rpx 18rpx; border-radius: 16rpx; background: rgba(255,255,255,.86); border: 2rpx solid #f1d28f; font-size: 22rpx; color: #5b4636; line-height: 1.5; }
 	.handoff-banner + .rate-card { margin-top: 12rpx; }
 </style>

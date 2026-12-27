@@ -490,7 +490,12 @@
       wsRetry: null,
       detail: null,
       history: { keyword: '', status: '', rating: '', page: 1, size: 20, total: 0 },
-      transferBusy: false
+      transferBusy: false,
+      statsOpen: false,
+      statsDays: 7,
+      stats: null,
+      scopes: null,
+      scopeBusy: false
     };
     handoffUi = ui;
     $('#view').innerHTML = `
@@ -504,6 +509,8 @@
         </div>
         <div class="ho-stats" id="hoStats"></div>
         <div class="toolbar" style="margin:0">
+          <button class="btn ghost" id="hoScopeBtn">分配范围</button>
+          <button class="btn ghost" id="hoStatsBtn">绩效统计</button>
           <button class="btn" id="hoToggle"></button>
           <button class="btn ghost" id="hoRefresh">刷新</button>
         </div>
@@ -550,6 +557,19 @@
             <button class="btn ghost" id="hoClose">结束会话</button>
           </div>
         </div>
+      </div>
+      <div class="card ho-stats-view" id="hoStatsView" style="display:none">
+        <div class="ho-stats-bar">
+          <div><h2 style="margin:0">客服绩效与质检</h2><p class="muted" id="hoStatsSub" style="margin:4px 0 0"></p></div>
+          <div class="toolbar" style="margin:0">
+            <select id="hoStatsDays"><option value="7">近7天</option><option value="30">近30天</option></select>
+            <button class="btn sm" id="hoStatsRefresh">刷新</button>
+            <button class="btn sm ghost" id="hoStatsBack">返回会话</button>
+          </div>
+        </div>
+        <div id="hoSummary" class="ho-summary-grid"></div>
+        <div class="ho-stats-section"><h3>客服排行</h3><div class="ho-table-wrap" id="hoAgentTable"></div></div>
+        <div class="ho-stats-section"><h3>质检提醒（不满意评价 / 自动结束会话）</h3><div class="ho-table-wrap" id="hoAlertsTable"></div></div>
       </div>`;
     const statusLabel = { WAITING: '待接入', ACTIVE: '进行中', CLOSED: '已结束' };
     const ratingLabel = { SATISFIED: '满意', UNSATISFIED: '不满意' };
@@ -595,6 +615,118 @@
           <div class="ho-item-time">${fmt(t.createdAt)}${rateText ? ' <span class="tag ' + rateCls + '">' + rateText + '</span>' : ''}</div>
         </div>`;
       }).join('');
+    }
+    function fmtDuration(sec) {
+      if (sec == null || sec === '') return '—';
+      const n = Number(sec);
+      if (!isFinite(n) || n < 0) return '—';
+      if (n < 60) return Math.round(n) + ' 秒';
+      const m = Math.floor(n / 60), rest = Math.round(n % 60);
+      return `${m} 分 ${rest} 秒`;
+    }
+    function renderStats() {
+      const data = ui.stats;
+      const summaryEl = $('#hoSummary');
+      const agentEl = $('#hoAgentTable');
+      const alertEl = $('#hoAlertsTable');
+      const subEl = $('#hoStatsSub');
+      if (!summaryEl || !agentEl || !alertEl) return;
+      if (!data) {
+        summaryEl.innerHTML = '<div class="empty">加载中…</div>';
+        return;
+      }
+      const sum = data.summary || {};
+      if (subEl) subEl.textContent = `统计区间 ${data.from || ''} ~ ${data.to || ''}`;
+      const cards = [
+        ['已结束会话', sum.closedTickets || 0, '其中自动结束 ' + (sum.autoClosed || 0) + ' 单'],
+        ['满意率', sum.satisfactionRate == null ? '—' : sum.satisfactionRate + '%', `满意 ${sum.satisfied || 0} · 不满意 ${sum.unsatisfied || 0} · 未评 ${sum.unrated || 0}`],
+        ['平均会话时长', fmtDuration(sum.avgSessionSeconds), '接入到结束'],
+        ['平均首响', fmtDuration(sum.avgFirstResponseSeconds), '接入到客服首条'],
+        ['当前接待', `${sum.activeCount || 0} 进行中`, `排队 ${sum.waitingCount || 0} 位`],
+        ['在线客服', `${sum.onlineAgents || 0} 在线`, `可分配 ${sum.availableAgents || 0} 位`]
+      ];
+      summaryEl.innerHTML = cards.map(c => `<div class="ho-kpi"><div class="k">${esc(c[0])}</div><div class="v">${esc(String(c[1]))}</div><div class="d">${esc(c[2])}</div></div>`).join('');
+      const agents = Array.isArray(data.agents) ? data.agents : [];
+      agentEl.innerHTML = agents.length
+        ? `<table><thead><tr><th>客服</th><th>状态</th><th>进行中</th><th>已结束</th><th>满意率</th><th>满意/不满意/未评</th><th>平均会话</th><th>平均首响</th></tr></thead><tbody>${agents.map(a => `<tr><td><b>${esc(a.displayName || ('员工 #' + a.employeeId))}</b></td><td><span class="tag ${a.online ? 'green' : ''}">${a.online ? '在线' : '离线'}</span></td><td>${a.activeTickets || 0}</td><td>${a.closedTickets || 0}</td><td>${a.satisfactionRate == null ? '—' : a.satisfactionRate + '%'}</td><td>${a.satisfied || 0} / ${a.unsatisfied || 0} / ${a.unrated || 0}</td><td>${fmtDuration(a.avgSessionSeconds)}</td><td>${fmtDuration(a.avgFirstResponseSeconds)}</td></tr>`).join('')}</tbody></table>`
+        : '<div class="empty">暂无客服数据</div>';
+      const alerts = Array.isArray(data.alerts) ? data.alerts : [];
+      alertEl.innerHTML = alerts.length
+        ? `<table><thead><tr><th>工单</th><th>用户/门店</th><th>客服</th><th>评价</th><th>结束原因</th><th>结束时间</th></tr></thead><tbody>${alerts.map(a => `<tr><td><b>#${esc(a.id)}</b></td><td>${esc(a.userName || ('用户' + (a.userId || '-')))}<div class="muted">${esc(a.storeName || ('门店 ' + (a.storeId || '-')))}</div></td><td>${esc(a.agentName || '-')}</td><td>${a.rating ? (ratingLabel[a.rating] || esc(a.rating)) + (a.ratingComment ? '（' + esc(a.ratingComment) + '）' : '') : '<span class="muted">未评价</span>'}</td><td>${esc(a.closeReason || '-')}</td><td>${fmt(a.closedAt)}</td></tr>`).join('')}</tbody></table>`
+        : '<div class="empty">暂无质检提醒</div>';
+    }
+    async function loadStats() {
+      if (!handoffUi) return;
+      try {
+        const data = await api('/handoff/stats?days=' + encodeURIComponent(ui.statsDays || 7));
+        if (!handoffUi) return;
+        ui.stats = data;
+        renderStats();
+      } catch (e) { toast(e.message); }
+    }
+    async function openStatsPanel() {
+      ui.statsOpen = true;
+      const grid = document.querySelector('#view .ho-grid');
+      if (grid) grid.style.display = 'none';
+      const view = $('#hoStatsView');
+      if (view) view.style.display = 'block';
+      const days = $('#hoStatsDays');
+      if (days) days.value = String(ui.statsDays || 7);
+      await loadStats();
+    }
+    function closeStatsPanel() {
+      ui.statsOpen = false;
+      const grid = document.querySelector('#view .ho-grid');
+      if (grid) grid.style.display = '';
+      const view = $('#hoStatsView');
+      if (view) view.style.display = 'none';
+    }
+    function renderScopeModal(data) {
+      const box = $('#scopeBox');
+      if (!box) return;
+      const merchants = Array.isArray(data.merchants) ? data.merchants : [];
+      const stores = Array.isArray(data.stores) ? data.stores : [];
+      const agents = Array.isArray(data.agents) ? data.agents : [];
+      const html = agents.length ? agents.map(a => {
+        const mids = (a.merchantIds || []).map(Number);
+        const sids = (a.storeIds || []).map(Number);
+        const merchantHtml = merchants.map(m => `<label class="ho-scope-check"><input type="checkbox" data-kind="merchant" value="${Number(m.id)}" ${mids.includes(Number(m.id)) ? 'checked' : ''}> ${esc(m.name || ('商户#' + m.id))}</label>`).join('');
+        const storeHtml = stores.map(st => `<label class="ho-scope-check"><input type="checkbox" data-kind="store" value="${Number(st.id)}" ${sids.includes(Number(st.id)) ? 'checked' : ''}> ${esc(st.name || ('门店#' + st.id))}</label>`).join('');
+        return `<div class="ho-scope-item" id="scope-card-${Number(a.employeeId)}">
+          <div class="ho-scope-title"><b>${esc(a.name || a.username || ('员工 #' + a.employeeId))}</b> <span class="muted">#${esc(a.employeeId)} · ${esc(a.roleCode || '')} · ${a.online ? '在线' : '离线'}</span></div>
+          <label class="ho-scope-check ho-scope-all"><input type="checkbox" data-kind="all" ${a.scopeAll ? 'checked' : ''}> 全局客服（不限商户/门店）</label>
+          <div class="ho-scope-groups">
+            <div class="ho-scope-group"><div class="ho-scope-label">按商户</div><div class="ho-scope-checks">${merchantHtml || '<span class="muted">暂无商户</span>'}</div></div>
+            <div class="ho-scope-group"><div class="ho-scope-label">按门店</div><div class="ho-scope-checks">${storeHtml || '<span class="muted">暂无门店</span>'}</div></div>
+          </div>
+          <div class="ho-scope-actions"><button class="btn sm" onclick="hoSaveScope(${Number(a.employeeId)})">保存范围</button></div>
+        </div>`;
+      }).join('') : '<div class="empty">暂无拥有 handoff:agent 权限的客服</div>';
+      box.innerHTML = html;
+      box.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const card = cb.closest('.ho-scope-item');
+          if (!card) return;
+          if (cb.dataset.kind === 'all' && cb.checked) {
+            card.querySelectorAll('input[data-kind="merchant"], input[data-kind="store"]').forEach(o => { o.checked = false; });
+          } else if (cb.dataset.kind !== 'all' && cb.checked) {
+            const all = card.querySelector('input[data-kind="all"]');
+            if (all) all.checked = false;
+          }
+        });
+      });
+    }
+    async function openScopeModal() {
+      if (!handoffUi || ui.scopeBusy) return;
+      ui.scopeBusy = true;
+      showModal('客服分配范围', '<div id="scopeBox" class="ho-scope-list"><div class="empty">加载中…</div></div>');
+      try {
+        const data = await api('/handoff/scopes');
+        if (!handoffUi) return;
+        ui.scopes = data;
+        renderScopeModal(data);
+      } catch (e) { toast(e.message); closeModal(); }
+      finally { ui.scopeBusy = false; }
     }
     function syncHistoryUi() {
       const hist = $('#hoHist'); const pager = $('#hoPager');
@@ -856,6 +988,25 @@
       } catch (e) { toast(e.message); }
       finally { ui.transferBusy = false; }
     };
+    window.hoSaveScope = async (employeeId) => {
+      if (!handoffUi) return;
+      const card = document.getElementById('scope-card-' + Number(employeeId));
+      if (!card) return;
+      const all = card.querySelector('input[data-kind="all"]');
+      const merchantIds = [];
+      const storeIds = [];
+      if (!(all && all.checked)) {
+        card.querySelectorAll('input[data-kind="merchant"]:checked').forEach(cb => merchantIds.push(Number(cb.value)));
+        card.querySelectorAll('input[data-kind="store"]:checked').forEach(cb => storeIds.push(Number(cb.value)));
+      }
+      try {
+        const data = await api('/handoff/scopes/' + Number(employeeId), { method: 'PUT', body: { merchantIds, storeIds } });
+        if (!handoffUi) return;
+        ui.scopes = data;
+        renderScopeModal(data);
+        toast('分配范围已保存');
+      } catch (e) { toast(e.message); }
+    };
 
     $('#hoToggle').onclick = async () => {
       if (!handoffUi) return;
@@ -875,6 +1026,11 @@
       } catch (e) { toast(e.message); }
     };
     $('#hoRefresh').onclick = async () => { await loadBox(false); await refreshMe(); if (ui.activeId) await loadDetail(false); };
+    const hoStatsBtn = $('#hoStatsBtn'); if (hoStatsBtn) hoStatsBtn.onclick = async () => { await openStatsPanel(); };
+    const hoStatsBack = $('#hoStatsBack'); if (hoStatsBack) hoStatsBack.onclick = () => closeStatsPanel();
+    const hoStatsRefresh = $('#hoStatsRefresh'); if (hoStatsRefresh) hoStatsRefresh.onclick = async () => { await loadStats(); };
+    const hoStatsDays = $('#hoStatsDays'); if (hoStatsDays) hoStatsDays.onchange = async () => { ui.statsDays = Number(hoStatsDays.value) || 7; await loadStats(); };
+    const hoScopeBtn = $('#hoScopeBtn'); if (hoScopeBtn) hoScopeBtn.onclick = async () => { await openScopeModal(); };
     document.querySelectorAll('.ho-tab').forEach(btn => {
       btn.onclick = async () => {
         if (!handoffUi) return;

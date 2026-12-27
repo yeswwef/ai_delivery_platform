@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -142,5 +143,50 @@ public class HandoffAdminController {
         } catch (IllegalArgumentException e) {
             return Result.error(e.getMessage());
         }
+    }
+
+    @GetMapping("/stats")
+    public Result<Map<String, Object>> stats(@RequestParam(required = false) Integer days) {
+        try {
+            return Result.success(handoffService.handoffStats(days));
+        } catch (IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    @GetMapping("/scopes")
+    public Result<Map<String, Object>> scopes() {
+        return Result.success(handoffService.scopeOptions());
+    }
+
+    @PutMapping("/scopes/{employeeId}")
+    public Result<Map<String, Object>> saveScopes(@PathVariable Long employeeId,
+                                                  @RequestBody(required = false) Map<String, Object> body) {
+        try {
+            List<Long> merchantIds = parseIds(body == null ? null : body.get("merchantIds"));
+            List<Long> storeIds = parseIds(body == null ? null : body.get("storeIds"));
+            Map<String, Object> result = handoffService.saveAgentScopes(employeeId, merchantIds, storeIds);
+            auditLogService.log("HANDOFF_SCOPE_UPDATE", "employee", String.valueOf(employeeId), "SUCCESS");
+            return Result.success(result);
+        } catch (IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    private List<Long> parseIds(Object value) {
+        List<Long> ids = new java.util.ArrayList<>();
+        if (value instanceof List) {
+            for (Object item : (List<?>) value) {
+                if (item instanceof Number) {
+                    ids.add(((Number) item).longValue());
+                } else if (item != null && !String.valueOf(item).trim().isEmpty()) {
+                    try {
+                        ids.add(Long.parseLong(String.valueOf(item).trim()));
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+        }
+        return ids;
     }
 }

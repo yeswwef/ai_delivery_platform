@@ -72,4 +72,50 @@ public interface HandoffAgentMapper {
     @Select("select " + COLS + " from handoff_agent " +
             "where status = 'ONLINE' and last_heartbeat >= #{cutoff} order by active_tickets asc, id asc")
     List<HandoffAgent> listOnline(@Param("cutoff") LocalDateTime cutoff);
+
+    @Select("select " + COLS + " from handoff_agent order by id asc")
+    List<HandoffAgent> listAll();
+
+    String A_COLS = "a.id, a.employee_id as employeeId, a.display_name as displayName, a.status, " +
+            "a.active_tickets as activeTickets, a.last_heartbeat as lastHeartbeat, " +
+            "a.created_at as createdAt, a.updated_at as updatedAt";
+
+    String SCOPE_MATCH = " exists (select 1 from handoff_agent_scope s where s.employee_id = a.employee_id " +
+            "and ((s.store_id is not null and s.store_id = #{storeId}) " +
+            "or (s.store_id is null and s.merchant_id is not null and s.merchant_id = #{merchantId}))) ";
+
+    String GLOBAL_MATCH = " not exists (select 1 from handoff_agent_scope s where s.employee_id = a.employee_id) ";
+
+    @Select("<script>select " + A_COLS + " from handoff_agent a " +
+            "where a.status = 'ONLINE' and a.active_tickets &lt; #{maxTickets} " +
+            "and a.last_heartbeat &gt;= #{cutoff} and " + SCOPE_MATCH +
+            "<if test='excludeEmployeeId != null'>and a.employee_id &lt;&gt; #{excludeEmployeeId} </if>" +
+            "order by a.active_tickets asc, a.id asc limit 1 for update</script>")
+    HandoffAgent pickScopedAvailable(@Param("storeId") Long storeId, @Param("merchantId") Long merchantId,
+                                     @Param("maxTickets") int maxTickets, @Param("cutoff") LocalDateTime cutoff,
+                                     @Param("excludeEmployeeId") Long excludeEmployeeId);
+
+    @Select("<script>select " + A_COLS + " from handoff_agent a " +
+            "where a.status = 'ONLINE' and a.active_tickets &lt; #{maxTickets} " +
+            "and a.last_heartbeat &gt;= #{cutoff} and " + GLOBAL_MATCH +
+            "<if test='excludeEmployeeId != null'>and a.employee_id &lt;&gt; #{excludeEmployeeId} </if>" +
+            "order by a.active_tickets asc, a.id asc limit 1 for update</script>")
+    HandoffAgent pickGlobalAvailable(@Param("maxTickets") int maxTickets, @Param("cutoff") LocalDateTime cutoff,
+                                     @Param("excludeEmployeeId") Long excludeEmployeeId);
+
+    @Select("select count(*) from handoff_agent a where a.status = 'ONLINE' and a.last_heartbeat >= #{cutoff} and " + SCOPE_MATCH)
+    int countScopedOnline(@Param("storeId") Long storeId, @Param("merchantId") Long merchantId,
+                          @Param("cutoff") LocalDateTime cutoff);
+
+    @Select("select count(*) from handoff_agent a where a.status = 'ONLINE' and a.active_tickets < #{maxTickets} " +
+            "and a.last_heartbeat >= #{cutoff} and " + SCOPE_MATCH)
+    int countScopedAvailable(@Param("storeId") Long storeId, @Param("merchantId") Long merchantId,
+                             @Param("maxTickets") int maxTickets, @Param("cutoff") LocalDateTime cutoff);
+
+    @Select("select count(*) from handoff_agent a where a.status = 'ONLINE' and a.last_heartbeat >= #{cutoff} and " + GLOBAL_MATCH)
+    int countGlobalOnline(@Param("cutoff") LocalDateTime cutoff);
+
+    @Select("select count(*) from handoff_agent a where a.status = 'ONLINE' and a.active_tickets < #{maxTickets} " +
+            "and a.last_heartbeat >= #{cutoff} and " + GLOBAL_MATCH)
+    int countGlobalAvailable(@Param("maxTickets") int maxTickets, @Param("cutoff") LocalDateTime cutoff);
 }

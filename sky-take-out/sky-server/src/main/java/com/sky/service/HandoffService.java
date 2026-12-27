@@ -6,10 +6,16 @@ import com.sky.entity.AiHandoffTicket;
 import com.sky.entity.AiMessage;
 import com.sky.entity.Employee;
 import com.sky.entity.HandoffAgent;
+import com.sky.entity.HandoffAgentScope;
+import com.sky.entity.Merchant;
+import com.sky.entity.Store;
 import com.sky.mapper.AiMapper;
 import com.sky.mapper.EmployeeMapper;
 import com.sky.mapper.HandoffAgentMapper;
+import com.sky.mapper.HandoffAgentScopeMapper;
+import com.sky.mapper.HandoffStatsMapper;
 import com.sky.mapper.HandoffTicketMapper;
+import com.sky.mapper.StoreMapper;
 import com.sky.server.HandoffWebSocketHub;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,13 +23,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 转人工：真工单、人工模式、客服上线、自动分配、人工会话消息、实时推送与体验优化。
@@ -66,6 +77,12 @@ public class HandoffService {
     private HandoffTicketMapper ticketMapper;
     @Autowired
     private HandoffAgentMapper agentMapper;
+    @Autowired
+    private HandoffAgentScopeMapper scopeMapper;
+    @Autowired
+    private HandoffStatsMapper statsMapper;
+    @Autowired
+    private StoreMapper storeMapper;
     @Autowired
     private EmployeeMapper employeeMapper;
 
@@ -304,8 +321,8 @@ public class HandoffService {
             throw new IllegalArgumentException("请选择满意或不满意");
         }
         String text = comment == null ? null : comment.trim();
-        if (text != null && text.length() > 300) {
-            text = text.substring(0, 300);
+        if (text != null && text.length() > 255) {
+            text = text.substring(0, 255);
         }
         AiHandoffTicket ticket = ticketMapper.getById(ticketId);
         if (ticket == null) {
@@ -411,7 +428,19 @@ public class HandoffService {
     public List<Map<String, Object>> agentTickets(Long employeeId, String box) {
         String b = box == null ? "mine" : box.trim().toLowerCase();
         if ("waiting".equals(b)) {
-            return ticketMapper.listWaitingViews();
+            List<Map<String, Object>> all = ticketMapper.listWaitingViews();
+            if (scopeMapper.listByEmployee(employeeId).isEmpty()) {
+                return all;
+            }
+            List<Map<String, Object>> filtered = new ArrayList<>();
+            for (Map<String, Object> view : all) {
+                Object sid = view.get("storeId");
+                Long storeId = sid instanceof Number ? ((Number) sid).longValue() : null;
+                if (canHandleStore(employeeId, storeId)) {
+                    filtered.add(view);
+                }
+            }
+            return filtered;
         }
         if ("closed".equals(b)) {
             return ticketMapper.listClosedViewsByAgent(employeeId);
@@ -435,6 +464,208 @@ public class HandoffService {
         result.put("ticket", ticketMapper.getView(ticketId));
         result.put("messages", aiMapper.listMessagesAll(ticket.getConversationId()));
         return result;
+    }
+
+    public Map<String, Object> scopeOptions() {
+        List<Employee> employees = scopeMapper.listHandoffEmployees();
+        Map<Long, HandoffAgent> agents = new HashMap<>();
+        for (HandoffAgent agent : agentMapper.listAll()) {
+            agents.put(agent.getEmployeeId(), agent);
+        }
+        Map<Long, List<HandoffAgentScope>> grouped = new HashMap<>();
+        for (HandoffAgentScope scope : scopeMapper.listAll()) {
+            grouped.computeIfAbsent(scope.getEmployeeId(), k -> new ArrayList<>()).add(scope);
+        }
+        LocalDateTime cutoff = heartbeatCutoff();
+        List<Map<String, Object>> agentList = new ArrayList<>();
+        for (Employee employee : employees) {
+            HandoffAgent agent = agents.get(employee.getId());
+            boolean online = agent != null && AGENT_ONLINE.equals(agent.getStatus())
+                    && agent.getLastHeartbeat() != null && !agent.getLastHeartbeat().isBefore(cutoff);
+            List<HandoffAgentScope> scopes = grouped.get(employee.getId());
+            List<Long> merchantIds = new ArrayList<>();
+            List<Long> storeIds = new ArrayList<>();
+            if (scopes != null) {
+                for (HandoffAgentScope scope : scopes) {
+                    if (scope.getMerchantId() != null) merchantIds.add(scope.getMerchantId());
+                    if (scope.getStoreId() != null) storeIds.add(scope.getStoreId());
+                }
+            }
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("employeeId", employee.getId());
+            row.put("name", employee.getName() != null && !employee.getName().trim().isEmpty()
+                    ? employee.getName().trim() : employee.getUsername());
+            row.put("username", employee.getUsername());
+            row.put("roleCode", employee.getRoleCode());
+            row.put("online", online);
+            row.put("status", online ? AGENT_ONLINE : AGENT_OFFLINE);
+            row.put("activeTickets", agent != null && agent.getActiveTickets() != null ? agent.getActiveTickets() : 0);
+            row.put("scopeAll", merchantIds.isEmpty() && storeIds.isEmpty());
+            row.put("merchantIds", merchantIds);
+            row.put("storeIds", storeIds);
+            agentList.add(row);
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("agents", agentList);
+        result.put("merchants", scopeMapper.listMerchants());
+        result.put("stores", scopeMapper.listStores());
+        return result;
+    }
+
+    @Transactional
+    public Map<String, Object> saveAgentScopes(Long employeeId, List<Long> merchantIds, List<Long> storeIds) {
+        if (employeeId == null) {
+            throw new IllegalArgumentException("员工不能为空");
+        }
+        boolean eligible = false;
+        for (Employee employee : scopeMapper.listHandoffEmployees()) {
+            if (employeeId.equals(employee.getId())) {
+                eligible = true;
+                break;
+            }
+        }
+        if (!eligible) {
+            throw new IllegalArgumentException("该员工没有人工客服权限");
+        }
+        LinkedHashSet<Long> merchantSet = new LinkedHashSet<>();
+        if (merchantIds != null) {
+            for (Long id : merchantIds) {
+                if (id != null) merchantSet.add(id);
+            }
+        }
+        LinkedHashSet<Long> storeSet = new LinkedHashSet<>();
+        if (storeIds != null) {
+            for (Long id : storeIds) {
+                if (id != null) storeSet.add(id);
+            }
+        }
+        Set<Long> validMerchants = new HashSet<>();
+        for (Merchant merchant : scopeMapper.listMerchants()) {
+            validMerchants.add(merchant.getId());
+        }
+        for (Long id : merchantSet) {
+            if (!validMerchants.contains(id)) {
+                throw new IllegalArgumentException("商户不存在: " + id);
+            }
+        }
+        Map<Long, Store> storeMap = new HashMap<>();
+        for (Store store : scopeMapper.listStores()) {
+            storeMap.put(store.getId(), store);
+        }
+        for (Long id : storeSet) {
+            if (!storeMap.containsKey(id)) {
+                throw new IllegalArgumentException("门店不存在: " + id);
+            }
+        }
+        scopeMapper.deleteByEmployee(employeeId);
+        for (Long merchantId : merchantSet) {
+            scopeMapper.insert(HandoffAgentScope.builder()
+                    .employeeId(employeeId).merchantId(merchantId).build());
+        }
+        for (Long storeId : storeSet) {
+            scopeMapper.insert(HandoffAgentScope.builder()
+                    .employeeId(employeeId)
+                    .storeId(storeId).build());
+        }
+        assignPendingInternal();
+        notifyQueueChanged();
+        return scopeOptions();
+    }
+
+    public Map<String, Object> handoffStats(Integer days) {
+        int d = days == null || days < 1 ? 7 : Math.min(days, 90);
+        LocalDate today = LocalDate.now();
+        LocalDateTime start = today.minusDays(d - 1).atStartOfDay();
+        LocalDateTime end = today.plusDays(1).atStartOfDay();
+        LocalDateTime cutoff = heartbeatCutoff();
+        Map<String, Object> raw = statsMapper.summary(start, end);
+        Map<String, Object> summary = new LinkedHashMap<>();
+        int rated = intValue(raw, "ratedTickets");
+        int satisfied = intValue(raw, "satisfied");
+        summary.put("closedTickets", intValue(raw, "closedTickets"));
+        summary.put("ratedTickets", rated);
+        summary.put("satisfied", satisfied);
+        summary.put("unsatisfied", intValue(raw, "unsatisfied"));
+        summary.put("unrated", intValue(raw, "unrated"));
+        summary.put("satisfactionRate", rated > 0 ? Math.round(satisfied * 1000.0 / rated) / 10.0 : null);
+        summary.put("autoClosed", intValue(raw, "autoClosed"));
+        summary.put("avgSessionSeconds", longValue(raw, "avgSessionSeconds"));
+        summary.put("avgFirstResponseSeconds", longValue(raw, "avgFirstResponseSeconds"));
+        summary.put("waitingCount", ticketMapper.countWaiting());
+        summary.put("activeCount", ticketMapper.countActive());
+        summary.put("onlineAgents", agentMapper.countOnline(cutoff));
+        summary.put("availableAgents", agentMapper.countAvailable(MAX_TICKETS, cutoff));
+        List<Map<String, Object>> agents = new ArrayList<>();
+        List<Map<String, Object>> rawAgents = statsMapper.agentStats(start, end, cutoff);
+        if (rawAgents != null) {
+            for (Map<String, Object> row : rawAgents) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("employeeId", longValue(row, "employeeId"));
+                item.put("displayName", row.get("displayName"));
+                boolean online = intValue(row, "online") == 1;
+                item.put("online", online);
+                item.put("status", online ? AGENT_ONLINE : AGENT_OFFLINE);
+                item.put("activeTickets", intValue(row, "activeTickets"));
+                int agentClosed = intValue(row, "closedTickets");
+                int agentRated = intValue(row, "ratedTickets");
+                int agentSatisfied = intValue(row, "satisfied");
+                item.put("closedTickets", agentClosed);
+                item.put("ratedTickets", agentRated);
+                item.put("satisfied", agentSatisfied);
+                item.put("unsatisfied", intValue(row, "unsatisfied"));
+                item.put("unrated", intValue(row, "unrated"));
+                item.put("satisfactionRate", agentRated > 0
+                        ? Math.round(agentSatisfied * 1000.0 / agentRated) / 10.0 : null);
+                item.put("autoClosed", intValue(row, "autoClosed"));
+                item.put("avgSessionSeconds", longValue(row, "avgSessionSeconds"));
+                item.put("avgFirstResponseSeconds", longValue(row, "avgFirstResponseSeconds"));
+                agents.add(item);
+            }
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("days", d);
+        result.put("from", start.format(TIME_FORMAT));
+        result.put("to", today.atTime(23, 59, 59).format(TIME_FORMAT));
+        result.put("summary", summary);
+        result.put("agents", agents);
+        result.put("alerts", ticketMapper.listQualityAlerts(start, end, 20));
+        return result;
+    }
+
+    private int intValue(Map<String, Object> row, String key) {
+        if (row == null) {
+            return 0;
+        }
+        Object value = row.get(key);
+        if (value == null) {
+            return 0;
+        }
+        if (value instanceof Number) {
+            return ((Number) value).intValue();
+        }
+        try {
+            return Integer.parseInt(value.toString());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private Long longValue(Map<String, Object> row, String key) {
+        if (row == null) {
+            return null;
+        }
+        Object value = row.get(key);
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Number) {
+            return ((Number) value).longValue();
+        }
+        try {
+            return Long.parseLong(value.toString());
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     public Map<String, Object> handoffHistory(String keyword, String status, String rating, Integer page, Integer size) {
@@ -476,6 +707,9 @@ public class HandoffService {
         }
         if (!"WAITING".equals(ticket.getStatus())) {
             throw new IllegalArgumentException("该工单已被其他客服接入或已结束");
+        }
+        if (!canHandleStore(employeeId, ticket.getStoreId())) {
+            throw new IllegalArgumentException("该工单不在你的服务范围");
         }
         if (!assignTicket(ticket, agent, true)) {
             throw new IllegalArgumentException("该工单已被接入或当前接待已满");
@@ -541,7 +775,7 @@ public class HandoffService {
         if (!"ACTIVE".equals(ticket.getStatus()) || !employeeId.equals(ticket.getAgentId())) {
             throw new IllegalArgumentException("该会话未分配给你，或已结束");
         }
-        HandoffAgent target = agentMapper.pickAvailableExcluding(MAX_TICKETS, heartbeatCutoff(), employeeId);
+        HandoffAgent target = pickAgentForStore(ticket.getStoreId(), employeeId);
         if (target == null) {
             throw new IllegalArgumentException("暂无其他可接待的在线客服");
         }
@@ -662,20 +896,72 @@ public class HandoffService {
 
     private int assignPendingInternal() {
         int assigned = 0;
-        for (int i = 0; i < 50; i++) {
-            AiHandoffTicket waiting = ticketMapper.oldestWaiting();
-            if (waiting == null) {
-                break;
-            }
-            HandoffAgent agent = agentMapper.pickAvailable(MAX_TICKETS, heartbeatCutoff());
+        List<AiHandoffTicket> waitingList = ticketMapper.listWaiting();
+        for (AiHandoffTicket waiting : waitingList) {
+            HandoffAgent agent = pickAgentForStore(waiting.getStoreId(), null);
             if (agent == null) {
-                break;
+                continue;
             }
             if (assignTicket(waiting, agent, true)) {
                 assigned++;
             }
         }
         return assigned;
+    }
+
+    private HandoffAgent pickAgentForStore(Long storeId, Long excludeEmployeeId) {
+        LocalDateTime cutoff = heartbeatCutoff();
+        if (storeId != null) {
+            Store store = storeMapper.getById(storeId);
+            Long merchantId = store == null ? null : store.getMerchantId();
+            HandoffAgent scoped = agentMapper.pickScopedAvailable(storeId, merchantId, MAX_TICKETS, cutoff, excludeEmployeeId);
+            if (scoped != null) {
+                return scoped;
+            }
+        }
+        return agentMapper.pickGlobalAvailable(MAX_TICKETS, cutoff, excludeEmployeeId);
+    }
+
+    private int countOnlineForStore(Long storeId) {
+        LocalDateTime cutoff = heartbeatCutoff();
+        if (storeId == null) {
+            return agentMapper.countOnline(cutoff);
+        }
+        Store store = storeMapper.getById(storeId);
+        Long merchantId = store == null ? null : store.getMerchantId();
+        return agentMapper.countScopedOnline(storeId, merchantId, cutoff) + agentMapper.countGlobalOnline(cutoff);
+    }
+
+    private int countAvailableForStore(Long storeId) {
+        LocalDateTime cutoff = heartbeatCutoff();
+        if (storeId == null) {
+            return agentMapper.countAvailable(MAX_TICKETS, cutoff);
+        }
+        Store store = storeMapper.getById(storeId);
+        Long merchantId = store == null ? null : store.getMerchantId();
+        return agentMapper.countScopedAvailable(storeId, merchantId, MAX_TICKETS, cutoff)
+                + agentMapper.countGlobalAvailable(MAX_TICKETS, cutoff);
+    }
+
+    private boolean canHandleStore(Long employeeId, Long storeId) {
+        List<HandoffAgentScope> scopes = scopeMapper.listByEmployee(employeeId);
+        if (scopes == null || scopes.isEmpty()) {
+            return true;
+        }
+        if (storeId == null) {
+            return false;
+        }
+        Store store = storeMapper.getById(storeId);
+        Long merchantId = store == null ? null : store.getMerchantId();
+        for (HandoffAgentScope scope : scopes) {
+            if (scope.getStoreId() != null && scope.getStoreId().equals(storeId)) {
+                return true;
+            }
+            if (scope.getMerchantId() != null && merchantId != null && scope.getMerchantId().equals(merchantId)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean assignTicket(AiHandoffTicket ticket, HandoffAgent agent, boolean notifyUser) {
@@ -765,8 +1051,8 @@ public class HandoffService {
         if (saved == null) {
             throw new IllegalStateException("创建人工工单失败");
         }
-        // 有空闲在线客服时立即分配
-        HandoffAgent agent = agentMapper.pickAvailable(MAX_TICKETS, heartbeatCutoff());
+        // 有空闲在线客服时立即分配（按门店/商户范围优先，无范围客服则回退全局客服）
+        HandoffAgent agent = pickAgentForStore(saved.getStoreId(), null);
         if (agent != null) {
             assignTicket(saved, agent, false);
             saved = ticketMapper.getById(saved.getId());
@@ -801,12 +1087,14 @@ public class HandoffService {
         int ahead = 0;
         boolean waiting = "WAITING".equals(ticket.getStatus());
         if (waiting) {
-            ahead = ticketMapper.countWaitingBefore(ticket.getId());
+            ahead = ticket.getStoreId() != null
+                    ? ticketMapper.countWaitingBeforeStore(ticket.getId(), ticket.getStoreId())
+                    : ticketMapper.countWaitingBefore(ticket.getId());
             queue = ahead + 1;
             position = queue;
         }
-        int online = agentMapper.countOnline(cutoff);
-        int available = agentMapper.countAvailable(MAX_TICKETS, cutoff);
+        int online = countOnlineForStore(ticket.getStoreId());
+        int available = countAvailableForStore(ticket.getStoreId());
         boolean allBusy = waiting && online > 0 && available == 0;
         Integer estimatedWaitMinutes = null;
         if (waiting && online > 0) {
