@@ -4,7 +4,9 @@
 <mapper namespace="com.sky.mapper.AiMapper">
 
     <select id="getConversation" resultType="com.sky.entity.AiConversation">
-        select id, user_id as userId, store_id as storeId, title, created_at as createdAt, updated_at as updatedAt
+        select id, user_id as userId, store_id as storeId, title, mode,
+               handoff_ticket_id as handoffTicketId, last_message_at as lastMessageAt,
+               created_at as createdAt, updated_at as updatedAt
         from ai_conversation
         where id = #{id} and user_id = #{userId} and store_id = #{storeId}
     </select>
@@ -29,11 +31,14 @@
     </insert>
 
     <update id="touchConversation">
-        update ai_conversation set updated_at = now() where id = #{id}
+        update ai_conversation set updated_at = now(), last_message_at = now() where id = #{id}
     </update>
 
     <select id="getConversationAnyStore" resultType="com.sky.entity.AiConversation">
-        select * from ai_conversation where id = #{id} and user_id = #{userId}
+        select id, user_id as userId, store_id as storeId, title, mode,
+               handoff_ticket_id as handoffTicketId, last_message_at as lastMessageAt,
+               created_at as createdAt, updated_at as updatedAt
+        from ai_conversation where id = #{id} and user_id = #{userId}
     </select>
 
     <update id="updateConversationStore">
@@ -44,20 +49,29 @@
 
     <insert id="insertMessage" parameterType="com.sky.entity.AiMessage"
             useGeneratedKeys="true" keyProperty="id">
-        insert into ai_message (conversation_id, role, content, sources_json, meta_json, created_at)
-        values (#{conversationId}, #{role}, #{content}, #{sourcesJson}, #{metaJson}, now())
+        insert into ai_message (conversation_id, role, sender_id, content, sources_json, meta_json, created_at)
+        values (#{conversationId}, #{role}, #{senderId}, #{content}, #{sourcesJson}, #{metaJson}, now())
     </insert>
 
     <select id="listMessages" resultType="com.sky.entity.AiMessage">
         -- 取最近 50 条再按时间正序返回：长会话下不能丢最近的上下文
         select * from (
-            select id, conversation_id as conversationId, role, content,
+            select id, conversation_id as conversationId, role, sender_id as senderId, content,
                    sources_json as sourcesJson, meta_json as metaJson, created_at as createdAt
             from ai_message
             where conversation_id = #{conversationId}
             order by id desc
             limit 50
         ) t order by t.id asc
+    </select>
+
+    <select id="listMessagesAfter" resultType="com.sky.entity.AiMessage">
+        select id, conversation_id as conversationId, role, sender_id as senderId, content,
+               sources_json as sourcesJson, meta_json as metaJson, created_at as createdAt
+        from ai_message
+        where conversation_id = #{conversationId} and id &gt; #{afterId}
+        order by id asc
+        limit #{limit}
     </select>
 
     <insert id="saveSlot">

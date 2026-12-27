@@ -15,6 +15,7 @@ public class AiMessage {
     private Long id;
     private Long conversationId;
     private String role;
+    private Long senderId;
     private String content;
     private String sourcesJson;
     private String metaJson;

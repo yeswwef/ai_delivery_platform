@@ -51,12 +51,28 @@
     stores: { title: '门店管理', sub: '品牌下所有门店', render: renderStores },
     accounts: { title: '门店账号', sub: '为每个门店分配独立商户账号', render: renderAccounts },
     orders: { title: '全局订单', sub: '跨门店查看与筛选', render: renderOrders },
+    handoffs: { title: '人工客服', sub: '客服上线 · 自动分配工单 · 人工会话', render: renderHandoffs },
     coupons: { title: '平台优惠券', sub: '全平台券与门店券', render: renderCoupons },
     reviews: { title: '评价治理', sub: '跨门店查看评价与回复', render: renderReviews },
     audit: { title: '审计日志', sub: '权限拒绝与跨店操作留痕', render: renderAudit }
   };
+  let handoffUi = null;
+
+  function stopHandoffUi(sendOffline) {
+    if (!handoffUi) return;
+    const ui = handoffUi;
+    handoffUi = null;
+    if (ui.pollTimer) clearInterval(ui.pollTimer);
+    if (ui.hbTimer) clearInterval(ui.hbTimer);
+    window.handoffOpenTicket = undefined;
+    window.handoffAccept = undefined;
+    if (sendOffline && ui.online) {
+      api('/handoff/agent/offline', { method: 'POST' }).catch(() => {});
+    }
+  }
 
   function route() {
+    stopHandoffUi(true);
     const key = (location.hash.replace(/^#\/?/, '') || 'dashboard').split('?')[0];
     const r = routes[key] || routes.dashboard;
     $('#pageTitle').textContent = r.title;
@@ -453,6 +469,296 @@
     $('#afSearch').onclick = () => load(1).catch(e => toast(e.message));
     $('#afReset').onclick = () => renderAudit().catch(e => toast(e.message));
     await load(1);
+  }
+
+  async function renderHandoffs() {
+    let me = {};
+    try { me = await api('/handoff/agent/me') || {}; } catch (e) {}
+    const ui = {
+      online: !!me.online,
+      box: 'waiting',
+      activeId: null,
+      tickets: [],
+      me: me,
+      pollTimer: null,
+      hbTimer: null
+    };
+    handoffUi = ui;
+    $('#view').innerHTML = `
+      <div class="ho-head card">
+        <div class="ho-who">
+          <div class="ho-who-avatar">客</div>
+          <div>
+            <h2 style="margin:0">人工客服工作台</h2>
+            <p class="muted" id="hoName" style="margin:4px 0 0"></p>
+          </div>
+        </div>
+        <div class="ho-stats" id="hoStats"></div>
+        <div class="toolbar" style="margin:0">
+          <button class="btn" id="hoToggle"></button>
+          <button class="btn ghost" id="hoRefresh">刷新</button>
+        </div>
+      </div>
+      <div class="ho-grid">
+        <div class="card ho-side">
+          <div class="ho-tabs">
+            <button class="ho-tab on" data-box="waiting">等待接入</button>
+            <button class="ho-tab" data-box="mine">我的会话</button>
+            <button class="ho-tab" data-box="closed">已结束</button>
+          </div>
+          <div class="ho-list" id="hoList"><div class="empty">加载中…</div></div>
+        </div>
+        <div class="card ho-chat">
+          <div class="ho-chat-head" id="hoChatHead"><div class="muted">选择左侧工单开始会话</div></div>
+          <div class="ho-chat-body" id="hoChatBody"><div class="empty">暂未选择工单</div></div>
+          <div class="ho-composer" id="hoComposer" style="display:none">
+            <input id="hoInput" maxlength="1000" placeholder="输入回复内容，回车发送" autocomplete="off">
+            <button class="btn" id="hoSend">发送</button>
+            <button class="btn ghost" id="hoClose">结束会话</button>
+          </div>
+        </div>
+      </div>`;
+    const statusLabel = { WAITING: '待接入', ACTIVE: '进行中', CLOSED: '已结束' };
+    const roleLabel = { user: '用户', assistant: 'AI 管家', agent: '客服', system: '系统' };
+    const triggerLabel = { USER_KEYWORD: '用户要求转人工', USER_REQUEST: '用户点击转人工', AI_BOUNDARY: 'AI 到达边界', VERIFY_FAILED: '答案校验未通过', WORKFLOW_FAILED: '复杂任务失败' };
+    const knownMineIds = new Set();
+
+    function updateMe(info) {
+      if (!handoffUi) return;
+      ui.me = Object.assign({}, ui.me, info || {});
+      ui.online = !!ui.me.online;
+      const nameEl = $('#hoName');
+      if (nameEl) nameEl.textContent = `${ui.me.displayName || claims.name || '平台客服'} · 员工 #${ui.me.employeeId || claims.empId || '-'}`;
+      const stats = $('#hoStats');
+      if (stats) stats.innerHTML = `
+        <span class="ho-chip ${ui.online ? 'on' : 'off'}">${ui.online ? '● 在线接待中' : '○ 已离线'}</span>
+        <span class="ho-chip">我的会话 <b>${ui.me.activeTickets || 0}</b>/${ui.me.maxTickets || 3}</span>
+        <span class="ho-chip">排队 <b>${ui.me.waitingCount || 0}</b></span>
+        <span class="ho-chip">在线客服 <b>${ui.me.onlineAgents || 0}</b></span>`;
+      const btn = $('#hoToggle');
+      if (btn) { btn.textContent = ui.online ? '下线' : '上线'; btn.classList.toggle('dark', ui.online); }
+    }
+
+    function renderList() {
+      const el = $('#hoList');
+      if (!el) return;
+      document.querySelectorAll('.ho-tab').forEach(b => b.classList.toggle('on', b.dataset.box === ui.box));
+      if (!ui.tickets.length) {
+        el.innerHTML = `<div class="empty">${ui.box === 'waiting' ? '暂无等待接入的工单' : ui.box === 'mine' ? '暂无进行中的会话' : '暂无已结束会话'}</div>`;
+        return;
+      }
+      el.innerHTML = ui.tickets.map(t => {
+        const st = t.status || '';
+        const cls = st === 'WAITING' ? 'yellow' : st === 'ACTIVE' ? 'green' : '';
+        return `<div class="ho-item ${ui.activeId === t.id ? 'on' : ''}" onclick="handoffOpenTicket(${Number(t.id)})">
+          <div class="ho-item-top"><b>#${esc(t.id)} ${esc(t.userName || ('用户' + (t.userId || '-'))) }</b>
+            <span class="tag ${cls}">${statusLabel[st] || esc(st)}</span></div>
+          <div class="ho-item-sub">${esc(t.storeName || ('门店 ' + (t.storeId || '-'))) } · ${esc(triggerLabel[t.triggerType] || t.triggerType || '-')}</div>
+          <div class="ho-item-msg">${esc(t.lastMessage || t.triggerReason || '暂无消息')}</div>
+          <div class="ho-item-time">${fmt(t.createdAt)}</div>
+        </div>`;
+      }).join('');
+    }
+
+    function renderChat(data) {
+      if (!data || !data.ticket) return;
+      const t = data.ticket;
+      const st = t.status || '';
+      const head = $('#hoChatHead');
+      if (head) {
+        head.innerHTML = `<div class="ho-chat-title">
+            <div><b>#${esc(t.id)} · ${esc(t.userName || ('用户 ' + (t.userId || '')))}</b>
+              <span class="tag ${st === 'WAITING' ? 'yellow' : st === 'ACTIVE' ? 'green' : ''}">${statusLabel[st] || esc(st)}</span>
+              <div class="muted">${esc(t.storeName || '')} · ${esc(triggerLabel[t.triggerType] || t.triggerType || '')} · ${fmt(t.createdAt)}</div></div>
+            ${st === 'WAITING' ? '<button class="btn sm" onclick="handoffAccept()">接入会话</button>' : ''}
+          </div>`;
+      }
+      const body = $('#hoChatBody');
+      const list = Array.isArray(data.messages) ? data.messages : [];
+      if (body) {
+        body.innerHTML = list.length ? list.map(m => {
+          const role = m.role || 'assistant';
+          return `<div class="ho-msg ${esc(role)}">
+            <div class="ho-msg-who">${roleLabel[role] || esc(role)} · ${fmt(m.createdAt)}</div>
+            <div class="ho-msg-bubble">${esc(m.content || '')}</div>
+          </div>`;
+        }).join('') : '<div class="empty">暂无消息</div>';
+        body.scrollTop = body.scrollHeight;
+      }
+      const comp = $('#hoComposer');
+      if (comp) comp.style.display = st === 'ACTIVE' ? 'flex' : 'none';
+    }
+
+    async function refreshMe() {
+      try {
+        const info = await api('/handoff/agent/me');
+        if (!handoffUi) return;
+        updateMe(info);
+      } catch (e) {}
+    }
+    async function loadBox(quiet) {
+      try {
+        const list = await api('/handoff/tickets?box=' + encodeURIComponent(ui.box));
+        if (!handoffUi) return;
+        ui.tickets = Array.isArray(list) ? list : [];
+        renderList();
+      } catch (e) { if (!quiet) toast(e.message); }
+    }
+    async function loadDetail(quiet) {
+      if (!ui.activeId) return;
+      const id = ui.activeId;
+      try {
+        const data = await api('/handoff/tickets/' + id);
+        if (!handoffUi || ui.activeId !== id) return;
+        renderChat(data);
+      } catch (e) { if (!quiet) toast(e.message); }
+    }
+    function stopHeartbeat() { if (ui.hbTimer) { clearInterval(ui.hbTimer); ui.hbTimer = null; } }
+    function startHeartbeat() {
+      stopHeartbeat();
+      ui.hbTimer = setInterval(async () => {
+        if (!handoffUi) return;
+        try {
+          const info = await api('/handoff/agent/heartbeat', { method: 'POST' });
+          if (!handoffUi) return;
+          updateMe(info);
+          if (!info.online) { stopHeartbeat(); toast('客服状态已下线，请重新上线'); }
+        } catch (e) {}
+      }, 15000);
+    }
+    async function pollRefresh() {
+      if (!handoffUi) return;
+      try {
+        if (ui.online) {
+          const mine = await api('/handoff/tickets?box=mine');
+          if (!handoffUi) return;
+          const mineList = Array.isArray(mine) ? mine : [];
+          const fresh = mineList.find(t => !knownMineIds.has(t.id));
+          mineList.forEach(t => knownMineIds.add(t.id));
+          if (fresh) {
+            ui.box = 'mine';
+            ui.tickets = mineList;
+            ui.activeId = fresh.id;
+            renderList();
+            await loadDetail(true);
+            toast(`有新的转人工会话已分配给你：#${fresh.id}`);
+          } else if (ui.box === 'mine') {
+            ui.tickets = mineList;
+            renderList();
+          } else {
+            await loadBox(true);
+          }
+          if (ui.activeId) await loadDetail(true);
+        } else {
+          await loadBox(true);
+          if (ui.activeId) await loadDetail(true);
+        }
+      } catch (e) {}
+    }
+    function startPolling() {
+      if (ui.pollTimer) clearInterval(ui.pollTimer);
+      ui.pollTimer = setInterval(pollRefresh, 3000);
+    }
+
+    window.handoffOpenTicket = async (id) => {
+      if (!handoffUi) return;
+      ui.activeId = id;
+      const input = $('#hoInput'); if (input) input.value = '';
+      await loadDetail(false);
+      renderList();
+    };
+    window.handoffAccept = async () => {
+      if (!handoffUi || !ui.activeId) return;
+      try {
+        await api(`/handoff/tickets/${ui.activeId}/accept`, { method: 'POST' });
+        knownMineIds.add(ui.activeId);
+        toast('已接入会话');
+        ui.box = 'mine';
+        await loadBox(true);
+        await loadDetail(false);
+        await refreshMe();
+        renderList();
+      } catch (e) { toast(e.message); }
+    };
+
+    $('#hoToggle').onclick = async () => {
+      if (!handoffUi) return;
+      try {
+        const info = await api(ui.online ? '/handoff/agent/offline' : '/handoff/agent/online', { method: 'POST' });
+        updateMe(info);
+        if (ui.online) { startHeartbeat(); toast('已上线，系统会自动分配等待工单'); }
+        else { stopHeartbeat(); toast('已下线'); }
+        await loadBox(true);
+        await refreshMe();
+        if (!ui.online) {
+          ui.activeId = null;
+          $('#hoChatHead').innerHTML = '<div class="muted">选择左侧工单开始会话</div>';
+          $('#hoChatBody').innerHTML = '<div class="empty">暂未选择工单</div>';
+          $('#hoComposer').style.display = 'none';
+        }
+      } catch (e) { toast(e.message); }
+    };
+    $('#hoRefresh').onclick = async () => { await loadBox(false); await refreshMe(); if (ui.activeId) await loadDetail(false); };
+    document.querySelectorAll('.ho-tab').forEach(btn => {
+      btn.onclick = async () => {
+        if (!handoffUi) return;
+        ui.box = btn.dataset.box || 'waiting';
+        ui.activeId = null;
+        $('#hoChatHead').innerHTML = '<div class="muted">选择左侧工单开始会话</div>';
+        $('#hoChatBody').innerHTML = '<div class="empty">暂未选择工单</div>';
+        $('#hoComposer').style.display = 'none';
+        await loadBox(false);
+        if (ui.box === 'mine') ui.tickets.forEach(t => knownMineIds.add(t.id));
+        renderList();
+      };
+    });
+    const doSend = async () => {
+      if (!handoffUi || !ui.activeId) return;
+      const el = $('#hoInput');
+      const text = (el.value || '').trim();
+      if (!text) return;
+      try {
+        await api(`/handoff/tickets/${ui.activeId}/messages`, { method: 'POST', body: { content: text } });
+        el.value = '';
+        await loadDetail(true);
+        loadBox(true);
+      } catch (e) { toast(e.message); }
+    };
+    $('#hoSend').onclick = doSend;
+    $('#hoInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doSend(); } });
+    $('#hoClose').onclick = async () => {
+      if (!handoffUi || !ui.activeId) return;
+      if (!confirm('确认结束本次人工会话？结束后用户会回到 AI 管家。')) return;
+      try {
+        await api(`/handoff/tickets/${ui.activeId}/close`, { method: 'POST', body: { reason: '客服结束会话' } });
+        toast('会话已结束');
+        ui.activeId = null;
+        $('#hoChatHead').innerHTML = '<div class="muted">选择左侧工单开始会话</div>';
+        $('#hoChatBody').innerHTML = '<div class="empty">暂未选择工单</div>';
+        $('#hoComposer').style.display = 'none';
+        await loadBox(true);
+        await refreshMe();
+      } catch (e) { toast(e.message); }
+    };
+
+    updateMe(ui.me);
+    await loadBox(false);
+    if (ui.online) {
+      try {
+        const mine = await api('/handoff/tickets?box=mine');
+        const mineList = Array.isArray(mine) ? mine : [];
+        mineList.forEach(t => knownMineIds.add(t.id));
+        if (mineList.length && handoffUi) {
+          ui.box = 'mine';
+          ui.tickets = mineList;
+          ui.activeId = mineList[0].id;
+          renderList();
+          await loadDetail(true);
+        }
+      } catch (e) {}
+    }
+    if (ui.online) startHeartbeat();
+    startPolling();
   }
 
   function roleText(code) {

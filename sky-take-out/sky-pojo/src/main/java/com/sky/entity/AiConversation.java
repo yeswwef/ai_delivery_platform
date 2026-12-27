@@ -15,6 +15,9 @@ public class AiConversation {
     private Long id;
     private Long userId;
     private Long storeId;
+    private String mode;
+    private Long handoffTicketId;
+    private LocalDateTime lastMessageAt;
     private String title;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

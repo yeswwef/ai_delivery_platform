@@ -40,6 +40,12 @@ public class Store implements Serializable {
 
     private String address;
 
+    /** 门店简介 */
+    private String description;
+
+    /** 门店业态（如 咖啡饮品/奶茶饮品/水果生鲜/便利店/西式快餐/轻食沙拉） */
+    private String storeType;
+
     /** GCJ-02 经度 */
     private BigDecimal lng;
 

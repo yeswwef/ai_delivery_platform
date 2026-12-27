@@ -26,15 +26,15 @@ public interface StoreMapper {
     @Select("select * from store where status = 1 order by id asc")
     List<Store> listActive();
 
-    @Insert("insert into store(merchant_id, name, code, phone, province, city, district, address, lng, lat, " +
+    @Insert("insert into store(merchant_id, name, code, phone, province, city, district, address, description, store_type, lng, lat, " +
             "delivery_radius_m, min_delivery_amount, delivery_fee, packing_fee, business_status, open_time, close_time, status, create_time, update_time) " +
-            "values(#{merchantId}, #{name}, #{code}, #{phone}, #{province}, #{city}, #{district}, #{address}, #{lng}, #{lat}, " +
+            "values(#{merchantId}, #{name}, #{code}, #{phone}, #{province}, #{city}, #{district}, #{address}, #{description}, #{storeType}, #{lng}, #{lat}, " +
             "#{deliveryRadiusM}, #{minDeliveryAmount}, #{deliveryFee}, #{packingFee}, #{businessStatus}, #{openTime}, #{closeTime}, #{status}, now(), now())")
     @Options(useGeneratedKeys = true, keyProperty = "id")
     int insert(Store store);
 
     @Update("update store set name=#{name}, phone=#{phone}, province=#{province}, city=#{city}, district=#{district}, " +
-            "address=#{address}, lng=#{lng}, lat=#{lat}, delivery_radius_m=#{deliveryRadiusM}, " +
+            "address=#{address}, description=#{description}, store_type=#{storeType}, lng=#{lng}, lat=#{lat}, delivery_radius_m=#{deliveryRadiusM}, " +
             "min_delivery_amount=#{minDeliveryAmount}, delivery_fee=#{deliveryFee}, packing_fee=#{packingFee}, " +
             "open_time=#{openTime}, close_time=#{closeTime}, update_time=now() where id=#{id} and merchant_id=#{merchantId}")
     int update(Store store);

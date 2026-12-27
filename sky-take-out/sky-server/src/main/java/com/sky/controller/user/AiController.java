@@ -10,6 +10,7 @@ import com.sky.dto.AiChatDTO;
 import com.sky.entity.AiMessage;
 import com.sky.result.Result;
 import com.sky.service.AiService;
+import com.sky.service.HandoffService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -42,6 +43,9 @@ public class AiController {
 
     @Autowired
     private AiService aiService;
+
+    @Autowired
+    private HandoffService handoffService;
 
     @Autowired(required = false)
     private SpringAiAgent springAiAgent;
@@ -89,6 +93,7 @@ public class AiController {
                     meta.put("storeSwitch", result.get("storeSwitch"));
                     meta.put("toolCalls", result.get("toolCalls"));
                     meta.put("mode", result.get("mode"));
+                    meta.put("handoff", result.get("handoff"));
                     sendText(emitter, "meta", objectMapper.writeValueAsString(meta));
 
                     String answer = result.get("answer") == null ? "" : String.valueOf(result.get("answer"));
@@ -117,6 +122,7 @@ public class AiController {
                         meta.put("toolCalls", result.get("toolCalls"));
                     }
                     meta.put("mode", result.get("mode"));
+                    meta.put("handoff", result.get("handoff"));
                     sendText(emitter, "meta", objectMapper.writeValueAsString(meta));
                 }
                 sendText(emitter, "done", "DONE");
@@ -154,6 +160,7 @@ public class AiController {
             return true;
         }
         String[] keys = {"购物车", "订单", "下单", "售后", "退款", "投诉", "什么模型", "你是谁",
+                "转人工", "人工客服", "人工服务", "人工坐席", "找人工", "要人工", "人工介入",
                 "加购", "加入购物车", "来一份", "再来一份", "配送费", "运费", "发票", "营业时间",
                 "优惠", "团购券", "取消", "催单", "地址",
                 // 菜品/属性类问题走确定性路由：能带 storeId 查库，且和上一轮保持同一链路，避免上下文断裂
@@ -262,5 +269,73 @@ public class AiController {
                                            @RequestParam(defaultValue = "1") Long storeId) {
         Long userId = BaseContext.getCurrentId();
         return Result.success(aiService.history(userId, conversationId, storeId));
+    }
+
+    @PostMapping("/handoff/request")
+    public Result<Map<String, Object>> handoffRequest(@RequestBody(required = false) Map<String, Object> body) {
+        Long userId = BaseContext.getCurrentId();
+        try {
+            Long conversationId = body == null || body.get("conversationId") == null
+                    ? null : Long.valueOf(String.valueOf(body.get("conversationId")));
+            if (conversationId == null) {
+                return Result.error("缺少会话ID");
+            }
+            String reason = body.get("reason") == null ? null : String.valueOf(body.get("reason"));
+            return Result.success(handoffService.requestManual(userId, conversationId, reason));
+        } catch (IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    @GetMapping("/handoff/status")
+    public Result<Map<String, Object>> handoffStatus(@RequestParam Long conversationId) {
+        Long userId = BaseContext.getCurrentId();
+        try {
+            return Result.success(handoffService.status(userId, conversationId));
+        } catch (IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    @PostMapping("/handoff/cancel")
+    public Result<Map<String, Object>> handoffCancel(@RequestBody(required = false) Map<String, Object> body) {
+        Long userId = BaseContext.getCurrentId();
+        try {
+            Long conversationId = body == null || body.get("conversationId") == null
+                    ? null : Long.valueOf(String.valueOf(body.get("conversationId")));
+            if (conversationId == null) {
+                return Result.error("缺少会话ID");
+            }
+            return Result.success(handoffService.cancel(userId, conversationId));
+        } catch (IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    @PostMapping("/handoff/message")
+    public Result<AiMessage> handoffMessage(@RequestBody(required = false) Map<String, Object> body) {
+        Long userId = BaseContext.getCurrentId();
+        try {
+            Long conversationId = body == null || body.get("conversationId") == null
+                    ? null : Long.valueOf(String.valueOf(body.get("conversationId")));
+            if (conversationId == null) {
+                return Result.error("缺少会话ID");
+            }
+            String content = body.get("content") == null ? null : String.valueOf(body.get("content"));
+            return Result.success(handoffService.userSendMessage(userId, conversationId, content));
+        } catch (IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    @GetMapping("/handoff/messages")
+    public Result<List<AiMessage>> handoffMessages(@RequestParam Long conversationId,
+                                                   @RequestParam(defaultValue = "0") Long afterId) {
+        Long userId = BaseContext.getCurrentId();
+        try {
+            return Result.success(handoffService.userMessages(userId, conversationId, afterId));
+        } catch (IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        }
     }
 }

@@ -31,11 +31,22 @@
 			</view>
 		</view>
 
+		<view v-if="handoff && handoff.status !== 'CLOSED'" class="handoff-banner">
+			<view class="hb-main">
+				<view class="hb-title">{{ handoff.status === 'ACTIVE' ? (handoff.agentName ? '人工客服 · ' + handoff.agentName : '人工客服已接入') : '已转接人工客服' }}</view>
+				<view class="hb-sub">{{ handoffStatusText }}</view>
+			</view>
+			<view v-if="handoff.status === 'WAITING'" class="hb-cancel" @click="cancelHandoff">取消转接</view>
+		</view>
+
 		<scroll-view class="chat-scroll" scroll-y :scroll-into-view="scrollTo" :scroll-with-animation="true">
 			<view class="chat-inner">
-				<view v-for="(m, i) in messages" :key="i" :id="'msg-' + i" class="msg" :class="m.role">
+				<view v-for="(m, i) in messages" :key="m.id || i" :id="'msg-' + i" class="msg" :class="m.role">
 					<view v-if="m.role === 'assistant'" class="avatar ai-avatar">
 						<image class="avatar-img" src="/static/home/ai-cat.svg" mode="aspectFit" />
+					</view>
+					<view v-if="m.role === 'agent'" class="avatar agent-avatar">
+						<text class="agent-letter">客</text>
 					</view>
 					<view v-if="m.role === 'user'" class="avatar user-avatar">
 						<image v-if="userAvatar" class="avatar-img" :src="userAvatar" mode="aspectFill" />
@@ -147,18 +158,19 @@
 			<input
 				v-model="input"
 				class="input"
-				placeholder="想吃点什么？比如：3人100元不吃辣"
+				:disabled="isHandoffWaiting"
+				:placeholder="isHandoffWaiting ? '正在等待人工客服接入…' : (isHandoffActive ? '回复人工客服…' : '想吃点什么？比如：3人100元不吃辣')"
 				confirm-type="send"
 				@confirm="send()"
 			/>
-			<view class="send" :class="{ disabled: !input || loading }" @click="send()">↑</view>
+			<view class="send" :class="{ disabled: !input || loading || isHandoffWaiting }" @click="send()">↑</view>
 		</view>
 	</view>
 </template>
 
 <script>
 	import store from '../../store'
-		import { aiChat, aiCartAdd, aiOrderSubmit, aiFeedback, getShoppingCartList, aiHistory, aiConversations, aiStoreSwitch } from '../api/api'
+		import { aiChat, aiCartAdd, aiOrderSubmit, aiFeedback, getShoppingCartList, aiHistory, aiConversations, aiStoreSwitch, aiHandoffStatus, aiHandoffCancel, aiHandoffMessage, aiHandoffMessages } from '../api/api'
 	import { baseUrl, fileBaseUrl } from '../../utils/env'
 
 	export default {
@@ -170,10 +182,14 @@
 				adding: false,
 				ordering: false,
 				conversationId: null,
+				handoff: null,
+				handoffTimer: null,
+				lastHandoffMessageId: 0,
+				cancellingHandoff: false,
 				historyOpen: false,
 				conversations: [],
 				scrollTo: '',
-				quickQuestions: ['3人100元不吃辣', '推荐招牌菜', '我的订单到哪了', '购物车里有什么', '你是什么模型'],
+				quickQuestions: ['3人100元不吃辣', '推荐招牌菜', '我的订单到哪了', '购物车里有什么', '你是什么模型', '转人工'],
 				messages: [
 					{
 						role: 'assistant',
@@ -194,7 +210,28 @@
 			userInitial() {
 				const n = this.userInfo.name || this.userInfo.username || '我'
 				return String(n).charAt(0).toUpperCase()
+			},
+			isHandoff() {
+				return !!(this.handoff && (this.handoff.status === 'WAITING' || this.handoff.status === 'ACTIVE'))
+			},
+			isHandoffWaiting() {
+				return !!(this.handoff && this.handoff.status === 'WAITING')
+			},
+			isHandoffActive() {
+				return !!(this.handoff && this.handoff.status === 'ACTIVE')
+			},
+			handoffStatusText() {
+				const h = this.handoff || {}
+				if (h.status === 'ACTIVE') return '人工客服正在当前会话为你服务，直接发消息即可'
+				if (h.status === 'WAITING') {
+					const queue = Number(h.queuePosition || 0)
+					return queue > 0 ? `正在等待客服接入，前面还有 ${queue} 位，请稍候…` : '正在等待客服接入，请稍候…'
+				}
+				return ''
 			}
+		},
+		onUnload() {
+			this.stopHandoffPolling()
 		},
 		onLoad(options) {
 			// #ifdef H5
@@ -245,6 +282,9 @@
 			newChat() {
 				this.historyOpen = false
 				this.conversationId = null
+				this.handoff = null
+				this.lastHandoffMessageId = 0
+				this.stopHandoffPolling()
 				uni.removeStorageSync('lastConversationId')
 				this.messages = [{
 					role: 'assistant',
@@ -333,7 +373,15 @@
 			},
 			send() {
 				const text = (this.input || '').trim()
+				if (this.isHandoffWaiting) {
+					uni.showToast({ title: '正在等待人工客服接入', icon: 'none' })
+					return
+				}
 				if (!text || this.loading) return
+				if (this.isHandoffActive) {
+					this.sendHandoffMessage(text)
+					return
+				}
 				this.input = ''
 				this.messages.push({ role: 'user', content: text })
 				const msg = {
@@ -375,40 +423,156 @@
 				})
 				// #endif
 			},
+			async refreshHandoffStatus(conversationId) {
+				if (!conversationId) {
+					this.handoff = null
+					this.stopHandoffPolling()
+					return
+				}
+				const prev = this.handoff
+				try {
+					const res = await aiHandoffStatus(conversationId)
+					const h = (res && res.data && res.data.handoff) || null
+					const valid = h && (h.status === 'WAITING' || h.status === 'ACTIVE')
+					this.handoff = valid ? h : null
+					if (this.handoff) {
+						this.startHandoffPolling()
+						if (this.handoff.status === 'ACTIVE') {
+							await this.fetchHandoffMessages()
+						}
+					} else {
+						this.stopHandoffPolling()
+						if (prev && prev.status === 'ACTIVE') {
+							this.lastHandoffMessageId = 0
+							await this.loadHistory(conversationId)
+						}
+					}
+				} catch (e) {
+					// 状态查询失败不阻塞聊天
+				}
+			},
+			startHandoffPolling() {
+				if (this.handoffTimer) return
+				this.handoffTimer = setInterval(() => {
+					if (this.conversationId) this.refreshHandoffStatus(this.conversationId)
+				}, 3000)
+			},
+			stopHandoffPolling() {
+				if (this.handoffTimer) {
+					clearInterval(this.handoffTimer)
+					this.handoffTimer = null
+				}
+			},
+			async sendHandoffMessage(text) {
+				if (!this.conversationId || this.loading) return
+				this.loading = true
+				const historyInput = this.input
+				this.input = ''
+				try {
+					const res = await aiHandoffMessage({ conversationId: this.conversationId, content: text })
+					const saved = (res && res.data) || null
+					if (saved) {
+						const mapped = this.mapMessage(saved)
+						if (!mapped.id || !this.messages.some((m) => m.id === mapped.id)) {
+							this.messages.push(mapped)
+						}
+						if (mapped.id) this.lastHandoffMessageId = Math.max(this.lastHandoffMessageId || 0, mapped.id)
+					}
+					await this.fetchHandoffMessages()
+					this.scrollBottom()
+				} catch (e) {
+					this.input = historyInput
+					uni.showToast({ title: (e && e.msg) || '发送失败，请稍后再试', icon: 'none' })
+				} finally {
+					this.loading = false
+					this.scrollBottom()
+				}
+			},
+			async fetchHandoffMessages() {
+				if (!this.conversationId || !this.isHandoffActive) return
+				try {
+					const res = await aiHandoffMessages(this.conversationId, this.lastHandoffMessageId || 0)
+					const list = (res && res.data) || []
+					let added = false
+					list.forEach((raw) => {
+						const m = this.mapMessage(raw)
+						if (m.id && this.messages.some((x) => x.id === m.id)) return
+						this.messages.push(m)
+						added = true
+						if (m.id) this.lastHandoffMessageId = Math.max(this.lastHandoffMessageId || 0, m.id)
+					})
+					if (added) this.scrollBottom()
+				} catch (e) {
+					// 消息轮询失败等下一轮
+				}
+			},
+			mapMessage(m) {
+				let sources = []
+				try {
+					sources = m.sourcesJson ? JSON.parse(m.sourcesJson) : []
+				} catch (e) {
+					sources = []
+				}
+				let meta = {}
+				try {
+					meta = m.metaJson ? JSON.parse(m.metaJson) : {}
+				} catch (e) {
+					meta = {}
+				}
+				const role = m.role === 'user' ? 'user'
+					: m.role === 'agent' ? 'agent'
+					: m.role === 'system' ? 'system' : 'assistant'
+				return {
+					id: m.id || 0,
+					role,
+					senderId: m.senderId || null,
+					content: m.content || '',
+					sources: Array.isArray(sources) ? sources : [],
+					intent: meta.intent || '',
+					products: meta.products || [],
+					orderConfirm: meta.orderConfirm || null,
+					storeSwitch: meta.storeSwitch || null,
+					confirm: meta.confirm || null,
+					cart: meta.cart || null,
+					showCart: !!meta.showCart,
+					orderInfo: meta.order || null,
+					runId: m.runId || meta.runId || null
+				}
+			},
+			async cancelHandoff() {
+				if (!this.conversationId || this.cancellingHandoff) return
+				this.cancellingHandoff = true
+				try {
+					const res = await aiHandoffCancel({ conversationId: this.conversationId })
+					this.handoff = null
+					this.lastHandoffMessageId = 0
+					this.stopHandoffPolling()
+					const answer = res && res.data && res.data.answer
+					if (answer) {
+						this.messages.push({ role: 'assistant', content: answer })
+						this.scrollBottom()
+					}
+				} catch (e) {
+					uni.showToast({ title: (e && e.msg) || '取消转接失败，请稍后再试', icon: 'none' })
+				} finally {
+					this.cancellingHandoff = false
+				}
+			},
 			async loadHistory(conversationId) {
 				try {
 					uni.setStorageSync('lastConversationId', conversationId)
 					const res = await aiHistory(conversationId)
 					const list = (res && res.data) || []
 					if (!list.length) return
+					let maxId = 0
 					this.messages = list.map((m) => {
-						let sources = []
-						try {
-							sources = m.sourcesJson ? JSON.parse(m.sourcesJson) : []
-						} catch (e) {
-							sources = []
-						}
-						let meta = {}
-						try {
-							meta = m.metaJson ? JSON.parse(m.metaJson) : {}
-						} catch (e) {
-							meta = {}
-						}
-						return {
-							role: m.role === 'assistant' ? 'assistant' : 'user',
-							content: m.content || '',
-							sources: Array.isArray(sources) ? sources : [],
-							intent: meta.intent || '',
-							products: meta.products || [],
-							orderConfirm: meta.orderConfirm || null,
-							storeSwitch: meta.storeSwitch || null,
-							confirm: meta.confirm || null,
-							cart: meta.cart || null,
-							showCart: !!meta.showCart,
-							orderInfo: meta.order || null
-						}
+						const mapped = this.mapMessage(m)
+						if (mapped.id) maxId = Math.max(maxId, mapped.id)
+						return mapped
 					})
+					this.lastHandoffMessageId = maxId
 					this.$nextTick(() => this.scrollBottom())
+					this.refreshHandoffStatus(conversationId)
 				} catch (e) {
 					// 历史加载失败不阻塞新对话
 				}
@@ -428,6 +592,12 @@
 				msg.order = data.order || null
 				msg.runId = data.runId || null
 				msg.showCart = msg.intent === 'cart' || msg.intent === 'add'
+				msg.handoff = data.handoff || null
+				if (data.handoff) {
+					this.handoff = data.handoff
+					this.startHandoffPolling()
+					if (data.handoff.status === 'ACTIVE') this.loadHistory(this.conversationId)
+				}
 			},
 			syncChat(text, msg) {
 				return aiChat({ conversationId: this.conversationId, message: text })
@@ -653,6 +823,23 @@
 	.record-text { font-size: 23rpx; color: #6b7280; }
 
 	.chat-scroll { flex: 1; height: 0; }
+	.handoff-banner {
+		display: flex; align-items: center; gap: 16rpx;
+		margin: 16rpx 24rpx 0;
+		background: #fff7e6;
+		border: 1rpx solid #f3d19e;
+		border-radius: 18rpx;
+		padding: 18rpx 22rpx;
+	}
+	.hb-main { flex: 1; min-width: 0; }
+	.hb-title { font-size: 27rpx; font-weight: 800; color: #8a5a00; }
+	.hb-sub { margin-top: 6rpx; font-size: 22rpx; color: #7a6a55; line-height: 1.5; }
+	.hb-cancel {
+		flex-shrink: 0;
+		font-size: 22rpx; color: #8a5a00;
+		border: 1rpx solid #e8c98a; border-radius: 999rpx;
+		padding: 10rpx 20rpx; background: #fff;
+	}
 	.chat-inner { padding: 26rpx 24rpx 150rpx; }
 	.msg { display: flex; margin-bottom: 26rpx; align-items: flex-start; }
 	.msg.user { flex-direction: row-reverse; }
@@ -665,11 +852,23 @@
 		overflow: hidden;
 	}
 	.avatar-img { width: 64rpx; height: 64rpx; }
+	.agent-avatar {
+		background: #e6f7ef;
+	}
+	.agent-letter { color: #0b7a53; font-weight: 800; font-size: 28rpx; }
 	.user-avatar {
 		margin-right: 0; margin-left: 14rpx;
 		background: #d9b46a;
 	}
 	.avatar-letter { color: #fff; font-weight: 800; }
+	.msg.system { justify-content: center; margin: 16rpx 0; }
+	.msg.system .bubble-wrap { max-width: 640rpx; }
+	.msg.system .bubble {
+		background: #eef0f4; box-shadow: none; border-radius: 999rpx;
+		padding: 10rpx 24rpx;
+	}
+	.msg.system .answer { font-size: 22rpx; color: #6b7280; }
+	.msg.system .copy-line { display: none; }
 	.bubble-wrap { max-width: 600rpx; }
 	.msg.user .bubble-wrap { max-width: 540rpx; }
 	.bubble {

@@ -65,17 +65,17 @@
 			</view>
 
 			<view class="duo">
-				<view class="duo-card" @click="notReady('直播')">
-					<view class="duo-head">真香直播 <text class="red">9468 观看</text></view>
-					<view class="duo-img duo-live">🍲</view>
-					<view class="duo-title">后厨现炒 · 牛蛙双人餐</view>
-					<view class="duo-price">¥46 <text class="del">¥68</text></view>
+				<view class="duo-card" @click="goSoon('live', '平台直播')">
+					<view class="duo-head">平台直播 <text class="red">9468 观看</text></view>
+					<view class="duo-img duo-live">🥗</view>
+					<view class="duo-title">轻食研究所 · 低卡轻食碗</view>
+					<view class="duo-price">¥18 <text class="del">¥26</text></view>
 				</view>
 				<view class="duo-card" @click="goSoon('group', '特价团')">
 					<view class="duo-head">特价团 <text class="red">天天低价</text></view>
-					<view class="duo-img duo-tea">🧋</view>
-					<view class="duo-title">瑞幸咖啡 · 爆款饮品</view>
-					<view class="duo-price">¥8.9 <text class="del">¥18</text></view>
+					<view class="duo-img duo-tea">☕</view>
+					<view class="duo-title">晨光咖啡 · 生椰拿铁</view>
+					<view class="duo-price">¥15.9 <text class="del">¥18</text></view>
 				</view>
 			</view>
 
@@ -93,17 +93,39 @@
 
 			<view class="sec-head">
 				<text class="sec-title">附近好店</text>
-				<text class="sec-more" @click="goSoon('group', '附近好店')">全部 →</text>
+				<text class="sec-more" @click="goDelivery">{{ stores.length ? stores.length + ' 家 · 全部 →' : '全部 →' }}</text>
 			</view>
-			<view class="store" @click="goDelivery">
-				<view class="store-thumb">🍲</view>
-				<view class="store-info">
-					<view class="store-name">真香小馆 · 金山店 <text class="score">4.8</text></view>
-					<view class="store-meta">月售 1200+ · 1.2km · 约 28 分钟
-						<text class="store-review" @click.stop="goReviews">评价 4.8 ›</text>
+			<scroll-view v-if="storeTypes.length > 1" class="type-scroll" scroll-x>
+				<view class="type-chips">
+					<view
+						v-for="t in storeTypes"
+						:key="t"
+						class="type-chip"
+						:class="{ active: activeType === t }"
+						@click="activeType = t"
+					>
+						{{ t }}
 					</view>
+				</view>
+			</scroll-view>
+			<view v-if="!hasToken" class="store-empty">登录后查看附近好店</view>
+			<view v-else-if="storeLoading" class="store-empty">正在发现附近门店…</view>
+			<view v-else-if="!filteredStores.length" class="store-empty">当前业态暂无营业门店</view>
+			<view v-for="s in filteredStores" :key="s.id" class="store" @click="chooseStore(s)">
+				<view class="store-thumb" :style="{ background: storeBg(s) }">{{ storeIcon(s) }}</view>
+				<view class="store-info">
+					<view class="store-name-row">
+						<text class="store-name">{{ s.name }}</text>
+						<text class="store-biz" :class="s.businessStatus === 1 ? 'open' : 'closed'">
+							{{ s.businessStatus === 1 ? '营业中' : '休息中' }}
+						</text>
+					</view>
+					<view class="store-meta">{{ s.storeType || '附近门店' }} · {{ s.merchantName || '独立商户' }}</view>
+					<view class="store-desc">{{ s.description || s.address }}</view>
 					<view class="store-tags">
-						<text>川湘菜</text><text>下饭</text><text class="purple">AI 推荐</text>
+						<text>起送 ¥{{ s.minDeliveryAmount || 0 }}</text>
+						<text>配送 ¥{{ s.deliveryFee || 0 }}</text>
+						<text>{{ s.openTime || '10:00' }}-{{ s.closeTime || '22:00' }}</text>
 					</view>
 				</view>
 			</view>
@@ -130,17 +152,11 @@
 				<text class="sec-more" @click="goDelivery">更多 →</text>
 			</view>
 			<view class="guess-grid">
-				<view class="guess-card" @click="goDelivery">
-					<view class="guess-img guess-a">🥘</view>
-					<view class="guess-name">牛蛙双人餐</view>
-					<view class="guess-meta">真香小馆 · 1.2km</view>
-					<view class="guess-price">¥98 <text class="del">¥168</text></view>
-				</view>
-				<view class="guess-card" @click="goDelivery">
-					<view class="guess-img guess-b">🥗</view>
-					<view class="guess-name">轻食四人餐</view>
-					<view class="guess-meta">轻食研究所 · 0.8km</view>
-					<view class="guess-price">¥168 <text class="del">¥268</text></view>
+				<view v-for="(s, i) in guessStores" :key="s.id" class="guess-card" @click="chooseStore(s)">
+					<view class="guess-img" :class="i % 2 === 0 ? 'guess-a' : 'guess-b'">{{ storeIcon(s) }}</view>
+					<view class="guess-name">{{ s.name }}</view>
+					<view class="guess-meta">{{ s.storeType || '门店' }} · {{ s.merchantName || '独立商户' }}</view>
+					<view class="guess-price">¥{{ s.minDeliveryAmount || 0 }} 起送</view>
 				</view>
 			</view>
 
@@ -153,6 +169,7 @@
 
 <script>
 	import TabBar from '@/components/TabBar.vue'
+	import { request } from '@/utils/request.js'
 
 	export default {
 		components: { TabBar },
@@ -160,6 +177,10 @@
 			return {
 				statusBarHeight: 0,
 				keyword: '',
+				hasToken: false,
+				storeLoading: false,
+				stores: [],
+				activeType: '全部',
 				services: [
 					{ key: 'delivery', icon: '/static/home/3d/takeaway-cup.png', label: '外卖' },
 					{ key: 'group', icon: '/static/home/3d/gift.png', label: '团购', badge: '券' },
@@ -180,11 +201,107 @@
 				]
 			}
 		},
+		computed: {
+			storeTypes() {
+				const types = []
+				this.stores.forEach((s) => {
+					if (s.storeType && types.indexOf(s.storeType) < 0) types.push(s.storeType)
+				})
+				return ['全部'].concat(types)
+			},
+			filteredStores() {
+				if (this.activeType === '全部') return this.stores
+				return this.stores.filter((s) => s.storeType === this.activeType)
+			},
+			guessStores() {
+				const multi = this.stores.filter((s) => s.merchantName && s.merchantName !== '真香餐饮管理有限公司')
+				const picked = multi.length ? multi : this.stores
+				return picked.slice(0, 4)
+			}
+		},
 		onLoad() {
 			const info = uni.getSystemInfoSync()
 			this.statusBarHeight = info.statusBarHeight || 0
 		},
+		onShow() {
+			this.hasToken = !!uni.getStorageSync('token')
+			if (this.hasToken) this.loadStores()
+			else {
+				this.stores = []
+				this.storeLoading = false
+			}
+		},
 		methods: {
+			async loadStores() {
+				this.storeLoading = true
+				try {
+					const res = await request({ url: '/user/store/list', method: 'GET' })
+					this.stores = (res && res.data) || []
+					if (this.activeType !== '全部' && !this.storeTypes.includes(this.activeType)) {
+						this.activeType = '全部'
+					}
+				} catch (e) {
+					this.stores = []
+				} finally {
+					this.storeLoading = false
+				}
+			},
+			storeIcon(s) {
+				const t = (s.storeType || '') + (s.name || '')
+				if (/咖啡/.test(t)) return '☕'
+				if (/茶|奶茶/.test(t)) return '🧋'
+				if (/水果|鲜果/.test(t)) return '🍉'
+				if (/便利/.test(t)) return '🏪'
+				if (/汉堡|快餐/.test(t)) return '🍔'
+				if (/轻食|沙拉/.test(t)) return '🥗'
+				return '🍲'
+			},
+			storeBg(s) {
+				const t = (s.storeType || '') + (s.name || '')
+				if (/咖啡/.test(t)) return 'linear-gradient(135deg, #e8d5c4, #bf8f6a)'
+				if (/茶|奶茶/.test(t)) return 'linear-gradient(135deg, #ffe0c2, #ffad7a)'
+				if (/水果|鲜果/.test(t)) return 'linear-gradient(135deg, #ffd7d7, #ff9b9b)'
+				if (/便利/.test(t)) return 'linear-gradient(135deg, #d7e9ff, #8fbdf2)'
+				if (/汉堡|快餐/.test(t)) return 'linear-gradient(135deg, #ffe0b5, #ff9d5c)'
+				if (/轻食|沙拉/.test(t)) return 'linear-gradient(135deg, #dff3e4, #a9dfbd)'
+				return 'linear-gradient(135deg, #ffd9a8, #ff9d5c)'
+			},
+			async chooseStore(s) {
+				if (!uni.getStorageSync('token')) {
+					uni.navigateTo({ url: '/pages/login/index' })
+					return
+				}
+				const oldStoreId = uni.getStorageSync('currentStoreId')
+				if (oldStoreId && Number(oldStoreId) !== Number(s.id)) {
+					try {
+						const res = await request({
+							url: '/user/shoppingCart/list',
+							method: 'GET',
+							params: { storeId: oldStoreId }
+						})
+						const items = (res && res.data) || []
+						if (items.length) {
+							const confirm = await new Promise((resolve) => {
+								uni.showModal({
+									title: '切换门店',
+									content: `购物车里还有 ${items.length} 件商品，属于当前门店。切换后只显示新门店购物车，原门店购物车仍会保留。`,
+									confirmText: '继续切换',
+									cancelText: '留在本店',
+									success: (r) => resolve(r.confirm),
+									fail: () => resolve(false)
+								})
+							})
+							if (!confirm) return
+						}
+					} catch (e) {
+						// 旧购物车读取失败时不阻塞切换
+					}
+				}
+				uni.setStorageSync('currentStoreId', s.id)
+				uni.setStorageSync('currentStoreName', s.name)
+				uni.setStorageSync('currentStoreData', s)
+				uni.reLaunch({ url: `/pages/index/index?storeId=${s.id}` })
+			},
 			goReviews() {
 				uni.navigateTo({ url: '/pages/review/feed' })
 			},
@@ -403,6 +520,29 @@
 	.scene-e { font-size: 34rpx; }
 	.scene-name { font-size: 23rpx; font-weight: 800; margin-top: 6rpx; }
 	.scene-sub { font-size: 18rpx; color: #9aa0aa; margin-top: 4rpx; }
+	.type-scroll { white-space: nowrap; margin-bottom: 14rpx; }
+	.type-scroll ::-webkit-scrollbar { display: none; }
+	.type-chips { display: flex; gap: 12rpx; }
+	.type-chip {
+		display: inline-block;
+		padding: 10rpx 24rpx;
+		border-radius: 999rpx;
+		background: #fff;
+		color: #6b7280;
+		font-size: 22rpx;
+		font-weight: 700;
+		flex: none;
+	}
+	.type-chip.active { background: #ffc200; color: #1f2430; }
+	.store-empty {
+		background: #fff;
+		border-radius: 24rpx;
+		padding: 56rpx 0;
+		text-align: center;
+		color: #9aa0aa;
+		font-size: 22rpx;
+		margin-bottom: 14rpx;
+	}
 	.store {
 		background: #fff;
 		border-radius: 24rpx;
@@ -423,11 +563,29 @@
 		flex: none;
 	}
 	.store-info { flex: 1; min-width: 0; }
-	.store-name { font-size: 27rpx; font-weight: 900; }
+	.store-name-row { display: flex; align-items: center; gap: 12rpx; }
+	.store-name { font-size: 27rpx; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.store-biz {
+		font-size: 17rpx;
+		padding: 3rpx 10rpx;
+		border-radius: 999rpx;
+		flex: none;
+		font-weight: 700;
+	}
+	.store-biz.open { color: #0e9f6e; background: #e6f8f0; }
+	.store-biz.closed { color: #9aa0aa; background: #f1f2f5; }
 	.score { color: #ff7a00; font-size: 24rpx; margin-left: 6rpx; }
 	.store-meta { font-size: 20rpx; color: #7b8190; margin-top: 7rpx; }
+	.store-desc {
+		font-size: 20rpx;
+		color: #6b7280;
+		margin-top: 6rpx;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
 	.store-review { color: #c47b00; margin-left: 12rpx; }
-	.store-tags { display: flex; gap: 8rpx; margin-top: 9rpx; }
+	.store-tags { display: flex; flex-wrap: wrap; gap: 8rpx; margin-top: 9rpx; }
 	.store-tags text {
 		font-size: 17rpx;
 		color: #8a5a00;
@@ -472,8 +630,8 @@
 	.review-stars { color: #ffb300; font-size: 17rpx; margin-left: 8rpx; }
 	.review-time { margin-left: auto; color: #b2b6bf; font-size: 17rpx; }
 	.review-text { font-size: 21rpx; color: #5b6170; line-height: 1.6; margin-top: 8rpx; }
-	.guess-grid { display: flex; gap: 14rpx; }
-	.guess-card { flex: 1; background: #fff; border-radius: 22rpx; padding: 12rpx; }
+	.guess-grid { display: flex; flex-wrap: wrap; gap: 14rpx; }
+	.guess-card { width: calc(50% - 7rpx); background: #fff; border-radius: 22rpx; padding: 12rpx; box-sizing: border-box; }
 	.guess-img {
 		height: 120rpx;
 		border-radius: 16rpx;

@@ -515,6 +515,21 @@ export const aiConversations = () =>
 export const aiHistory = (conversationId) =>
 	request({ url: '/user/ai/history/' + conversationId, method: 'GET', params: { storeId: aiStoreId() } })
 
+export const aiHandoffRequest = (data) =>
+	request({ url: '/user/ai/handoff/request', method: 'POST', params: { ...data, storeId: aiStoreId() } })
+
+export const aiHandoffStatus = (conversationId) =>
+	request({ url: '/user/ai/handoff/status', method: 'GET', params: { conversationId, storeId: aiStoreId() } })
+
+export const aiHandoffCancel = (data) =>
+	request({ url: '/user/ai/handoff/cancel', method: 'POST', params: data })
+
+export const aiHandoffMessage = (data) =>
+	request({ url: '/user/ai/handoff/message', method: 'POST', params: data })
+
+export const aiHandoffMessages = (conversationId, afterId = 0) =>
+	request({ url: '/user/ai/handoff/messages', method: 'GET', params: { conversationId, afterId } })
+
 export const userCaptcha = () =>
 	request({ url: '/user/user/captcha', method: 'GET' })
 // 用户退款申请与状态

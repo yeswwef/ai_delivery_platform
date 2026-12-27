@@ -39,6 +39,7 @@ import com.sky.mapper.DishMapper;
 import com.sky.mapper.SetmealMapper;
 import com.sky.mapper.ShoppingCartMapper;
 import com.sky.service.AiService;
+import com.sky.service.HandoffService;
 import com.sky.service.OrderService;
 import com.sky.service.StoreQueryService;
 import com.sky.vo.OrderSubmitVO;
@@ -117,6 +118,9 @@ public class AiServiceImpl implements AiService {
     private OrderService orderService;
 
     @Autowired
+    private HandoffService handoffService;
+
+    @Autowired
     private ChatMemory chatMemory;
 
     private final ObjectMapper objectMapper = new ObjectMapper()
@@ -155,6 +159,10 @@ public class AiServiceImpl implements AiService {
         AiConversation conversation = resolveConversation(userId, dto.getConversationId(), message, requestedStoreId);
         Long storeId = conversation.getStoreId() != null ? conversation.getStoreId()
                 : (requestedStoreId == null ? 1L : requestedStoreId);
+        Map<String, Object> handoffIntercept = handoffService.intercept(userId, storeId, conversation, message);
+        if (handoffIntercept != null) {
+            return handoffIntercept;
+        }
 
         // 用户只回一个门店名时：上一轮 AI 在要门店（pendingQuestion），或上一轮本来就是
         // 菜单/配餐类问题（lastQuestion），都按该门店复答原问题，而不是改答门店介绍。
@@ -245,6 +253,10 @@ public class AiServiceImpl implements AiService {
         AiConversation conversation = resolveConversation(userId, dto.getConversationId(), message, requestedStoreId);
         Long storeId = conversation.getStoreId() != null ? conversation.getStoreId()
                 : (requestedStoreId == null ? 1L : requestedStoreId);
+        Map<String, Object> handoffIntercept = handoffService.intercept(userId, storeId, conversation, message);
+        if (handoffIntercept != null) {
+            return handoffIntercept;
+        }
         List<AiMessage> history = aiMapper.listMessages(conversation.getId());
         List<AiMessage> memoryHistory = memoryHistory(conversation.getId());
         if (!memoryHistory.isEmpty()) {
@@ -814,6 +826,20 @@ public class AiServiceImpl implements AiService {
         if (routed == null || routed.getAnswer() == null || routed.getAnswer().trim().isEmpty()) {
             return null;
         }
+        // AI 到达边界（HANDOFF / 校验失败 / 多 Agent 失败 / 兜底话术）时真正落人工工单
+        Map<String, Object> autoHandoff = handoffService.autoHandoff(conversation, userId, storeId,
+                route.getRoute(), routed.getMeta(), routed.getAnswer());
+        if (autoHandoff != null) {
+            routed.setAnswer("已为你转接人工客服，正在等待客服接入。人工客服接入后会在当前会话回复你。");
+            routed.setProducts(new ArrayList<>());
+            routed.setSources(new ArrayList<>());
+            routed.setHandler("handoffToHuman");
+            Map<String, Object> handoffMeta = routed.getMeta() == null
+                    ? new LinkedHashMap<>() : new LinkedHashMap<>(routed.getMeta());
+            handoffMeta.put("handoff", autoHandoff);
+            routed.setMeta(handoffMeta);
+        }
+        String effectiveRoute = autoHandoff != null ? "HANDOFF" : route.getRoute();
         // 补槽复答时带上门店前缀，持久化与前端展示保持一致。
         if (answerPrefix != null && !answerPrefix.isEmpty()) {
             routed.setAnswer(answerPrefix + routed.getAnswer());
@@ -828,7 +854,7 @@ public class AiServiceImpl implements AiService {
         List<Map<String, Object>> sources = routed.getSources() == null ? new ArrayList<>() : routed.getSources();
         List<Map<String, Object>> traces = routed.getTraces() == null ? new ArrayList<>() : routed.getTraces();
         // 评测与前端都通过 toolCalls 读取工具名；RAG/转人工没有真实工具调用时补一条协议 trace。
-        if (traces.isEmpty() && ("RAG".equalsIgnoreCase(route.getRoute()) || "HANDOFF".equalsIgnoreCase(route.getRoute()))) {
+        if (traces.isEmpty() && ("RAG".equalsIgnoreCase(effectiveRoute) || "HANDOFF".equalsIgnoreCase(effectiveRoute))) {
             Map<String, Object> synthetic = new LinkedHashMap<>();
             synthetic.put("name", routed.getHandler());
             synthetic.put("status", "SUCCESS");
@@ -836,12 +862,15 @@ public class AiServiceImpl implements AiService {
         }
         String routedIntent = routedIntent(route, message);
         // ToolHandler 的门店菜单复用 searchMenu；评测/前端对外统一标成 menu。
-        if ("TOOL".equalsIgnoreCase(route.getRoute()) && "searchMenu".equals(routed.getHandler())) {
+        if ("TOOL".equalsIgnoreCase(effectiveRoute) && "searchMenu".equals(routed.getHandler())) {
             routedIntent = "menu";
+        }
+        if (autoHandoff != null) {
+            routedIntent = "handoff";
         }
         Map<String, Object> meta = routed.getMeta() == null ? new LinkedHashMap<>() : routed.getMeta();
         meta.put("intent", routedIntent);
-        meta.put("route", route.getRoute());
+        meta.put("route", effectiveRoute);
         meta.put("products", products);
         meta.put("handler", routed.getHandler());
 
@@ -878,7 +907,7 @@ public class AiServiceImpl implements AiService {
             verifyIssues = verifyIssues.substring(0, 500);
         }
         AiRun run = AiRun.builder()
-                .route(route.getRoute())
+                .route(effectiveRoute)
                 .routeConfidence(route.getConfidence())
                 .handler(routed.getHandler())
                 .routeReason(route.getReason())
@@ -891,7 +920,7 @@ public class AiServiceImpl implements AiService {
                 .toolName(routed.getHandler())
                 .mode(llmClient.enabled() ? "llm" : "local")
                 .model(llmClient.enabled() ? "deepseek-chat" : "local-template")
-                .ragUsed("RAG".equalsIgnoreCase(route.getRoute()) ? 1 : 0)
+                .ragUsed("RAG".equalsIgnoreCase(effectiveRoute) ? 1 : 0)
                 .toolCount(traces.size())
                 .latencyMs(latency)
                 .firstTokenMs(0)
@@ -919,12 +948,15 @@ public class AiServiceImpl implements AiService {
         result.put("products", products);
         result.put("toolCalls", traces);
         result.put("tool", routed.getHandler());
-        result.put("route", route.getRoute());
+        result.put("route", effectiveRoute);
         result.put("handler", routed.getHandler());
-        result.put("mode", llmClient.enabled() ? "llm" : "local");
+        result.put("mode", autoHandoff != null ? "handoff" : (llmClient.enabled() ? "llm" : "local"));
         Object confirm = meta.get("confirm");
         if (confirm != null) {
             result.put("confirm", confirm);
+        }
+        if (autoHandoff != null) {
+            result.put("handoff", autoHandoff);
         }
         return result;
     }
@@ -1242,6 +1274,15 @@ public class AiServiceImpl implements AiService {
         AiConversation conversation = resolveConversation(userId, dto.getConversationId(), message, requestedStoreId);
         Long storeId = conversation.getStoreId() != null ? conversation.getStoreId()
                 : (requestedStoreId == null ? 1L : requestedStoreId);
+        Map<String, Object> handoffIntercept = handoffService.intercept(userId, storeId, conversation, message);
+        if (handoffIntercept != null) {
+            String handoffAnswer = handoffIntercept.get("answer") == null
+                    ? "" : String.valueOf(handoffIntercept.get("answer"));
+            if (onDelta != null && !handoffAnswer.isEmpty()) {
+                onDelta.accept(handoffAnswer);
+            }
+            return handoffIntercept;
+        }
         // 新问题开始：上一轮挂起的“待补门店”失效（门店名本身走同步分支，不会到这里）。
         clearPendingStoreQuestion(conversation.getId());
 
@@ -1286,10 +1327,17 @@ public class AiServiceImpl implements AiService {
             log.info("AI 挂起待补门店的问题：{}", message);
         }
 
+        Map<String, Object> autoHandoff = handoffService.autoHandoff(conversation, userId, storeId,
+                shadowRoute == null ? "DIRECT" : shadowRoute.getRoute(), null, answer.toString());
         AiMessage assistant = new AiMessage();
         assistant.setConversationId(conversation.getId());
         assistant.setRole("assistant");
         assistant.setContent(answer.toString());
+        if (autoHandoff != null) {
+            Map<String, Object> meta = new LinkedHashMap<>();
+            meta.put("handoff", autoHandoff);
+            assistant.setMetaJson(toJson(meta));
+        }
         aiMapper.insertMessage(assistant);
         aiMapper.touchConversation(conversation.getId());
         saveLastQuestion(conversation.getId(), message, "agent");
@@ -1303,7 +1351,7 @@ public class AiServiceImpl implements AiService {
                 .conversationId(conversation.getId())
                 .messageId(assistant.getId())
                 .userId(userId)
-                .intent("agent")
+                .intent(autoHandoff != null ? "handoff" : "agent")
                 .toolName("agent")
                 .mode("llm")
                 .model("deepseek-chat")
@@ -1338,7 +1386,11 @@ public class AiServiceImpl implements AiService {
         result.put("cart", collected.cart);
         result.put("order", collected.order);
         result.put("sources", new ArrayList<>());
-        result.put("mode", "llm");
+        result.put("mode", autoHandoff != null ? "handoff" : "llm");
+        if (autoHandoff != null) {
+            result.put("handoff", autoHandoff);
+            result.put("intent", "handoff");
+        }
         return result;
     }
 

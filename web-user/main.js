@@ -1,7 +1,8 @@
 // #ifdef H5
 // 桌面浏览器自动进入手机壳预览，避免把 750rpx 的移动页硬拉成宽屏
 if (window.self === window.top && window.innerWidth > 480 && !/[?&]embed=1/.test(location.search)) {
-  location.replace('/static/pc.html')
+  var pcBase = location.pathname.indexOf('/user/') === 0 ? '/user' : ''
+  location.replace(pcBase + '/static/pc.html')
 }
 // #endif
 

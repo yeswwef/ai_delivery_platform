@@ -21,6 +21,11 @@ public class StoreVO implements Serializable {
     private String name;
     private String address;
     private String district;
+    private String phone;
+    private String description;
+    private String storeType;
+    /** 所属商户名称，平台多商家展示用 */
+    private String merchantName;
     private BigDecimal lng;
     private BigDecimal lat;
     /** 距用户直线距离，米；未授权定位时为空 */

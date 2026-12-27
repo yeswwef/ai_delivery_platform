@@ -25,9 +25,18 @@ public interface AiMapper {
 
     void touchConversation(@Param("id") Long id);
 
+    @org.apache.ibatis.annotations.Update("update ai_conversation set mode = #{mode}, handoff_ticket_id = #{handoffTicketId}, " +
+            "updated_at = now() where id = #{id}")
+    int updateConversationHandoff(@Param("id") Long id, @Param("mode") String mode,
+                                  @Param("handoffTicketId") Long handoffTicketId);
+
     void insertMessage(AiMessage message);
 
     List<AiMessage> listMessages(@Param("conversationId") Long conversationId);
+
+    List<AiMessage> listMessagesAfter(@Param("conversationId") Long conversationId,
+                                      @Param("afterId") Long afterId,
+                                      @Param("limit") int limit);
 
     void saveSlot(@Param("conversationId") Long conversationId,
                   @Param("slotKey") String slotKey,

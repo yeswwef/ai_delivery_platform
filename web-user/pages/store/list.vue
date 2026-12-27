@@ -9,7 +9,7 @@
 		</view>
 
 		<view class="tip">
-			<text>当前为演示门店，请手动选择后进店</text>
+			<text>平台已接入多家商户，请选择要下单的门店</text>
 		</view>
 
 		<view v-if="loading" class="empty">门店加载中…</view>
@@ -25,7 +25,8 @@
 						</text>
 					</view>
 				</view>
-				<text class="addr">{{ s.address }}</text>
+				<view class="biz-line">{{ s.storeType || '附近门店' }} · {{ s.merchantName || '独立商户' }}</view>
+				<text class="addr">{{ s.description || s.address }}</text>
 				<view class="store-meta">
 					<text>起送 ¥{{ s.minDeliveryAmount || 0 }}</text>
 					<text>配送 ¥{{ s.deliveryFee || 0 }}</text>
@@ -235,6 +236,7 @@
 		color: #f5a623;
 		font-weight: 700;
 	}
+	.biz-line { font-size: 21rpx; color: #8a5a00; margin-top: 8rpx; font-weight: 700; }
 	.addr {
 		display: block;
 		margin-top: 12rpx;

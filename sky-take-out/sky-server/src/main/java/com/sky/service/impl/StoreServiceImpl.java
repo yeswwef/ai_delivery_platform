@@ -2,7 +2,9 @@ package com.sky.service.impl;
 
 import com.sky.context.BaseContext;
 import com.sky.entity.Store;
+import com.sky.entity.Merchant;
 import com.sky.exception.StoreAccessException;
+import com.sky.mapper.MerchantMapper;
 import com.sky.mapper.StoreAccountMapper;
 import com.sky.mapper.StoreMapper;
 import com.sky.service.StoreService;
@@ -24,6 +26,7 @@ public class StoreServiceImpl implements StoreService {
 
     private final StoreMapper storeMapper;
     private final StoreAccountMapper storeAccountMapper;
+    private final MerchantMapper merchantMapper;
 
     @Override
     public Store getById(Long id) {
@@ -60,9 +63,17 @@ public class StoreServiceImpl implements StoreService {
         List<Store> stores = storeMapper.listActive();
         List<StoreVO> result = new ArrayList<>();
         DateTimeFormatter timeFormat = DateTimeFormatter.ofPattern("HH:mm");
+        Map<Long, String> merchantNameCache = new HashMap<>();
         for (Store store : stores) {
             StoreVO vo = new StoreVO();
             BeanUtils.copyProperties(store, vo);
+            if (store.getMerchantId() != null) {
+                String merchantName = merchantNameCache.computeIfAbsent(store.getMerchantId(), mid -> {
+                    Merchant merchant = merchantMapper.getById(mid);
+                    return merchant == null ? null : merchant.getName();
+                });
+                vo.setMerchantName(merchantName);
+            }
             vo.setOpenTime(store.getOpenTime() == null ? null : store.getOpenTime().format(timeFormat));
             vo.setCloseTime(store.getCloseTime() == null ? null : store.getCloseTime().format(timeFormat));
             // 虚拟门店：不做定位与距离判断，列表仅展示门店基础信息
@@ -128,6 +139,8 @@ public class StoreServiceImpl implements StoreService {
         }
         if (store.getName() == null || store.getName().trim().isEmpty()) store.setName(old.getName());
         if (store.getAddress() == null || store.getAddress().trim().isEmpty()) store.setAddress(old.getAddress());
+        if (store.getDescription() == null) store.setDescription(old.getDescription());
+        if (store.getStoreType() == null) store.setStoreType(old.getStoreType());
         if (store.getPhone() == null) store.setPhone(old.getPhone());
         if (store.getProvince() == null) store.setProvince(old.getProvince());
         if (store.getCity() == null) store.setCity(old.getCity());
