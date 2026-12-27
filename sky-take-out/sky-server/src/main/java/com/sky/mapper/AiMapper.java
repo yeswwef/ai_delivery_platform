@@ -34,6 +34,8 @@ public interface AiMapper {
 
     List<AiMessage> listMessages(@Param("conversationId") Long conversationId);
 
+    List<AiMessage> listMessagesAll(@Param("conversationId") Long conversationId);
+
     List<AiMessage> listMessagesAfter(@Param("conversationId") Long conversationId,
                                       @Param("afterId") Long afterId,
                                       @Param("limit") int limit);

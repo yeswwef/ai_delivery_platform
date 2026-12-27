@@ -64,8 +64,11 @@
     handoffUi = null;
     if (ui.pollTimer) clearInterval(ui.pollTimer);
     if (ui.hbTimer) clearInterval(ui.hbTimer);
+    if (ui.wsRetry) clearTimeout(ui.wsRetry);
+    if (ui.ws) { try { ui.ws.onclose = null; ui.ws.close(); } catch (e) {} }
     window.handoffOpenTicket = undefined;
     window.handoffAccept = undefined;
+    window.handoffTransfer = undefined;
     if (sendOffline && ui.online) {
       api('/handoff/agent/offline', { method: 'POST' }).catch(() => {});
     }
@@ -481,7 +484,13 @@
       tickets: [],
       me: me,
       pollTimer: null,
-      hbTimer: null
+      hbTimer: null,
+      ws: null,
+      wsConnected: false,
+      wsRetry: null,
+      detail: null,
+      history: { keyword: '', status: '', rating: '', page: 1, size: 20, total: 0 },
+      transferBusy: false
     };
     handoffUi = ui;
     $('#view').innerHTML = `
@@ -505,8 +514,32 @@
             <button class="ho-tab on" data-box="waiting">等待接入</button>
             <button class="ho-tab" data-box="mine">我的会话</button>
             <button class="ho-tab" data-box="closed">已结束</button>
+            <button class="ho-tab" data-box="history">历史查询</button>
+          </div>
+          <div class="ho-hist" id="hoHist" style="display:none">
+            <input id="hoHistKeyword" placeholder="单号 / 用户 / 门店 / 消息关键词">
+            <div class="ho-hist-row">
+              <select id="hoHistStatus">
+                <option value="">全部状态</option>
+                <option value="WAITING">待接入</option>
+                <option value="ACTIVE">进行中</option>
+                <option value="CLOSED">已结束</option>
+              </select>
+              <select id="hoHistRating">
+                <option value="">全部评价</option>
+                <option value="SATISFIED">满意</option>
+                <option value="UNSATISFIED">不满意</option>
+                <option value="UNRATED">未评价</option>
+              </select>
+              <button class="btn sm" id="hoHistSearch">查询</button>
+            </div>
           </div>
           <div class="ho-list" id="hoList"><div class="empty">加载中…</div></div>
+          <div class="ho-pager" id="hoPager" style="display:none">
+            <button class="btn sm ghost" id="hoPrev">上一页</button>
+            <span id="hoPageInfo"></span>
+            <button class="btn sm ghost" id="hoNext">下一页</button>
+          </div>
         </div>
         <div class="card ho-chat">
           <div class="ho-chat-head" id="hoChatHead"><div class="muted">选择左侧工单开始会话</div></div>
@@ -519,6 +552,7 @@
         </div>
       </div>`;
     const statusLabel = { WAITING: '待接入', ACTIVE: '进行中', CLOSED: '已结束' };
+    const ratingLabel = { SATISFIED: '满意', UNSATISFIED: '不满意' };
     const roleLabel = { user: '用户', assistant: 'AI 管家', agent: '客服', system: '系统' };
     const triggerLabel = { USER_KEYWORD: '用户要求转人工', USER_REQUEST: '用户点击转人工', AI_BOUNDARY: 'AI 到达边界', VERIFY_FAILED: '答案校验未通过', WORKFLOW_FAILED: '复杂任务失败' };
     const knownMineIds = new Set();
@@ -543,34 +577,65 @@
       const el = $('#hoList');
       if (!el) return;
       document.querySelectorAll('.ho-tab').forEach(b => b.classList.toggle('on', b.dataset.box === ui.box));
+      syncHistoryUi();
       if (!ui.tickets.length) {
-        el.innerHTML = `<div class="empty">${ui.box === 'waiting' ? '暂无等待接入的工单' : ui.box === 'mine' ? '暂无进行中的会话' : '暂无已结束会话'}</div>`;
+        el.innerHTML = `<div class="empty">${ui.box === 'waiting' ? '暂无等待接入的工单' : ui.box === 'mine' ? '暂无进行中的会话' : ui.box === 'history' ? '暂无符合条件的记录' : '暂无已结束会话'}</div>`;
         return;
       }
       el.innerHTML = ui.tickets.map(t => {
         const st = t.status || '';
         const cls = st === 'WAITING' ? 'yellow' : st === 'ACTIVE' ? 'green' : '';
+        const rateText = st === 'CLOSED' ? (t.rating ? (ratingLabel[t.rating] || t.rating) : '未评价') : '';
+        const rateCls = t.rating === 'SATISFIED' ? 'green' : t.rating === 'UNSATISFIED' ? 'red' : '';
         return `<div class="ho-item ${ui.activeId === t.id ? 'on' : ''}" onclick="handoffOpenTicket(${Number(t.id)})">
           <div class="ho-item-top"><b>#${esc(t.id)} ${esc(t.userName || ('用户' + (t.userId || '-'))) }</b>
             <span class="tag ${cls}">${statusLabel[st] || esc(st)}</span></div>
-          <div class="ho-item-sub">${esc(t.storeName || ('门店 ' + (t.storeId || '-'))) } · ${esc(triggerLabel[t.triggerType] || t.triggerType || '-')}</div>
+          <div class="ho-item-sub">${esc(t.storeName || ('门店 ' + (t.storeId || '-'))) } · ${esc(triggerLabel[t.triggerType] || t.triggerType || '-')}${t.agentName ? ' · 客服 ' + esc(t.agentName) : ''}</div>
           <div class="ho-item-msg">${esc(t.lastMessage || t.triggerReason || '暂无消息')}</div>
-          <div class="ho-item-time">${fmt(t.createdAt)}</div>
+          <div class="ho-item-time">${fmt(t.createdAt)}${rateText ? ' <span class="tag ' + rateCls + '">' + rateText + '</span>' : ''}</div>
         </div>`;
       }).join('');
+    }
+    function syncHistoryUi() {
+      const hist = $('#hoHist'); const pager = $('#hoPager');
+      if (hist) hist.style.display = ui.box === 'history' ? 'block' : 'none';
+      if (pager) pager.style.display = ui.box === 'history' ? 'flex' : 'none';
+      if (ui.box === 'history') {
+        const total = ui.history.total || 0;
+        const size = ui.history.size || 20;
+        const pages = Math.max(1, Math.ceil(total / size));
+        const info = $('#hoPageInfo'); if (info) info.textContent = `第 ${ui.history.page} / ${pages} 页 · 共 ${total} 条`;
+        const prev = $('#hoPrev'), next = $('#hoNext');
+        if (prev) prev.disabled = ui.history.page <= 1;
+        if (next) next.disabled = ui.history.page >= pages;
+      }
+    }
+    function clearChat() {
+      const head = $('#hoChatHead'); const body = $('#hoChatBody'); const comp = $('#hoComposer');
+      if (head) head.innerHTML = '<div class="muted">选择左侧工单开始会话</div>';
+      if (body) body.innerHTML = '<div class="empty">暂未选择工单</div>';
+      if (comp) comp.style.display = 'none';
+      ui.detail = null;
     }
 
     function renderChat(data) {
       if (!data || !data.ticket) return;
+      ui.detail = data;
       const t = data.ticket;
       const st = t.status || '';
       const head = $('#hoChatHead');
       if (head) {
+        const closedInfo = st === 'CLOSED'
+          ? ` · 客服 ${esc(t.agentName || (t.agentId ? '#' + t.agentId : '-'))} · 结束原因：${esc(t.closeReason || '-')} · 评价：${t.rating ? (ratingLabel[t.rating] || esc(t.rating)) : '未评价'}${t.ratingComment ? '（' + esc(t.ratingComment) + '）' : ''}`
+          : '';
+        const actions = st === 'WAITING'
+          ? '<button class="btn sm" onclick="handoffAccept()">接入会话</button>'
+          : (st === 'ACTIVE' ? '<div class="toolbar" style="margin:0"><button class="btn sm ghost" onclick="handoffTransfer()">转接其他客服</button></div>' : '');
         head.innerHTML = `<div class="ho-chat-title">
             <div><b>#${esc(t.id)} · ${esc(t.userName || ('用户 ' + (t.userId || '')))}</b>
               <span class="tag ${st === 'WAITING' ? 'yellow' : st === 'ACTIVE' ? 'green' : ''}">${statusLabel[st] || esc(st)}</span>
-              <div class="muted">${esc(t.storeName || '')} · ${esc(triggerLabel[t.triggerType] || t.triggerType || '')} · ${fmt(t.createdAt)}</div></div>
-            ${st === 'WAITING' ? '<button class="btn sm" onclick="handoffAccept()">接入会话</button>' : ''}
+              <div class="muted">${esc(t.storeName || '')} · ${esc(triggerLabel[t.triggerType] || t.triggerType || '')} · ${fmt(t.createdAt)}${closedInfo}</div></div>
+            ${actions}
           </div>`;
       }
       const body = $('#hoChatBody');
@@ -598,6 +663,23 @@
     }
     async function loadBox(quiet) {
       try {
+        if (ui.box === 'history') {
+          const h = ui.history;
+          const params = new URLSearchParams();
+          params.set('page', String(h.page || 1));
+          params.set('size', String(h.size || 20));
+          if (h.keyword) params.set('keyword', h.keyword);
+          if (h.status) params.set('status', h.status);
+          if (h.rating) params.set('rating', h.rating);
+          const res = await api('/handoff/history?' + params.toString());
+          if (!handoffUi) return;
+          ui.tickets = (res && Array.isArray(res.list)) ? res.list : [];
+          ui.history.total = Number((res && res.total) || 0);
+          ui.history.page = Number((res && res.page) || h.page || 1);
+          ui.history.size = Number((res && res.size) || h.size || 20);
+          renderList();
+          return;
+        }
         const list = await api('/handoff/tickets?box=' + encodeURIComponent(ui.box));
         if (!handoffUi) return;
         ui.tickets = Array.isArray(list) ? list : [];
@@ -655,9 +737,89 @@
         }
       } catch (e) {}
     }
-    function startPolling() {
+    function startPolling(interval) {
       if (ui.pollTimer) clearInterval(ui.pollTimer);
-      ui.pollTimer = setInterval(pollRefresh, 3000);
+      ui.pollTimer = setInterval(pollRefresh, interval || 3000);
+    }
+    function connectAgentSocket() {
+      if (!handoffUi || typeof WebSocket === 'undefined') return;
+      const empId = claims.empId || (ui.me && ui.me.employeeId);
+      if (!token || !empId) return;
+      if (ui.ws && (ui.ws.readyState === 0 || ui.ws.readyState === 1)) return;
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      let sock = null;
+      try { sock = new WebSocket(`${proto}://${location.host}/ws/handoff/agent/${empId}?token=${encodeURIComponent(token)}`); } catch (e) { return; }
+      ui.ws = sock;
+      sock.onopen = () => {
+        if (!handoffUi || ui.ws !== sock) return;
+        ui.wsConnected = true;
+        startPolling(15000);
+      };
+      sock.onmessage = (ev) => {
+        if (!handoffUi || ui.ws !== sock) return;
+        handleAgentSocket(ev && ev.data);
+      };
+      sock.onclose = () => {
+        if (!handoffUi || ui.ws !== sock) return;
+        ui.ws = null;
+        ui.wsConnected = false;
+        startPolling(3000);
+        if (ui.wsRetry) clearTimeout(ui.wsRetry);
+        ui.wsRetry = setTimeout(() => { connectAgentSocket(); }, 2000);
+      };
+      sock.onerror = () => {};
+    }
+    async function handleAgentSocket(raw) {
+      let data = null;
+      try { data = JSON.parse(raw); } catch (e) { return; }
+      if (!data || !data.type || !handoffUi) return;
+      const type = data.type;
+      if (type === 'HANDOFF_MESSAGE') {
+        const tid = Number(data.ticketId);
+        if (ui.detail && ui.detail.ticket && Number(ui.detail.ticket.id) === tid && data.message) {
+          const list = Array.isArray(ui.detail.messages) ? ui.detail.messages : [];
+          if (!list.some(m => Number(m.id) === Number(data.message.id))) {
+            list.push(data.message);
+            ui.detail.messages = list;
+            renderChat(ui.detail);
+          }
+        }
+        await loadBox(true);
+      } else if (type === 'HANDOFF_REMINDER') {
+        if (data.message) toast(data.message);
+        await loadDetail(true);
+      } else if (type === 'HANDOFF_UPDATE') {
+        await loadBox(true);
+        if (ui.activeId) await loadDetail(true);
+      } else if (type === 'TICKET_ASSIGNED') {
+        const id = Number(data.ticketId);
+        knownMineIds.add(id);
+        if (id) {
+          ui.box = 'mine';
+          ui.activeId = id;
+          const input = $('#hoInput'); if (input) input.value = '';
+          await loadBox(true);
+          await loadDetail(true);
+          await refreshMe();
+          toast(`有新的转人工会话已分配给你：#${id}`);
+        }
+      } else if (type === 'TICKET_REMOVED') {
+        const id = Number(data.ticketId);
+        knownMineIds.delete(id);
+        if (ui.activeId === id) { ui.activeId = null; clearChat(); }
+        await loadBox(true);
+        await refreshMe();
+      } else if (type === 'TICKET_CLOSED') {
+        const id = Number(data.ticketId);
+        if (ui.activeId === id) { ui.activeId = null; clearChat(); }
+        await loadBox(true);
+        await refreshMe();
+      } else if (type === 'QUEUE_UPDATE') {
+        ui.me.waitingCount = data.waitingCount == null ? ui.me.waitingCount : data.waitingCount;
+        ui.me.onlineAgents = data.onlineAgents == null ? ui.me.onlineAgents : data.onlineAgents;
+        ui.me.availableAgents = data.availableAgents == null ? ui.me.availableAgents : data.availableAgents;
+        updateMe({});
+      }
     }
 
     window.handoffOpenTicket = async (id) => {
@@ -679,6 +841,20 @@
         await refreshMe();
         renderList();
       } catch (e) { toast(e.message); }
+    };
+    window.handoffTransfer = async () => {
+      if (!handoffUi || !ui.activeId || ui.transferBusy) return;
+      if (!confirm('确认将会话转接给其他在线客服？')) return;
+      ui.transferBusy = true;
+      try {
+        await api(`/handoff/tickets/${ui.activeId}/transfer`, { method: 'POST' });
+        toast('已转接给其他在线客服');
+        ui.activeId = null;
+        clearChat();
+        await loadBox(true);
+        await refreshMe();
+      } catch (e) { toast(e.message); }
+      finally { ui.transferBusy = false; }
     };
 
     $('#hoToggle').onclick = async () => {
@@ -704,14 +880,44 @@
         if (!handoffUi) return;
         ui.box = btn.dataset.box || 'waiting';
         ui.activeId = null;
-        $('#hoChatHead').innerHTML = '<div class="muted">选择左侧工单开始会话</div>';
-        $('#hoChatBody').innerHTML = '<div class="empty">暂未选择工单</div>';
-        $('#hoComposer').style.display = 'none';
+        clearChat();
         await loadBox(false);
         if (ui.box === 'mine') ui.tickets.forEach(t => knownMineIds.add(t.id));
         renderList();
       };
     });
+    const histSearch = $('#hoHistSearch');
+    if (histSearch) {
+      histSearch.onclick = async () => {
+        if (!handoffUi) return;
+        ui.history.keyword = ($('#hoHistKeyword').value || '').trim();
+        ui.history.status = $('#hoHistStatus').value || '';
+        ui.history.rating = $('#hoHistRating').value || '';
+        ui.history.page = 1;
+        ui.box = 'history';
+        ui.activeId = null;
+        clearChat();
+        await loadBox(false);
+      };
+    }
+    const hoPrev = $('#hoPrev');
+    if (hoPrev) {
+      hoPrev.onclick = async () => {
+        if (!handoffUi || ui.box !== 'history' || ui.history.page <= 1) return;
+        ui.history.page -= 1;
+        await loadBox(false);
+      };
+    }
+    const hoNext = $('#hoNext');
+    if (hoNext) {
+      hoNext.onclick = async () => {
+        if (!handoffUi || ui.box !== 'history') return;
+        const pages = Math.max(1, Math.ceil((ui.history.total || 0) / (ui.history.size || 20)));
+        if (ui.history.page >= pages) return;
+        ui.history.page += 1;
+        await loadBox(false);
+      };
+    }
     const doSend = async () => {
       if (!handoffUi || !ui.activeId) return;
       const el = $('#hoInput');
@@ -758,7 +964,8 @@
       } catch (e) {}
     }
     if (ui.online) startHeartbeat();
-    startPolling();
+    startPolling(3000);
+    connectAgentSocket();
   }
 
   function roleText(code) {

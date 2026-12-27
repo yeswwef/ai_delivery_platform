@@ -118,4 +118,29 @@ public class HandoffAdminController {
             return Result.error(e.getMessage());
         }
     }
+
+    @PostMapping("/tickets/{id}/transfer")
+    public Result<Map<String, Object>> transfer(@PathVariable Long id) {
+        try {
+            Long employeeId = BaseContext.getCurrentId();
+            Map<String, Object> ticket = handoffService.transferTicket(employeeId, id);
+            auditLogService.log("HANDOFF_TICKET_TRANSFER", "ticket", String.valueOf(id), "SUCCESS");
+            return Result.success(ticket);
+        } catch (IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    @GetMapping("/history")
+    public Result<Map<String, Object>> history(@RequestParam(required = false) String keyword,
+                                               @RequestParam(required = false) String status,
+                                               @RequestParam(required = false) String rating,
+                                               @RequestParam(defaultValue = "1") Integer page,
+                                               @RequestParam(defaultValue = "20") Integer size) {
+        try {
+            return Result.success(handoffService.handoffHistory(keyword, status, rating, page, size));
+        } catch (IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        }
+    }
 }

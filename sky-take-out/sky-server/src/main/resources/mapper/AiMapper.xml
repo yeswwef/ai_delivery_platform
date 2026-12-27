@@ -65,6 +65,14 @@
         ) t order by t.id asc
     </select>
 
+    <select id="listMessagesAll" resultType="com.sky.entity.AiMessage">
+        select id, conversation_id as conversationId, role, sender_id as senderId, content,
+               sources_json as sourcesJson, meta_json as metaJson, created_at as createdAt
+        from ai_message
+        where conversation_id = #{conversationId}
+        order by id asc
+    </select>
+
     <select id="listMessagesAfter" resultType="com.sky.entity.AiMessage">
         select id, conversation_id as conversationId, role, sender_id as senderId, content,
                sources_json as sourcesJson, meta_json as metaJson, created_at as createdAt

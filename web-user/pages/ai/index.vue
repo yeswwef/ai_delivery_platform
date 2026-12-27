@@ -39,6 +39,17 @@
 			<view v-if="handoff.status === 'WAITING'" class="hb-cancel" @click="cancelHandoff">取消转接</view>
 		</view>
 
+		<view v-if="pendingRating && !isHandoff" class="rate-card">
+			<view class="rate-main">
+				<view class="rate-title">本次人工服务已结束</view>
+				<view class="rate-sub">请评价 {{ pendingRating.agentName || '人工客服' }} 的服务{{ pendingRating.closedAt ? ' · ' + pendingRating.closedAt : '' }}</view>
+			</view>
+			<view class="rate-btns">
+				<button class="rate-btn good" :disabled="ratingSending" @click="submitHandoffRating('SATISFIED')">满意</button>
+				<button class="rate-btn bad" :disabled="ratingSending" @click="submitHandoffRating('UNSATISFIED')">不满意</button>
+			</view>
+		</view>
+
 		<scroll-view class="chat-scroll" scroll-y :scroll-into-view="scrollTo" :scroll-with-animation="true">
 			<view class="chat-inner">
 				<view v-for="(m, i) in messages" :key="m.id || i" :id="'msg-' + i" class="msg" :class="m.role">
@@ -170,7 +181,7 @@
 
 <script>
 	import store from '../../store'
-		import { aiChat, aiCartAdd, aiOrderSubmit, aiFeedback, getShoppingCartList, aiHistory, aiConversations, aiStoreSwitch, aiHandoffStatus, aiHandoffCancel, aiHandoffMessage, aiHandoffMessages } from '../api/api'
+		import { aiChat, aiCartAdd, aiOrderSubmit, aiFeedback, getShoppingCartList, aiHistory, aiConversations, aiStoreSwitch, aiHandoffStatus, aiHandoffCancel, aiHandoffMessage, aiHandoffMessages, aiHandoffRate } from '../api/api'
 	import { baseUrl, fileBaseUrl } from '../../utils/env'
 
 	export default {
@@ -186,6 +197,11 @@
 				handoffTimer: null,
 				lastHandoffMessageId: 0,
 				cancellingHandoff: false,
+				pendingRating: null,
+				ratingSending: false,
+				handoffWs: null,
+				handoffWsConnected: false,
+				handoffWsRetry: null,
 				historyOpen: false,
 				conversations: [],
 				scrollTo: '',
@@ -224,14 +240,20 @@
 				const h = this.handoff || {}
 				if (h.status === 'ACTIVE') return '人工客服正在当前会话为你服务，直接发消息即可'
 				if (h.status === 'WAITING') {
-					const queue = Number(h.queuePosition || 0)
-					return queue > 0 ? `正在等待客服接入，前面还有 ${queue} 位，请稍候…` : '正在等待客服接入，请稍候…'
+					const pos = Number(h.queuePosition || 0)
+					const ahead = Number(h.waitingAhead || 0)
+					const online = Number(h.onlineAgents || 0)
+					let text = online === 0 ? '当前暂无客服在线，已为你排队' : (h.allBusy ? '客服当前全忙，已为你排队' : '正在等待客服接入')
+					if (pos > 0) text += `（第 ${pos} 位${ahead > 0 ? '，前面还有 ' + ahead + ' 位' : ''}）`
+					if (h.estimatedWaitMinutes) text += `，预计等待约 ${h.estimatedWaitMinutes} 分钟`
+					return text + '，请稍候…'
 				}
 				return ''
 			}
 		},
 		onUnload() {
 			this.stopHandoffPolling()
+			this.closeHandoffSocket()
 		},
 		onLoad(options) {
 			// #ifdef H5
@@ -283,8 +305,10 @@
 				this.historyOpen = false
 				this.conversationId = null
 				this.handoff = null
+				this.pendingRating = null
 				this.lastHandoffMessageId = 0
 				this.stopHandoffPolling()
+				this.closeHandoffSocket()
 				uni.removeStorageSync('lastConversationId')
 				this.messages = [{
 					role: 'assistant',
@@ -426,22 +450,28 @@
 			async refreshHandoffStatus(conversationId) {
 				if (!conversationId) {
 					this.handoff = null
+					this.pendingRating = null
 					this.stopHandoffPolling()
+					this.closeHandoffSocket()
 					return
 				}
 				const prev = this.handoff
 				try {
 					const res = await aiHandoffStatus(conversationId)
-					const h = (res && res.data && res.data.handoff) || null
+					const data = (res && res.data) || {}
+					const h = data.handoff || null
 					const valid = h && (h.status === 'WAITING' || h.status === 'ACTIVE')
 					this.handoff = valid ? h : null
+					this.pendingRating = valid ? null : (data.pendingRating || null)
 					if (this.handoff) {
-						this.startHandoffPolling()
+						this.ensureHandoffSocket()
+						if (!this.handoffWsConnected) this.startHandoffPolling()
 						if (this.handoff.status === 'ACTIVE') {
 							await this.fetchHandoffMessages()
 						}
 					} else {
 						this.stopHandoffPolling()
+						this.closeHandoffSocket()
 						if (prev && prev.status === 'ACTIVE') {
 							this.lastHandoffMessageId = 0
 							await this.loadHistory(conversationId)
@@ -461,6 +491,90 @@
 				if (this.handoffTimer) {
 					clearInterval(this.handoffTimer)
 					this.handoffTimer = null
+				}
+			},
+			ensureHandoffSocket() {
+				// #ifndef H5
+				return
+				// #endif
+				if (typeof WebSocket === 'undefined' || typeof window === 'undefined') return
+				if (!this.conversationId) return
+				const token = store.state.token || ''
+				const userId = store.state.userId || (this.userInfo && (this.userInfo.id || this.userInfo.userId))
+				if (!token || !userId) return
+				if (this.handoffWs && (this.handoffWs.readyState === 0 || this.handoffWs.readyState === 1)) return
+				const proto = window.location.protocol === 'https:' ? 'wss' : 'ws'
+				const url = proto + '://' + window.location.host + '/ws/handoff/user/' + userId + '?token=' + encodeURIComponent(token)
+				let sock = null
+				try { sock = new WebSocket(url) } catch (e) { return }
+				this.handoffWs = sock
+				sock.onopen = () => {
+					if (this.handoffWs !== sock) return
+					this.handoffWsConnected = true
+					this.stopHandoffPolling()
+				}
+				sock.onmessage = (ev) => {
+					if (this.handoffWs !== sock) return
+					this.handleHandoffSocket(ev && ev.data)
+				}
+				sock.onclose = () => {
+					if (this.handoffWs !== sock) return
+					this.handoffWs = null
+					this.handoffWsConnected = false
+					if (this.conversationId && (this.isHandoffWaiting || this.isHandoffActive)) {
+						this.startHandoffPolling()
+						if (this.handoffWsRetry) clearTimeout(this.handoffWsRetry)
+						this.handoffWsRetry = setTimeout(() => { this.ensureHandoffSocket() }, 2000)
+					}
+				}
+				sock.onerror = () => {}
+			},
+			closeHandoffSocket() {
+				if (this.handoffWsRetry) { clearTimeout(this.handoffWsRetry); this.handoffWsRetry = null }
+				const sock = this.handoffWs
+				this.handoffWs = null
+				this.handoffWsConnected = false
+				if (sock) { try { sock.onclose = null; sock.close() } catch (e) {} }
+			},
+			async handleHandoffSocket(raw) {
+				let data = null
+				try { data = typeof raw === 'string' ? JSON.parse(raw) : raw } catch (e) { return }
+				if (!data || !data.type) return
+				if (data.type === 'HANDOFF_MESSAGE') {
+					const m = this.mapMessage(data.message || {})
+					if (!m.id || !m.content) return
+					if (this.messages.some((x) => x.id === m.id)) return
+					this.messages.push(m)
+					this.lastHandoffMessageId = Math.max(this.lastHandoffMessageId || 0, m.id)
+					this.$nextTick(() => this.scrollBottom())
+				} else if (data.type === 'HANDOFF_UPDATE') {
+					if (data.handoff) {
+						this.handoff = Object.assign({}, this.handoff || {}, data.handoff)
+						if (this.handoff.status === 'ACTIVE') await this.fetchHandoffMessages()
+					}
+				} else if (data.type === 'HANDOFF_CLOSED') {
+					this.handoff = null
+					this.stopHandoffPolling()
+					this.closeHandoffSocket()
+					this.lastHandoffMessageId = 0
+					if (this.conversationId) await this.loadHistory(this.conversationId)
+				} else if (data.type === 'HANDOFF_REMINDER') {
+					uni.showToast({ title: data.message || '人工客服正在等待回复', icon: 'none', duration: 3500 })
+				}
+			},
+			async submitHandoffRating(rating) {
+				if (!this.pendingRating || this.ratingSending) return
+				const ticketId = this.pendingRating.ticketId
+				if (!ticketId) return
+				this.ratingSending = true
+				try {
+					await aiHandoffRate({ ticketId, rating, comment: '' })
+					this.pendingRating = null
+					uni.showToast({ title: '感谢评价', icon: 'none' })
+				} catch (e) {
+					uni.showToast({ title: (e && e.msg) || '评价失败，请稍后再试', icon: 'none' })
+				} finally {
+					this.ratingSending = false
 				}
 			},
 			async sendHandoffMessage(text) {
@@ -545,8 +659,10 @@
 				try {
 					const res = await aiHandoffCancel({ conversationId: this.conversationId })
 					this.handoff = null
+					this.pendingRating = null
 					this.lastHandoffMessageId = 0
 					this.stopHandoffPolling()
+					this.closeHandoffSocket()
 					const answer = res && res.data && res.data.answer
 					if (answer) {
 						this.messages.push({ role: 'assistant', content: answer })
@@ -595,7 +711,9 @@
 				msg.handoff = data.handoff || null
 				if (data.handoff) {
 					this.handoff = data.handoff
-					this.startHandoffPolling()
+					this.pendingRating = null
+					this.ensureHandoffSocket()
+					if (!this.handoffWsConnected) this.startHandoffPolling()
 					if (data.handoff.status === 'ACTIVE') this.loadHistory(this.conversationId)
 				}
 			},
@@ -1009,4 +1127,14 @@
 .ss-ghost, .ss-main { flex: 1; height: 66rpx; line-height: 66rpx; border-radius: 999rpx; font-size: 26rpx; padding: 0; }
 .ss-ghost { background: #fff; color: #8a5a00; border: 1rpx solid #e8c98a; }
 .ss-main { background: #ffc200; color: #2b2b2b; border: none; }
+
+	.rate-card { margin: 16rpx 20rpx 0; background: linear-gradient(135deg, #fffaf0, #fff4d6); border: 2rpx solid #ffe2a0; border-radius: 24rpx; padding: 22rpx 24rpx; display: flex; align-items: center; justify-content: space-between; gap: 16rpx; }
+	.rate-main { min-width: 0; }
+	.rate-title { font-size: 27rpx; font-weight: 800; color: #7c4a00; }
+	.rate-sub { margin-top: 6rpx; font-size: 21rpx; color: #9a7b45; line-height: 1.5; }
+	.rate-btns { display: flex; gap: 12rpx; flex-shrink: 0; }
+	.rate-btn { height: 58rpx; line-height: 58rpx; padding: 0 22rpx; border-radius: 30rpx; font-size: 23rpx; margin: 0; }
+	.rate-btn.good { background: #10b981; color: #fff; }
+	.rate-btn.bad { background: #fff; color: #6b7280; border: 2rpx solid #e5e7eb; }
+	.handoff-banner + .rate-card { margin-top: 12rpx; }
 </style>

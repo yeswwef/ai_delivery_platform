@@ -530,6 +530,9 @@ export const aiHandoffMessage = (data) =>
 export const aiHandoffMessages = (conversationId, afterId = 0) =>
 	request({ url: '/user/ai/handoff/messages', method: 'GET', params: { conversationId, afterId } })
 
+export const aiHandoffRate = (data) =>
+	request({ url: '/user/ai/handoff/rate', method: 'POST', params: data })
+
 export const userCaptcha = () =>
 	request({ url: '/user/user/captcha', method: 'GET' })
 // 用户退款申请与状态

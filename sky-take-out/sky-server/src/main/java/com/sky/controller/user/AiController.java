@@ -338,4 +338,18 @@ public class AiController {
             return Result.error(e.getMessage());
         }
     }
+
+    @PostMapping("/handoff/rate")
+    public Result<Map<String, Object>> handoffRate(@RequestBody(required = false) Map<String, Object> body) {
+        Long userId = BaseContext.getCurrentId();
+        try {
+            Long ticketId = body == null || body.get("ticketId") == null
+                    ? null : Long.valueOf(String.valueOf(body.get("ticketId")));
+            String rating = body == null || body.get("rating") == null ? null : String.valueOf(body.get("rating"));
+            String comment = body == null || body.get("comment") == null ? null : String.valueOf(body.get("comment"));
+            return Result.success(handoffService.rateTicket(userId, ticketId, rating, comment));
+        } catch (IllegalArgumentException e) {
+            return Result.error(e.getMessage());
+        }
+    }
 }

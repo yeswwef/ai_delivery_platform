@@ -10,11 +10,13 @@ import com.sky.mapper.AiMapper;
 import com.sky.mapper.EmployeeMapper;
 import com.sky.mapper.HandoffAgentMapper;
 import com.sky.mapper.HandoffTicketMapper;
+import com.sky.server.HandoffWebSocketHub;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -24,7 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 转人工：真工单、人工模式、客服上线、自动分配、人工会话消息。
+ * 转人工：真工单、人工模式、客服上线、自动分配、人工会话消息、实时推送与体验优化。
  */
 @Slf4j
 @Service
@@ -38,6 +40,9 @@ public class HandoffService {
     public static final String AGENT_OFFLINE = "OFFLINE";
     public static final int MAX_TICKETS = 3;
     public static final int HEARTBEAT_TIMEOUT_SECONDS = 90;
+    public static final int AGENT_REMIND_AFTER_SECONDS = 180;
+    public static final int USER_REMIND_AFTER_SECONDS = 300;
+    public static final int AUTO_CLOSE_AFTER_SECONDS = 600;
 
     private static final List<String> EXPLICIT_KEYWORDS = Arrays.asList(
             "转人工", "人工客服", "人工服务", "人工坐席", "找人工", "要人工", "人工介入");
@@ -93,11 +98,14 @@ public class HandoffService {
                 conversation.setMode(want);
                 conversation.setHandoffTicketId(active.getId());
             }
-            insertMessage(conversation.getId(), "user", message, null);
+            AiMessage userMessage = insertMessage(conversation.getId(), "user", userId, message, null);
+            ticketMapper.updateLastUserMessage(active.getId());
+            pushMessage(active, userMessage);
             String reply = waitingReply(active);
             Map<String, Object> handoff = handoffInfo(active);
-            insertMessage(conversation.getId(), "assistant", reply, handoffMeta(handoff));
+            AiMessage replyMessage = insertMessage(conversation.getId(), "assistant", reply, handoffMeta(handoff));
             aiMapper.touchConversation(conversation.getId());
+            pushMessage(active, replyMessage);
             return handoffResult(conversation.getId(), reply, handoff);
         }
         if (!MODE_AI.equals(mode)) {
@@ -146,6 +154,13 @@ public class HandoffService {
         if (ticket == null) {
             return null;
         }
+        pushHandoffUpdate(ticket);
+        if ("WAITING".equals(ticket.getStatus())) {
+            notifyQueueChanged();
+        } else {
+            HandoffWebSocketHub.sendToAgent(ticket.getAgentId(), "TICKET_ASSIGNED",
+                    single("ticketId", ticket.getId()));
+        }
         return handoffInfo(ticket);
     }
 
@@ -160,14 +175,18 @@ public class HandoffService {
             aiMapper.updateConversationHandoff(conversationId, modeOf(active), active.getId());
             conversation.setMode(modeOf(active));
             conversation.setHandoffTicketId(active.getId());
-            insertMessage(conversationId, "user", "用户申请转人工", null);
+            AiMessage userMessage = insertMessage(conversationId, "user", userId, "用户申请转人工", null);
+            ticketMapper.updateLastUserMessage(active.getId());
+            pushMessage(active, userMessage);
             String reply = waitingReply(active);
             Map<String, Object> handoff = handoffInfo(active);
-            insertMessage(conversationId, "assistant", reply, handoffMeta(handoff));
+            AiMessage replyMessage = insertMessage(conversationId, "assistant", reply, handoffMeta(handoff));
             aiMapper.touchConversation(conversationId);
+            pushMessage(active, replyMessage);
+            pushHandoffUpdate(active);
             return handoffResult(conversationId, reply, handoff);
         }
-        insertMessage(conversationId, "user", "用户申请转人工", null);
+        insertMessage(conversationId, "user", userId, "用户申请转人工", null);
         String triggerReason = reason == null || reason.trim().isEmpty() ? "用户点击转人工" : safeText(reason, 300);
         return openTicketResponse(userId, conversation.getStoreId(), conversation, "USER_REQUEST", triggerReason);
     }
@@ -189,12 +208,15 @@ public class HandoffService {
             }
             result.put("mode", mode);
             result.put("handoff", handoffInfo(active));
+            result.put("pendingRating", null);
         } else {
             if (!MODE_AI.equals(normalizeMode(conversation.getMode()))) {
                 aiMapper.updateConversationHandoff(conversationId, MODE_AI, null);
             }
             result.put("mode", MODE_AI);
             result.put("handoff", null);
+            AiHandoffTicket closed = ticketMapper.findLatestUnratedClosed(conversationId);
+            result.put("pendingRating", closed == null ? null : ratingInfo(closed));
         }
         return result;
     }
@@ -217,8 +239,11 @@ public class HandoffService {
             conversation.setMode(MODE_AI);
             conversation.setHandoffTicketId(null);
             String reply = "已取消转接，继续由 AI 管家为你服务。";
-            insertMessage(conversationId, "assistant", reply, null);
+            AiMessage replyMessage = insertMessage(conversationId, "assistant", reply, null);
             aiMapper.touchConversation(conversationId);
+            pushMessage(active, replyMessage);
+            pushClosed(active, "用户取消转接", false, false);
+            notifyQueueChanged();
             result.put("mode", MODE_AI);
             result.put("handoff", null);
             result.put("answer", reply);
@@ -253,15 +278,10 @@ public class HandoffService {
         if (!"ACTIVE".equals(active.getStatus())) {
             throw new IllegalArgumentException("正在等待客服接入，请稍后再发送消息");
         }
-        AiMessage msg = AiMessage.builder()
-                .conversationId(conversationId)
-                .role("user")
-                .senderId(userId)
-                .content(text)
-                .createdAt(LocalDateTime.now())
-                .build();
-        aiMapper.insertMessage(msg);
+        AiMessage msg = insertMessage(conversationId, "user", userId, text, null);
+        ticketMapper.updateLastUserMessage(active.getId());
         aiMapper.touchConversation(conversationId);
+        pushMessage(active, msg);
         return msg;
     }
 
@@ -272,6 +292,36 @@ public class HandoffService {
         }
         long after = afterId == null ? 0L : Math.max(0L, afterId);
         return aiMapper.listMessagesAfter(conversationId, after, 100);
+    }
+
+    @Transactional
+    public Map<String, Object> rateTicket(Long userId, Long ticketId, String rating, String comment) {
+        if (ticketId == null) {
+            throw new IllegalArgumentException("工单不能为空");
+        }
+        String value = rating == null ? "" : rating.trim().toUpperCase();
+        if (!"SATISFIED".equals(value) && !"UNSATISFIED".equals(value)) {
+            throw new IllegalArgumentException("请选择满意或不满意");
+        }
+        String text = comment == null ? null : comment.trim();
+        if (text != null && text.length() > 300) {
+            text = text.substring(0, 300);
+        }
+        AiHandoffTicket ticket = ticketMapper.getById(ticketId);
+        if (ticket == null) {
+            throw new IllegalArgumentException("工单不存在");
+        }
+        if (!userId.equals(ticket.getUserId())) {
+            throw new IllegalArgumentException("无权评价该会话");
+        }
+        if (ticketMapper.rateTicket(ticketId, userId, value, text) == 0) {
+            throw new IllegalArgumentException("该会话暂不可评价或已经评价");
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("ticketId", ticketId);
+        result.put("rating", value);
+        result.put("comment", text);
+        return result;
     }
 
     // ==================== 客服侧 ====================
@@ -290,6 +340,7 @@ public class HandoffService {
         if (assigned > 0) {
             log.info("客服上线后自动分配 {} 个等待工单", assigned);
         }
+        notifyQueueChanged();
         return agentInfo(employeeId);
     }
 
@@ -300,7 +351,10 @@ public class HandoffService {
             return agentInfo(employeeId);
         }
         agentMapper.heartbeat(employeeId);
-        assignPendingInternal();
+        int assigned = assignPendingInternal();
+        if (assigned > 0) {
+            notifyQueueChanged();
+        }
         return agentInfo(employeeId);
     }
 
@@ -309,6 +363,7 @@ public class HandoffService {
         requeueAgentTickets(employeeId, true);
         agentMapper.offline(employeeId);
         assignPendingInternal();
+        notifyQueueChanged();
         return agentInfo(employeeId);
     }
 
@@ -326,7 +381,10 @@ public class HandoffService {
             changed += requeued;
             log.warn("客服心跳超时离线: employeeId={}, requeued={}", agent.getEmployeeId(), requeued);
         }
-        assignPendingInternal();
+        int assigned = assignPendingInternal();
+        if (changed > 0 || assigned > 0) {
+            notifyQueueChanged();
+        }
         return changed;
     }
 
@@ -344,6 +402,7 @@ public class HandoffService {
         result.put("maxTickets", MAX_TICKETS);
         result.put("waitingCount", ticketMapper.countWaiting());
         result.put("onlineAgents", agentMapper.countOnline(cutoff));
+        result.put("availableAgents", agentMapper.countAvailable(MAX_TICKETS, cutoff));
         result.put("lastHeartbeat", agent == null || agent.getLastHeartbeat() == null
                 ? null : agent.getLastHeartbeat().format(TIME_FORMAT));
         return result;
@@ -368,12 +427,38 @@ public class HandoffService {
         if (ticket == null) {
             throw new IllegalArgumentException("工单不存在");
         }
-        if (ticket.getAgentId() != null && !ticket.getAgentId().equals(employeeId)) {
+        if (ticket.getAgentId() != null && !ticket.getAgentId().equals(employeeId)
+                && !"CLOSED".equals(ticket.getStatus())) {
             throw new IllegalArgumentException("无权查看该人工会话");
         }
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("ticket", ticketMapper.getView(ticketId));
-        result.put("messages", aiMapper.listMessages(ticket.getConversationId()));
+        result.put("messages", aiMapper.listMessagesAll(ticket.getConversationId()));
+        return result;
+    }
+
+    public Map<String, Object> handoffHistory(String keyword, String status, String rating, Integer page, Integer size) {
+        int p = page == null || page < 1 ? 1 : page;
+        int s = size == null || size < 1 ? 20 : Math.min(size, 50);
+        String kw = keyword == null ? null : safeText(keyword.trim(), 100);
+        if (kw != null && kw.isEmpty()) {
+            kw = null;
+        }
+        String st = status == null ? null : status.trim().toUpperCase();
+        if (st != null && !Arrays.asList("WAITING", "ACTIVE", "CLOSED").contains(st)) {
+            st = null;
+        }
+        String rt = rating == null ? null : rating.trim().toUpperCase();
+        if (rt != null && !Arrays.asList("SATISFIED", "UNSATISFIED", "UNRATED").contains(rt)) {
+            rt = null;
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        List<Map<String, Object>> list = ticketMapper.listHistoryViews(kw, st, rt, s, (p - 1) * s);
+        int total = ticketMapper.countHistoryViews(kw, st, rt);
+        result.put("list", list);
+        result.put("total", total);
+        result.put("page", p);
+        result.put("size", s);
         return result;
     }
 
@@ -395,6 +480,7 @@ public class HandoffService {
         if (!assignTicket(ticket, agent, true)) {
             throw new IllegalArgumentException("该工单已被接入或当前接待已满");
         }
+        notifyQueueChanged();
         return ticketMapper.getView(ticketId);
     }
 
@@ -414,15 +500,10 @@ public class HandoffService {
         if (!"ACTIVE".equals(ticket.getStatus()) || !employeeId.equals(ticket.getAgentId())) {
             throw new IllegalArgumentException("该会话未分配给你，或已结束");
         }
-        AiMessage msg = AiMessage.builder()
-                .conversationId(ticket.getConversationId())
-                .role("agent")
-                .senderId(employeeId)
-                .content(text)
-                .createdAt(LocalDateTime.now())
-                .build();
-        aiMapper.insertMessage(msg);
+        AiMessage msg = insertMessage(ticket.getConversationId(), "agent", employeeId, text, null);
+        ticketMapper.updateLastAgentMessage(ticketId);
         aiMapper.touchConversation(ticket.getConversationId());
+        pushMessage(ticket, msg);
         return msg;
     }
 
@@ -441,11 +522,97 @@ public class HandoffService {
         }
         agentMapper.decrementLoad(employeeId);
         aiMapper.updateConversationHandoff(ticket.getConversationId(), MODE_AI, null);
-        insertMessage(ticket.getConversationId(), "system",
+        insertAndPush(ticket, "system",
                 "本次人工服务已结束，已切回 AI 管家。有新问题可以继续问我。", null);
         aiMapper.touchConversation(ticket.getConversationId());
+        pushClosed(ticket, closeReason, false, true);
+        HandoffWebSocketHub.sendToAgent(employeeId, "TICKET_CLOSED", single("ticketId", ticketId));
         assignPendingInternal();
+        notifyQueueChanged();
         return ticketMapper.getView(ticketId);
+    }
+
+    @Transactional
+    public Map<String, Object> transferTicket(Long employeeId, Long ticketId) {
+        AiHandoffTicket ticket = ticketMapper.getById(ticketId);
+        if (ticket == null) {
+            throw new IllegalArgumentException("工单不存在");
+        }
+        if (!"ACTIVE".equals(ticket.getStatus()) || !employeeId.equals(ticket.getAgentId())) {
+            throw new IllegalArgumentException("该会话未分配给你，或已结束");
+        }
+        HandoffAgent target = agentMapper.pickAvailableExcluding(MAX_TICKETS, heartbeatCutoff(), employeeId);
+        if (target == null) {
+            throw new IllegalArgumentException("暂无其他可接待的在线客服");
+        }
+        if (agentMapper.incrementLoad(target.getEmployeeId(), MAX_TICKETS) == 0) {
+            throw new IllegalArgumentException("暂无其他可接待的在线客服");
+        }
+        if (ticketMapper.transfer(ticketId, employeeId, target.getEmployeeId()) == 0) {
+            agentMapper.decrementLoad(target.getEmployeeId());
+            throw new IllegalArgumentException("工单状态已变化，请刷新列表");
+        }
+        agentMapper.decrementLoad(employeeId);
+        String oldName = displayName(employeeId);
+        String newName = target.getDisplayName() == null || target.getDisplayName().trim().isEmpty()
+                ? "人工客服" : target.getDisplayName().trim();
+        AiHandoffTicket fresh = ticketMapper.getById(ticketId);
+        insertAndPush(fresh, "system",
+                "客服（" + oldName + "）已将你转接给客服（" + newName + "），请继续对话。", null);
+        aiMapper.touchConversation(ticket.getConversationId());
+        HandoffWebSocketHub.sendToAgent(employeeId, "TICKET_REMOVED", single("ticketId", ticketId));
+        HandoffWebSocketHub.sendToAgent(target.getEmployeeId(), "TICKET_ASSIGNED", single("ticketId", ticketId));
+        pushHandoffUpdate(fresh);
+        notifyQueueChanged();
+        return ticketMapper.getView(ticketId);
+    }
+
+    /**
+     * 定时任务：处理人工会话超时提醒与自动关闭。
+     */
+    @Transactional
+    public int processTimeouts() {
+        List<AiHandoffTicket> activeList = ticketMapper.listActiveForTimeout();
+        LocalDateTime now = LocalDateTime.now();
+        int closed = 0;
+        for (AiHandoffTicket ticket : activeList) {
+            if (ticket.getAwaitingSince() == null) {
+                continue;
+            }
+            long waited = Duration.between(ticket.getAwaitingSince(), now).getSeconds();
+            String awaitingRole = ticket.getAwaitingRole();
+            if (waited >= AUTO_CLOSE_AFTER_SECONDS) {
+                String reason = "AGENT".equals(awaitingRole)
+                        ? "客服长时间未响应，本次人工服务已自动结束"
+                        : "用户长时间未响应，本次人工服务已自动结束";
+                if (autoCloseTicket(ticket, reason)) {
+                    closed++;
+                }
+                continue;
+            }
+            if ("AGENT".equals(awaitingRole) && waited >= AGENT_REMIND_AFTER_SECONDS
+                    && ticket.getAgentRemindedAt() == null && ticket.getAgentId() != null) {
+                if (ticketMapper.markAgentReminded(ticket.getId()) > 0) {
+                    Map<String, Object> notice = single("ticketId", ticket.getId());
+                    notice.put("message", "用户消息已等待较长时间，请尽快回复。");
+                    HandoffWebSocketHub.sendToAgent(ticket.getAgentId(), "HANDOFF_REMINDER", notice);
+                }
+            } else if ("USER".equals(awaitingRole) && waited >= USER_REMIND_AFTER_SECONDS
+                    && ticket.getUserRemindedAt() == null) {
+                if (ticketMapper.markUserReminded(ticket.getId()) > 0) {
+                    insertAndPush(ticket, "system",
+                            "您已超过 5 分钟未回复，如无需继续咨询，本次人工服务将自动结束。", null);
+                    aiMapper.touchConversation(ticket.getConversationId());
+                    Map<String, Object> notice = single("ticketId", ticket.getId());
+                    notice.put("message", "客服正在等待你的回复，超过 10 分钟未响应会话将自动结束。");
+                    HandoffWebSocketHub.sendToUser(ticket.getUserId(), "HANDOFF_REMINDER", notice);
+                }
+            }
+        }
+        if (closed > 0) {
+            notifyQueueChanged();
+        }
+        return closed;
     }
 
     // ==================== 公共/内部 ====================
@@ -472,6 +639,25 @@ public class HandoffService {
             }
         }
         return false;
+    }
+
+    private boolean autoCloseTicket(AiHandoffTicket ticket, String reason) {
+        if (ticketMapper.autoCloseActive(ticket.getId(), reason) == 0) {
+            return false;
+        }
+        if (ticket.getAgentId() != null) {
+            agentMapper.decrementLoad(ticket.getAgentId());
+        }
+        aiMapper.updateConversationHandoff(ticket.getConversationId(), MODE_AI, null);
+        insertAndPush(ticket, "system",
+                "由于长时间未响应，本次人工服务已自动结束，已切回 AI 管家。", null);
+        aiMapper.touchConversation(ticket.getConversationId());
+        pushClosed(ticket, reason, true, true);
+        if (ticket.getAgentId() != null) {
+            HandoffWebSocketHub.sendToAgent(ticket.getAgentId(), "TICKET_CLOSED", single("ticketId", ticket.getId()));
+        }
+        assignPendingInternal();
+        return true;
     }
 
     private int assignPendingInternal() {
@@ -504,6 +690,10 @@ public class HandoffService {
         ticket.setAgentId(agent.getEmployeeId());
         ticket.setAssignedAt(LocalDateTime.now());
         activateConversation(ticket, agent, notifyUser);
+        HandoffWebSocketHub.sendToAgent(agent.getEmployeeId(), "TICKET_ASSIGNED", single("ticketId", ticket.getId()));
+        if (notifyUser) {
+            pushHandoffUpdate(ticket);
+        }
         return true;
     }
 
@@ -512,7 +702,7 @@ public class HandoffService {
         if (notifyUser) {
             String name = agent.getDisplayName() == null || agent.getDisplayName().trim().isEmpty()
                     ? "人工客服" : agent.getDisplayName().trim();
-            insertMessage(ticket.getConversationId(), "system",
+            insertAndPush(ticket, "system",
                     "人工客服（" + name + "）已接入，请直接发送消息。", null);
             aiMapper.touchConversation(ticket.getConversationId());
         }
@@ -526,10 +716,15 @@ public class HandoffService {
                 continue;
             }
             aiMapper.updateConversationHandoff(ticket.getConversationId(), MODE_HUMAN_WAITING, ticket.getId());
+            AiHandoffTicket fresh = ticketMapper.getById(ticket.getId());
             if (notifyUser) {
-                insertMessage(ticket.getConversationId(), "system",
+                insertAndPush(fresh, "system",
                         "人工客服暂时离线，已为你重新排队，请稍候。", null);
                 aiMapper.touchConversation(ticket.getConversationId());
+            }
+            HandoffWebSocketHub.sendToAgent(employeeId, "TICKET_REMOVED", single("ticketId", ticket.getId()));
+            if (fresh != null) {
+                pushHandoffUpdate(fresh);
             }
             count++;
         }
@@ -550,6 +745,8 @@ public class HandoffService {
         Map<String, Object> handoff = handoffInfo(active);
         insertMessage(conversation.getId(), "assistant", reply, handoffMeta(handoff));
         aiMapper.touchConversation(conversation.getId());
+        pushHandoffUpdate(active);
+        notifyQueueChanged();
         return handoffResult(conversation.getId(), reply, handoff);
     }
 
@@ -598,15 +795,34 @@ public class HandoffService {
     }
 
     private Map<String, Object> handoffInfo(AiHandoffTicket ticket) {
+        LocalDateTime cutoff = heartbeatCutoff();
         int queue = 0;
-        if ("WAITING".equals(ticket.getStatus())) {
-            queue = ticketMapper.countWaitingBefore(ticket.getId());
+        int position = 0;
+        int ahead = 0;
+        boolean waiting = "WAITING".equals(ticket.getStatus());
+        if (waiting) {
+            ahead = ticketMapper.countWaitingBefore(ticket.getId());
+            queue = ahead + 1;
+            position = queue;
+        }
+        int online = agentMapper.countOnline(cutoff);
+        int available = agentMapper.countAvailable(MAX_TICKETS, cutoff);
+        boolean allBusy = waiting && online > 0 && available == 0;
+        Integer estimatedWaitMinutes = null;
+        if (waiting && online > 0) {
+            int slots = Math.max(1, available);
+            estimatedWaitMinutes = Math.max(1, (int) Math.ceil((ahead + 1) * 2.0 / slots));
         }
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("ticketId", ticket.getId());
         map.put("status", ticket.getStatus());
         map.put("triggerType", ticket.getTriggerType());
-        map.put("queuePosition", queue);
+        map.put("queuePosition", position);
+        map.put("waitingAhead", ahead);
+        map.put("onlineAgents", online);
+        map.put("availableAgents", available);
+        map.put("allBusy", allBusy);
+        map.put("estimatedWaitMinutes", estimatedWaitMinutes);
         map.put("agentId", ticket.getAgentId());
         String agentName = null;
         if (ticket.getAgentId() != null) {
@@ -621,6 +837,16 @@ public class HandoffService {
         return map;
     }
 
+    private Map<String, Object> ratingInfo(AiHandoffTicket ticket) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("ticketId", ticket.getId());
+        map.put("closeReason", ticket.getCloseReason());
+        map.put("closedAt", ticket.getClosedAt() == null ? null : ticket.getClosedAt().format(TIME_FORMAT));
+        map.put("agentName", ticket.getAgentId() == null ? null : displayName(ticket.getAgentId()));
+        map.put("auto", ticket.getCloseReason() != null && ticket.getCloseReason().contains("自动结束"));
+        return map;
+    }
+
     private Map<String, Object> handoffMeta(Map<String, Object> handoff) {
         Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("handoff", handoff);
@@ -629,34 +855,122 @@ public class HandoffService {
 
     private String waitingReply(AiHandoffTicket ticket) {
         if (MODE_HUMAN_ACTIVE.equals(modeOf(ticket))) {
-            String agentName = null;
-            if (ticket.getAgentId() != null) {
-                HandoffAgent agent = agentMapper.getByEmployeeId(ticket.getAgentId());
-                if (agent != null) {
-                    agentName = agent.getDisplayName();
-                }
-            }
+            String agentName = ticket.getAgentId() == null ? null : displayName(ticket.getAgentId());
             return (agentName == null || agentName.trim().isEmpty()
                     ? "人工客服" : "人工客服（" + agentName.trim() + "）")
                     + "正在为你服务，请直接发送消息，客服会在当前会话回复你。";
         }
-        int queue = ticketMapper.countWaitingBefore(ticket.getId());
-        if (queue > 0) {
-            return "已为你转接人工客服，正在等待客服接入，当前前面还有 " + queue + " 位。";
+        Map<String, Object> info = handoffInfo(ticket);
+        int ahead = (Integer) info.get("waitingAhead");
+        int position = (Integer) info.get("queuePosition");
+        int online = (Integer) info.get("onlineAgents");
+        int available = (Integer) info.get("availableAgents");
+        Integer eta = (Integer) info.get("estimatedWaitMinutes");
+        if (online == 0) {
+            return "已为你转接人工客服，当前暂无客服在线，已为你排队（第 " + position + " 位）。客服上线后会自动接入，请稍候。";
         }
-        return "已为你转接人工客服，正在等待客服接入。人工客服接入后会在当前会话回复你。";
+        if (ahead > 0 || available == 0) {
+            return "已为你转接人工客服，客服全忙，当前排在第 " + position + " 位"
+                    + (ahead > 0 ? "（前方还有 " + ahead + " 位）" : "")
+                    + (eta == null ? "" : "，预计等待约 " + eta + " 分钟") + "，请稍候。";
+        }
+        return "已为你转接人工客服，正在为你分配在线客服，请稍候…";
+    }
+
+    private Map<String, Object> wsMessage(AiMessage msg) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put("id", msg.getId());
+        map.put("conversationId", msg.getConversationId());
+        map.put("role", msg.getRole());
+        map.put("senderId", msg.getSenderId());
+        map.put("content", msg.getContent());
+        map.put("sourcesJson", msg.getSourcesJson());
+        map.put("metaJson", msg.getMetaJson());
+        map.put("createdAt", msg.getCreatedAt() == null ? null : msg.getCreatedAt().format(TIME_FORMAT));
+        return map;
+    }
+
+    private void pushMessage(AiHandoffTicket ticket, AiMessage msg) {
+        if (ticket == null || msg == null) {
+            return;
+        }
+        Map<String, Object> data = single("ticketId", ticket.getId());
+        data.put("message", wsMessage(msg));
+        HandoffWebSocketHub.sendToUser(ticket.getUserId(), "HANDOFF_MESSAGE", data);
+        if (ticket.getAgentId() != null) {
+            HandoffWebSocketHub.sendToAgent(ticket.getAgentId(), "HANDOFF_MESSAGE", data);
+        }
+    }
+
+    private void pushHandoffUpdate(AiHandoffTicket ticket) {
+        if (ticket == null) {
+            return;
+        }
+        Map<String, Object> data = single("ticketId", ticket.getId());
+        data.put("handoff", handoffInfo(ticket));
+        HandoffWebSocketHub.sendToUser(ticket.getUserId(), "HANDOFF_UPDATE", data);
+    }
+
+    private void pushClosed(AiHandoffTicket ticket, String reason, boolean auto, boolean ratingRequired) {
+        if (ticket == null) {
+            return;
+        }
+        Map<String, Object> data = single("ticketId", ticket.getId());
+        data.put("reason", reason);
+        data.put("auto", auto);
+        data.put("ratingRequired", ratingRequired);
+        data.put("closedAt", LocalDateTime.now().format(TIME_FORMAT));
+        HandoffWebSocketHub.sendToUser(ticket.getUserId(), "HANDOFF_CLOSED", data);
+    }
+
+    private void notifyQueueChanged() {
+        LocalDateTime cutoff = heartbeatCutoff();
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("waitingCount", ticketMapper.countWaiting());
+        stats.put("onlineAgents", agentMapper.countOnline(cutoff));
+        stats.put("availableAgents", agentMapper.countAvailable(MAX_TICKETS, cutoff));
+        HandoffWebSocketHub.sendToAllAgents("QUEUE_UPDATE", stats);
+        List<AiHandoffTicket> waiting = ticketMapper.listWaiting();
+        for (AiHandoffTicket ticket : waiting) {
+            pushHandoffUpdate(ticket);
+        }
+    }
+
+    private Map<String, Object> single(String key, Object value) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        map.put(key, value);
+        return map;
+    }
+
+    private String displayName(Long employeeId) {
+        if (employeeId == null) {
+            return "人工客服";
+        }
+        HandoffAgent agent = agentMapper.getByEmployeeId(employeeId);
+        if (agent != null && agent.getDisplayName() != null && !agent.getDisplayName().trim().isEmpty()) {
+            return agent.getDisplayName().trim();
+        }
+        Employee employee = employeeMapper.getById(employeeId);
+        if (employee != null) {
+            String name = employee.getName() != null && !employee.getName().trim().isEmpty()
+                    ? employee.getName().trim() : employee.getUsername();
+            if (name != null && !name.trim().isEmpty()) {
+                return name.trim();
+            }
+        }
+        return "人工客服";
     }
 
     private String modeOf(AiHandoffTicket ticket) {
         return "ACTIVE".equals(ticket.getStatus()) ? MODE_HUMAN_ACTIVE : MODE_HUMAN_WAITING;
     }
 
-    private void insertMessage(Long conversationId, String role, String content, Map<String, Object> meta) {
-        insertMessage(conversationId, role, null, content, meta);
+    private AiMessage insertMessage(Long conversationId, String role, String content, Map<String, Object> meta) {
+        return insertMessage(conversationId, role, null, content, meta);
     }
 
-    private void insertMessage(Long conversationId, String role, Long senderId,
-                               String content, Map<String, Object> meta) {
+    private AiMessage insertMessage(Long conversationId, String role, Long senderId,
+                                    String content, Map<String, Object> meta) {
         AiMessage msg = AiMessage.builder()
                 .conversationId(conversationId)
                 .role(role)
@@ -666,6 +980,13 @@ public class HandoffService {
                 .createdAt(LocalDateTime.now())
                 .build();
         aiMapper.insertMessage(msg);
+        return msg;
+    }
+
+    private AiMessage insertAndPush(AiHandoffTicket ticket, String role, String content, Map<String, Object> meta) {
+        AiMessage msg = insertMessage(ticket.getConversationId(), role, null, content, meta);
+        pushMessage(ticket, msg);
+        return msg;
     }
 
     private String toJson(Object value) {

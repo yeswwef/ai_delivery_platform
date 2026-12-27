@@ -58,4 +58,18 @@ public interface HandoffAgentMapper {
 
     @Select("select count(*) from handoff_agent where status = 'ONLINE' and last_heartbeat >= #{cutoff}")
     int countOnline(@Param("cutoff") LocalDateTime cutoff);
+
+    @Select("select count(*) from handoff_agent where status = 'ONLINE' and active_tickets < #{maxTickets} " +
+            "and last_heartbeat >= #{cutoff}")
+    int countAvailable(@Param("maxTickets") int maxTickets, @Param("cutoff") LocalDateTime cutoff);
+
+    @Select("select " + COLS + " from handoff_agent " +
+            "where status = 'ONLINE' and active_tickets < #{maxTickets} and last_heartbeat >= #{cutoff} " +
+            "and employee_id <> #{excludeEmployeeId} order by active_tickets asc, id asc limit 1 for update")
+    HandoffAgent pickAvailableExcluding(@Param("maxTickets") int maxTickets, @Param("cutoff") LocalDateTime cutoff,
+                                        @Param("excludeEmployeeId") Long excludeEmployeeId);
+
+    @Select("select " + COLS + " from handoff_agent " +
+            "where status = 'ONLINE' and last_heartbeat >= #{cutoff} order by active_tickets asc, id asc")
+    List<HandoffAgent> listOnline(@Param("cutoff") LocalDateTime cutoff);
 }

@@ -22,5 +22,13 @@ public class HandoffTimeoutTask {
         } catch (Exception e) {
             log.error("expire handoff agents failed", e);
         }
+        try {
+            int closed = handoffService.processTimeouts();
+            if (closed > 0) {
+                log.info("handoff idle timeout: auto closed {} tickets", closed);
+            }
+        } catch (Exception e) {
+            log.error("process handoff timeouts failed", e);
+        }
     }
 }

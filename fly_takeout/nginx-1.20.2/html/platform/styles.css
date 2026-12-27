@@ -132,3 +132,10 @@ input:focus,select:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(12
 .ho-composer input{flex:1}
 .handoff-muted{color:#9ca3af;font-size:12px}
 @media(max-width:1000px){.ho-grid{grid-template-columns:1fr}.ho-chat-body{max-height:420px}}
+
+.ho-hist{padding:10px 12px;border-bottom:1px solid var(--line);background:#fff}
+.ho-hist input{width:100%;margin-bottom:8px}
+.ho-hist-row{display:flex;gap:6px}
+.ho-hist-row select{flex:1;min-width:0;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:6px}
+.ho-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.tag.red{background:#fee2e2;color:#991b1b}
