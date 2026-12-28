@@ -2,7 +2,7 @@
 
 外卖平台（后端 + 用户端 H5 + 商家端 + 平台端 + 骑手端 H5 + AI 点餐管家 / AI 参谋 / AgentOps），一条命令用 Docker 起全栈。
 
-> 当前已完成 4 端 1 后端主链路：用户端、商家端、平台端、骑手端，以及 AI 管家、商家 AI 参谋、骑手履约（V47）、派单与退款流程（V48）、多商户演示数据（V49/V50）、真实转人工与平台人工客服工作台（V51/V52）、人工客服体验优化（V53：WebSocket 实时推送/排队位次/转接/超时提醒/评价/历史查询）、人工客服后续（V54：评价文字/绩效质检统计/按商户门店分配客服）、Docker/CI/演示脚本。
+> 当前已完成 4 端 1 后端主链路：用户端、商家端、平台端、骑手端，以及 AI 管家、商家 AI 参谋、骑手履约（V47）、派单与退款流程（V48）、多商户演示数据（V49/V50）、真实转人工与平台人工客服工作台（V51/V52）、人工客服体验优化（V53：WebSocket 实时推送/排队位次/转接/超时提醒/评价/历史查询）、人工客服后续（V54：评价文字/绩效质检统计/按商户门店分配客服）、AI 数据层（V55：提示词品牌统一 + 菜品成本/毛利率/低毛利）、Docker/CI/演示脚本。
 > AI 能力在 `sky-server` 的 `com.sky.ai` / `com.sky.agent` 包内；商家端源码已从 source map 恢复并重建于 `fly_takeout/merchant-admin-rebuilt`；原 `ops-web`、`sky-ai` 占位已移除，AgentOps 页面位于商家端静态页（如 `html/sky/ops.html`）。
 
 ## 核心功能
@@ -18,7 +18,8 @@
   - 评测：225 条 `ai_eval_case`（regression 200 / acceptance 24 / online 1），分层评测与 LLM Judge 门控。
 - **履约与退款（V48）**：商家接单后任务进入 `WAIT_CALL`，呼叫骑手后变成 `PENDING` 才可抢单；取餐后订单到 `4`，送达后完成；退款申请需填写原因，取餐前 10 分钟自动通过，取餐后商家审核；取消/退款自动取消任务并按配送费 50% 给已接单骑手补偿；三端订单页面自动刷新。
 - **人工客服（V51/V52/V53/V54）**：用户说“转人工”或在 AI 边界兜底时创建真实工单并暂停 AI；平台管理端「人工客服」支持客服上线/下线、心跳保活、自动分配给在线且接待最少的客服（每人最多 3 个并发）、等待接入/我的会话/已结束、客服接入、双向消息、结束会话回到 AI；客服离线或心跳超时自动退回队列。V53 进一步支持 WebSocket 实时推送与断线轮询兜底、用户端排队位次/预计等待/客服全忙提示、客服转接、超时提醒与自动关闭、会话评价（满意/不满意）与结束语、完整会话历史筛选查询；V54 新增客服分配范围（全局/按商户/按门店，优先匹配范围内客服，再回退全局客服，接单/转接/待接入列表/排队统计均按范围校验）、客服绩效与质检统计（近 7/30 天：工单数、满意率、平均会话/首响、客服排行、不满意与自动结束质检提醒）以及用户评价补充文字（最多 200 字）。权限码 `handoff:agent`；用户端接口 `/user/ai/handoff/*`，管理端接口 `/admin/handoff/**`（含 `/scopes`、`/stats`），WebSocket `/ws/handoff/user/{userId}` 与 `/ws/handoff/agent/{employeeId}`。
-- **工程化**：Dockerfile / Dockerfile.runtime、Docker Compose（app / nginx / redis / qdrant，四容器 healthy；MySQL 复用外部原库）、Actuator 健康检查、GitHub Actions CI 工作流、Nginx 多端路由、Flyway 迁移至 V54（V49/V50 多商户门店数据，V51/V52 人工客服表与坐席权限，V53 人工客服体验字段，V54 客服分配范围与绩效统计索引）、Idempotency-Key 下单幂等。
+- **工程化**：Dockerfile / Dockerfile.runtime、Docker Compose（app / nginx / redis / qdrant，四容器 healthy；MySQL 复用外部原库）、Actuator 健康检查、GitHub Actions CI 工作流、Nginx 多端路由、Flyway 迁移至 V55（V49/V50 多商户门店数据，V51/V52 人工客服表与坐席权限，V53 人工客服体验字段，V54 客服分配范围与绩效统计索引，V55 菜品成本字段与低毛利分析）、Idempotency-Key 下单幂等。
+- **AI 数据层（V55）**：AI 点餐管家人物提示/兜底问候/菜单提示统一为“真香外卖”品牌口径，门店识别改为基于启用门店全名/别名/品牌的动态剥离；菜品新增 `cost_price` 成本字段（后台录入/修改、非负两位小数校验，用户端接口不下发成本），商家 AI 参谋经营简报、菜单建议与对话快照新增 `lowMargin` 低毛利列表、毛利率与“已维护成本 X/Y 道菜”提示，`copilot-admin.html` 展示成本/毛利/毛利率列与低毛利标记。
 
 ## 最快启动（Docker Desktop · 推荐）
 
@@ -131,7 +132,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-rider-h5.ps1
 
 ```text
 ai_delivery_platform/
-├─ sky-take-out/            # 后端（Maven 多模块：sky-common / sky-pojo / sky-server；AI 在 sky-server com.sky.ai / com.sky.agent；Flyway 迁移至 V54）
+├─ sky-take-out/            # 后端（Maven 多模块：sky-common / sky-pojo / sky-server；AI 在 sky-server com.sky.ai / com.sky.agent；Flyway 迁移至 V55）
 ├─ web-user/                # 用户端 uni-app 源码（H5 构建到 nginx 的 html/user；含 AI 管家/人工会话页面）
 ├─ rider-app/               # 骑手端 uni-app H5 源码（8 页面，同款 UI，构建到 html/rider）
 ├─ platform-admin/          # 平台管理端静态源码（left-nav + hash 路由；复制到 html/platform）
@@ -157,7 +158,7 @@ ai_delivery_platform/
 ## 下一步（剩余收尾与后续规划）
 
 1. **人工客服多实例与高级能力**：WebSocket 当前为单实例内存会话表，多实例部署需 Redis Pub/Sub 或 MQ；可继续细化质检评分与客服考核规则。
-2. Docker app 镜像用最新代码重建并整体复验（四容器 + 四端全链路，含 V51–V54 迁移）。
+2. Docker app 镜像用最新代码重建并整体复验（四容器 + 四端全链路，含 V51–V55 迁移）。
 3. 录制 8 分钟演示视频（脚本已完成）。
 4. 补推 `.github/workflows/ci.yml`（GitHub token 需 workflow 权限）。
 5. 安全收口：轮换曾暴露的 DeepSeek Key、开发第三方凭据外置、清理演示弱口令。
