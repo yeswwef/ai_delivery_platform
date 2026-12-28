@@ -16,21 +16,25 @@ public class AdminCouponService {
 
     @Autowired
     private AdminCouponMapper mapper;
+    @Autowired
+    private DataScopeService dataScopeService;
 
     private boolean platformAdmin() {
         return "PLATFORM_ADMIN".equals(BaseContext.getRole());
     }
 
-    private Long requireStoreId() {
+    public List<Map<String, Object>> list() {
+        if (platformAdmin()) {
+            return mapper.list(null, true);
+        }
+        if ("MERCHANT_OWNER".equals(BaseContext.getRole())) {
+            return mapper.listByStoreIds(dataScopeService.storeIds());
+        }
         Long storeId = BaseContext.getStoreId();
         if (storeId == null) {
             throw new BaseException("当前账号未绑定门店");
         }
-        return storeId;
-    }
-
-    public List<Map<String, Object>> list() {
-        return mapper.list(platformAdmin() ? null : requireStoreId(), platformAdmin());
+        return mapper.list(storeId, false);
     }
 
     public void create(CouponTemplateDTO dto) {
@@ -41,14 +45,43 @@ public class AdminCouponService {
         if (dto.getMinAmount() == null) dto.setMinAmount(BigDecimal.ZERO);
         boolean all = platformAdmin() && ("ALL".equalsIgnoreCase(dto.getScope()) || "PLATFORM".equalsIgnoreCase(dto.getScope()));
         dto.setScope(all ? "PLATFORM" : "STORE");
-        dto.setStoreId(all ? null : requireStoreId());
+        if (!all) {
+            Long requested = dto.getStoreId();
+            if (requested == null && !platformAdmin()) {
+                if ("MERCHANT_OWNER".equals(BaseContext.getRole())) {
+                    Long ctxStore = BaseContext.getStoreId();
+                    if (ctxStore != null) {
+                        requested = ctxStore;
+                    }
+                } else {
+                    requested = BaseContext.getStoreId();
+                }
+            }
+            dto.setStoreId(dataScopeService.resolveSingleStoreId(requested));
+        } else {
+            dto.setStoreId(null);
+        }
         dto.setStatus(1);
         mapper.insert(dto);
     }
 
     public void updateStatus(Long id, Integer status) {
         if (status == null || (status != 0 && status != 1)) throw new BaseException("状态不合法");
-        mapper.updateStatus(id, status, platformAdmin() ? null : requireStoreId(), platformAdmin());
+        if (platformAdmin()) {
+            if (mapper.updateStatus(id, status, null, true) == 0) {
+                throw new BaseException("优惠券模板不存在");
+            }
+            return;
+        }
+        Long storeId = mapper.getStoreIdById(id);
+        if (storeId == null) {
+            throw new BaseException("优惠券模板不存在或为平台通用券，无权操作");
+        }
+        dataScopeService.assertStoreAllowed(storeId);
+        int rows = mapper.updateStatusByStoreIds(id, status, dataScopeService.storeIds());
+        if (rows == 0) {
+            throw new BaseException("无权操作该优惠券模板");
+        }
     }
 
     public List<Map<String, Object>> stats() {

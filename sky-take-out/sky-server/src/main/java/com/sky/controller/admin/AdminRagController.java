@@ -28,7 +28,7 @@ import com.sky.security.RequirePermission;
 @Slf4j
 @RestController
 @RequestMapping("/admin/rag")
-@RequirePermission("ai:ops")
+@RequirePermission("platform:cross-store")
 public class AdminRagController {
 
     @Autowired

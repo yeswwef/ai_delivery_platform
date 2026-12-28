@@ -49,7 +49,11 @@
                  left join employee e on l.operator_id = e.id
         <where>
             <if test="keyword != null and keyword != ''">
-                (l.code like concat('%', #{keyword}, '%') or o.number like concat('%', #{keyword}, '%'))
+                and (l.code like concat('%', #{keyword}, '%') or o.number like concat('%', #{keyword}, '%'))
+            </if>
+            <if test="storeIds != null">
+                and l.store_id in
+                <foreach collection="storeIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
             </if>
         </where>
         order by l.created_at desc, l.id desc
@@ -63,10 +67,14 @@
         left join orders o on v.order_id = o.id
         <where>
             <if test="status != null and status != ''">
-                v.status = #{status}
+                and v.status = #{status}
             </if>
             <if test="keyword != null and keyword != ''">
                 and (v.code like concat('%', #{keyword}, '%') or o.number like concat('%', #{keyword}, '%'))
+            </if>
+            <if test="storeIds != null">
+                and v.store_id in
+                <foreach collection="storeIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
             </if>
         </where>
         order by v.created_at desc

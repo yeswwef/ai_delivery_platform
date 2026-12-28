@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.beans.beancontext.BeanContext;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,9 +38,12 @@ public class DishServiceImpl implements DishService {
     private DishFlavorMapper dishFlavorMapper;
     @Autowired
     private SetmealDishMapper setmealDishMapper;
+    @Autowired
+    private com.sky.service.DataScopeService dataScopeService;
 
     @Transactional
     public void saveWithFlavor(DishDTO dishDTO) {
+        validateCostPrice(dishDTO.getCostPrice());
         Dish dish = new Dish();
         BeanUtils.copyProperties(dishDTO, dish);
         dish.setStoreId(requireStoreId());
@@ -104,6 +108,7 @@ public class DishServiceImpl implements DishService {
     @Override
     public void update(DishDTO dishDTO) {
         getOwnedDish(dishDTO.getId());
+        validateCostPrice(dishDTO.getCostPrice());
         Dish dish = new Dish();
         BeanUtils.copyProperties(dishDTO, dish);
         //设置当前记录的创建时间和修改时间
@@ -113,6 +118,9 @@ public class DishServiceImpl implements DishService {
         //修改菜品数据
 
         dishMapper.update(dish);
+        if (dishDTO.getCostPrice() == null) {
+            dishMapper.clearCostPrice(dishDTO.getId());
+        }
         //删除所有口味
 
         dishFlavorMapper.deleteByDishId2(dishDTO.getId());
@@ -146,8 +154,17 @@ public class DishServiceImpl implements DishService {
                 .categoryId(categoryId)
                 .status(StatusConstant.ENABLE)
                 .build();
-
-        return dishMapper.list(dish);
+        List<Dish> list = dishMapper.list(dish);
+        if (!dataScopeService.isAdminContext()) {
+            return list;
+        }
+        List<Long> storeIds = dataScopeService.storeIds();
+        if (storeIds == null) {
+            return list;
+        }
+        return list.stream()
+                .filter(d -> d.getStoreId() != null && storeIds.contains(d.getStoreId()))
+                .collect(java.util.stream.Collectors.toList());
     }
 
 
@@ -160,6 +177,8 @@ public class DishServiceImpl implements DishService {
         for (Dish d : dishList) {
             DishVO dishVO = new DishVO();
             BeanUtils.copyProperties(d,dishVO);
+            // 成本价仅商家经营分析使用，用户端菜单不返回
+            dishVO.setCostPrice(null);
 
             //根据菜品id查询对应的口味
             List<DishFlavor> flavors = dishFlavorMapper.getByFlavorId(d.getId());
@@ -185,5 +204,20 @@ public class DishServiceImpl implements DishService {
             throw new BaseException("当前登录缺少门店上下文，请重新登录");
         }
         return storeId;
+    }
+
+    private void validateCostPrice(BigDecimal costPrice) {
+        if (costPrice == null) {
+            return;
+        }
+        if (costPrice.compareTo(BigDecimal.ZERO) < 0) {
+            throw new BaseException("菜品成本价不能小于0");
+        }
+        if (costPrice.stripTrailingZeros().scale() > 2) {
+            throw new BaseException("菜品成本价最多保留两位小数");
+        }
+        if (costPrice.compareTo(new BigDecimal("99999999.99")) > 0) {
+            throw new BaseException("菜品成本价过大");
+        }
     }
 }

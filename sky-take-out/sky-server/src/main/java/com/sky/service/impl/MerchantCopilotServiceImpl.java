@@ -31,6 +31,7 @@ import java.util.Map;
 public class MerchantCopilotServiceImpl implements MerchantCopilotService {
 
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    private static final double LOW_MARGIN_RATE = 30.0;
     private static final String SYSTEM_PROMPT =
             "你是餐饮门店经营分析助手。只能依据用户给出的事实数据写经营建议：" +
             "不得编造任何未提供的数字；输出 3 到 5 条简体中文短句，每条独立一行，不要标题、不要表格、不要 Markdown。";
@@ -44,12 +45,11 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
     @Autowired
     private ObjectMapper objectMapper;
 
-    private Long scopedStoreId() {
-        String role = BaseContext.getRole();
-        if ("PLATFORM_ADMIN".equals(role) || "MERCHANT_OWNER".equals(role)) {
-            return null;
-        }
-        return BaseContext.getStoreId();
+    @Autowired
+    private com.sky.service.DataScopeService dataScopeService;
+
+    private List<Long> scopedStoreIds() {
+        return dataScopeService.storeIds();
     }
 
     private int normDays(int days) {
@@ -82,28 +82,35 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
         return Math.round(value * factor) / factor;
     }
 
-    private Map<String, Object> head(int days, LocalDateTime begin, LocalDateTime end, Long storeId) {
+    private Map<String, Object> head(int days, LocalDateTime begin, LocalDateTime end, List<Long> storeIds) {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("days", days);
         out.put("begin", begin.format(TIME_FMT));
         out.put("end", end.format(TIME_FMT));
-        out.put("storeScope", storeId == null ? "ALL" : "STORE");
-        out.put("storeId", storeId);
+        out.put("storeScope", storeIds == null ? "ALL" : (storeIds.size() == 1 ? "STORE" : "MERCHANT"));
+        out.put("storeId", storeIds != null && storeIds.size() == 1 ? storeIds.get(0) : null);
+        out.put("storeIds", storeIds);
         return out;
     }
 
-    private String storeLabel(Long storeId) {
-        return storeId == null ? "全部门店" : "门店" + storeId;
+    private String storeLabel(List<Long> storeIds) {
+        if (storeIds == null) {
+            return "全部门店";
+        }
+        if (storeIds.size() == 1) {
+            return "门店" + storeIds.get(0);
+        }
+        return "当前商户全部门店";
     }
 
     @Override
     public Map<String, Object> brief(int days) {
         int d = normDays(days);
-        Long storeId = scopedStoreId();
+        List<Long> storeIds = scopedStoreIds();
         LocalDateTime begin = LocalDate.now().minusDays(d - 1L).atStartOfDay();
         LocalDateTime end = LocalDateTime.now();
 
-        Map<String, Object> summary = copilotMapper.orderSummary(storeId, begin, end);
+        Map<String, Object> summary = copilotMapper.orderSummary(storeIds, begin, end);
         long orderCount = longNum(value(summary, "orderCount"));
         long validOrderCount = longNum(value(summary, "validOrderCount"));
         double gmv = round(num(value(summary, "gmv")), 2);
@@ -127,7 +134,7 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
         metrics.put("completionRate", completionRate);
         metrics.put("avgOrderAmount", avgOrderAmount);
 
-        List<GoodsSalesDTO> top = reportMapper.getSalesTop(begin, end, storeId);
+        List<GoodsSalesDTO> top = reportMapper.getSalesTop(begin, end, storeIds);
         List<Map<String, Object>> topDishes = new ArrayList<>();
         if (top != null) {
             for (GoodsSalesDTO g : top) {
@@ -138,23 +145,28 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
             }
         }
 
-        List<Map<String, Object>> dishRows = copilotMapper.dishSales(storeId, begin, end);
+        List<Map<String, Object>> dishRows = copilotMapper.dishSales(storeIds, begin, end);
+        List<Map<String, Object>> dishes = new ArrayList<>();
         List<Map<String, Object>> slowDishes = new ArrayList<>();
         if (dishRows != null) {
             for (Map<String, Object> row : dishRows) {
-                if (num(row.get("sales")) <= 0 && slowDishes.size() < 8) {
-                    slowDishes.add(normalizeDish(row));
+                Map<String, Object> dish = normalizeDish(row);
+                dishes.add(dish);
+                if (num(dish.get("sales")) <= 0 && slowDishes.size() < 8) {
+                    slowDishes.add(dish);
                 }
             }
         }
+        List<Map<String, Object>> lowMargin = lowMarginOf(dishes);
+        String lowMarginNote = lowMarginNote(dishes, lowMargin);
 
-        Map<String, Object> reviewStats = normalizedReviewStats(storeId);
-        Map<String, Object> out = head(d, begin, end, storeId);
+        Map<String, Object> reviewStats = normalizedReviewStats(storeIds);
+        Map<String, Object> out = head(d, begin, end, storeIds);
         out.put("metrics", metrics);
         out.put("topDishes", topDishes);
         out.put("slowDishes", slowDishes);
-        out.put("lowMargin", new ArrayList<>());
-        out.put("lowMarginNote", "菜品未维护成本字段，暂无法计算毛利与低毛利清单。");
+        out.put("lowMargin", lowMargin);
+        out.put("lowMarginNote", lowMarginNote);
         out.put("reviews", reviewStats);
 
         List<String> fallback = new ArrayList<>();
@@ -169,15 +181,21 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
         if (!slowDishes.isEmpty()) {
             fallback.add(String.format("有 %d 道在售菜品近%d天零销量，建议评估下架或做组合套餐。", slowDishes.size(), d));
         }
+        if (!lowMargin.isEmpty()) {
+            fallback.add("低毛利菜品（毛利率低于30%）：" + joinLowMargin(lowMargin, 5) + "，建议评估调价、改配方或下架。");
+        } else if (!lowMarginNote.isEmpty()) {
+            fallback.add(lowMarginNote);
+        }
         fallback.add(reviewLine(reviewStats));
 
         String facts = String.format(
                 "统计范围：近%d天（%s 至 %s），%s；订单总数=%d，有效订单(已完成)=%d，GMV=%.2f元，完成率=%.1f%%，客单价=%.2f元，" +
-                        "已取消=%d，待付款=%d，待接单=%d，已接单=%d，派送中=%d；热销Top=%s；零销量在售菜品=%s；评价=%s；提示：菜品没有成本字段，不能计算毛利。",
-                d, begin.format(TIME_FMT), end.format(TIME_FMT), storeLabel(storeId),
+                        "已取消=%d，待付款=%d，待接单=%d，已接单=%d，派送中=%d；热销Top=%s；零销量在售菜品=%s；低毛利菜品(毛利率低于30%%)=%s；毛利说明=%s；评价=%s。",
+                d, begin.format(TIME_FMT), end.format(TIME_FMT), storeLabel(storeIds),
                 orderCount, validOrderCount, gmv, completionRate, avgOrderAmount,
                 cancelledCount, waitingPayment, waitingAccept, accepted, delivering,
-                joinTopDishes(topDishes, 5), namesOf(slowDishes), joinReviewFacts(reviewStats));
+                joinTopDishes(topDishes, 5), namesOf(slowDishes), joinLowMargin(lowMargin, 8), lowMarginNote,
+                joinReviewFacts(reviewStats));
         AdviceResult advice = advise(SYSTEM_PROMPT, facts, fallback);
         out.put("advices", advice.lines);
         out.put("llmUsed", advice.llmUsed);
@@ -187,24 +205,26 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
     @Override
     public Map<String, Object> menuAdvice(int days) {
         int d = normDays(days);
-        Long storeId = scopedStoreId();
+        List<Long> storeIds = scopedStoreIds();
         LocalDateTime begin = LocalDate.now().minusDays(d - 1L).atStartOfDay();
         LocalDateTime end = LocalDateTime.now();
 
-        Map<String, Object> dishCounts = copilotMapper.dishCounts(storeId);
-        Map<String, Object> setmealCounts = copilotMapper.setmealCounts(storeId);
+        Map<String, Object> dishCounts = copilotMapper.dishCounts(storeIds);
+        Map<String, Object> setmealCounts = copilotMapper.setmealCounts(storeIds);
         long onSaleDish = longNum(value(dishCounts, "onSale"));
         long offSaleDish = longNum(value(dishCounts, "offSale"));
         long onSaleSetmeal = longNum(value(setmealCounts, "onSale"));
         long offSaleSetmeal = longNum(value(setmealCounts, "offSale"));
 
-        List<Map<String, Object>> dishRows = copilotMapper.dishSales(storeId, begin, end);
+        List<Map<String, Object>> dishRows = copilotMapper.dishSales(storeIds, begin, end);
         List<Map<String, Object>> dishes = new ArrayList<>();
         if (dishRows != null) {
             for (Map<String, Object> row : dishRows) {
                 dishes.add(normalizeDish(row));
             }
         }
+        List<Map<String, Object>> lowMargin = lowMarginOf(dishes);
+        String lowMarginNote = lowMarginNote(dishes, lowMargin);
         List<Map<String, Object>> sorted = new ArrayList<>(dishes);
         sorted.sort(Comparator.comparingDouble((Map<String, Object> m) -> num(m.get("sales"))).reversed());
         List<Map<String, Object>> topDishes = new ArrayList<>();
@@ -231,23 +251,28 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
         } else {
             fallback.add("在售菜品近" + d + "天均有成交，可考虑用热销菜做套餐提升客单价。");
         }
-        fallback.add("菜品未维护成本字段，暂无法计算毛利与低毛利清单。");
+        if (!lowMargin.isEmpty()) {
+            fallback.add("低毛利菜品（毛利率低于30%）：" + joinLowMargin(lowMargin, 5) + "，建议评估调价、改配方或下架。");
+        } else {
+            fallback.add(lowMarginNote);
+        }
 
         String facts = String.format(
-                "统计范围：近%d天（%s 至 %s），%s；菜品在售=%d、停售=%d，套餐在售=%d、停售=%d；热销Top=%s；零销量在售菜品=%s；全部菜品=%s；提示：菜品没有成本字段，不能计算毛利。",
-                d, begin.format(TIME_FMT), end.format(TIME_FMT), storeLabel(storeId),
+                "统计范围：近%d天（%s 至 %s），%s；菜品在售=%d、停售=%d，套餐在售=%d、停售=%d；热销Top=%s；零销量在售菜品=%s；低毛利菜品(毛利率低于30%%)=%s；毛利说明=%s；全部菜品=%s。",
+                d, begin.format(TIME_FMT), end.format(TIME_FMT), storeLabel(storeIds),
                 onSaleDish, offSaleDish, onSaleSetmeal, offSaleSetmeal,
                 joinDishNames(topDishes, 5), joinDishNames(slowDishes, 8),
-                joinDishSales(dishes));
+                joinLowMargin(lowMargin, 8), lowMarginNote, joinDishSales(dishes));
         AdviceResult advice = advise(SYSTEM_PROMPT, facts, fallback);
 
-        Map<String, Object> out = head(d, begin, end, storeId);
+        Map<String, Object> out = head(d, begin, end, storeIds);
         out.put("dishCounts", toLongMap(dishCounts, "onSale", "offSale"));
         out.put("setmealCounts", toLongMap(setmealCounts, "onSale", "offSale"));
         out.put("dishes", dishes);
         out.put("topDishes", topDishes);
         out.put("slowDishes", slowDishes);
-        out.put("lowMarginNote", "菜品未维护成本字段，暂无法计算毛利与低毛利清单。");
+        out.put("lowMargin", lowMargin);
+        out.put("lowMarginNote", lowMarginNote);
         out.put("advices", advice.lines);
         out.put("llmUsed", advice.llmUsed);
         return out;
@@ -255,14 +280,14 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
 
     @Override
     public Map<String, Object> reviewInsights() {
-        Long storeId = scopedStoreId();
-        Map<String, Object> reviewStats = normalizedReviewStats(storeId);
+        List<Long> storeIds = scopedStoreIds();
+        Map<String, Object> reviewStats = normalizedReviewStats(storeIds);
         long total = longNum(reviewStats.get("total"));
         long goodCount = longNum(reviewStats.get("goodCount"));
         long badCount = longNum(reviewStats.get("badCount"));
         double avgStar = num(reviewStats.get("avgStar"));
 
-        List<String> tagRows = copilotMapper.badReviewTags(storeId);
+        List<String> tagRows = copilotMapper.badReviewTags(storeIds);
         Map<String, Integer> tagCounter = new HashMap<>();
         if (tagRows != null) {
             for (String json : tagRows) {
@@ -293,7 +318,7 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
                 });
 
         List<Map<String, Object>> recentBad = new ArrayList<>();
-        List<Map<String, Object>> recentRows = copilotMapper.recentBadReviews(storeId);
+        List<Map<String, Object>> recentRows = copilotMapper.recentBadReviews(storeIds);
         if (recentRows != null) {
             for (Map<String, Object> row : recentRows) {
                 Map<String, Object> item = new LinkedHashMap<>();
@@ -323,13 +348,11 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
 
         String facts = String.format(
                 "统计范围：%s；已通过评价总数=%d，平均分=%.2f，好评(4-5星)=%d，差评(1-2星)=%d；高频差评标签=%s；最近差评内容=%s。",
-                storeLabel(storeId), total, avgStar, goodCount, badCount,
+                storeLabel(storeIds), total, avgStar, goodCount, badCount,
                 joinBadTags(badTags, 5), joinBadReviewSnippets(recentRows));
         AdviceResult advice = advise(SYSTEM_PROMPT, facts, fallback);
 
-        Map<String, Object> out = new LinkedHashMap<>();
-        out.put("storeScope", storeId == null ? "ALL" : "STORE");
-        out.put("storeId", storeId);
+        Map<String, Object> out = head(7, LocalDateTime.now().minusDays(6).withHour(0).withMinute(0).withSecond(0).withNano(0), LocalDateTime.now(), storeIds);
         out.put("stats", reviewStats);
         out.put("badTags", badTags);
         out.put("recentBad", recentBad);
@@ -341,17 +364,17 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
     @Override
     public Map<String, Object> campaignAdvice(int days) {
         int d = normDays(days);
-        Long storeId = scopedStoreId();
+        List<Long> storeIds = scopedStoreIds();
         LocalDateTime begin = LocalDate.now().minusDays(d - 1L).atStartOfDay();
         LocalDateTime end = LocalDateTime.now();
 
-        Map<String, Object> summary = copilotMapper.orderSummary(storeId, begin, end);
+        Map<String, Object> summary = copilotMapper.orderSummary(storeIds, begin, end);
         long validOrderCount = longNum(value(summary, "validOrderCount"));
         double gmv = round(num(value(summary, "gmv")), 2);
         double avgOrderAmount = validOrderCount > 0 ? round(gmv / validOrderCount, 2) : 0.0;
 
         List<Map<String, Object>> templates = new ArrayList<>();
-        List<Map<String, Object>> templateRows = copilotMapper.activeCouponTemplates(storeId);
+        List<Map<String, Object>> templateRows = copilotMapper.activeCouponTemplates(storeIds);
         if (templateRows != null) {
             for (Map<String, Object> row : templateRows) {
                 Map<String, Object> item = new LinkedHashMap<>();
@@ -385,11 +408,11 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
 
         String facts = String.format(
                 "统计范围：近%d天（%s 至 %s），%s；有效订单=%d，GMV=%.2f元，客单价=%.2f元；启用券模板=%s。",
-                d, begin.format(TIME_FMT), end.format(TIME_FMT), storeLabel(storeId),
+                d, begin.format(TIME_FMT), end.format(TIME_FMT), storeLabel(storeIds),
                 validOrderCount, gmv, avgOrderAmount, joinTemplates(templates, 8));
         AdviceResult advice = advise(SYSTEM_PROMPT, facts, fallback);
 
-        Map<String, Object> out = head(d, begin, end, storeId);
+        Map<String, Object> out = head(d, begin, end, storeIds);
         out.put("validOrderCount", validOrderCount);
         out.put("gmv", gmv);
         out.put("avgOrderAmount", avgOrderAmount);
@@ -402,12 +425,12 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
     @Override
     public Map<String, Object> snapshot(int days) {
         int d = normDays(days);
-        Long storeId = scopedStoreId();
+        List<Long> storeIds = scopedStoreIds();
         LocalDateTime begin = LocalDate.now().minusDays(d - 1L).atStartOfDay();
         LocalDateTime end = LocalDateTime.now();
-        Map<String, Object> out = head(d, begin, end, storeId);
+        Map<String, Object> out = head(d, begin, end, storeIds);
 
-        Map<String, Object> summary = copilotMapper.orderSummary(storeId, begin, end);
+        Map<String, Object> summary = copilotMapper.orderSummary(storeIds, begin, end);
         long orderCount = longNum(value(summary, "orderCount"));
         long validOrderCount = longNum(value(summary, "validOrderCount"));
         double gmv = round(num(value(summary, "gmv")), 2);
@@ -432,7 +455,7 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
         metrics.put("avgOrderAmount", avgOrderAmount);
         out.put("orders", metrics);
 
-        List<GoodsSalesDTO> top = reportMapper.getSalesTop(begin, end, storeId);
+        List<GoodsSalesDTO> top = reportMapper.getSalesTop(begin, end, storeIds);
         List<Map<String, Object>> topDishes = new ArrayList<>();
         if (top != null) {
             for (GoodsSalesDTO g : top) {
@@ -446,7 +469,7 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
 
         List<Map<String, Object>> dishes = new ArrayList<>();
         List<Map<String, Object>> slowDishes = new ArrayList<>();
-        List<Map<String, Object>> dishRows = copilotMapper.dishSales(storeId, begin, end);
+        List<Map<String, Object>> dishRows = copilotMapper.dishSales(storeIds, begin, end);
         if (dishRows != null) {
             for (Map<String, Object> row : dishRows) {
                 dishes.add(normalizeDish(row));
@@ -459,16 +482,20 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
                 }
             }
         }
+        List<Map<String, Object>> lowMargin = lowMarginOf(dishes);
+        String lowMarginNote = lowMarginNote(dishes, lowMargin);
         out.put("dishes", dishes);
         out.put("slowDishes", slowDishes);
-        out.put("dishCounts", toLongMap(copilotMapper.dishCounts(storeId), "onSale", "offSale"));
-        out.put("setmealCounts", toLongMap(copilotMapper.setmealCounts(storeId), "onSale", "offSale"));
+        out.put("lowMargin", lowMargin);
+        out.put("lowMarginNote", lowMarginNote);
+        out.put("dishCounts", toLongMap(copilotMapper.dishCounts(storeIds), "onSale", "offSale"));
+        out.put("setmealCounts", toLongMap(copilotMapper.setmealCounts(storeIds), "onSale", "offSale"));
 
-        Map<String, Object> reviewStats = normalizedReviewStats(storeId);
+        Map<String, Object> reviewStats = normalizedReviewStats(storeIds);
         out.put("reviews", reviewStats);
-        out.put("badTags", buildBadTags(storeId));
+        out.put("badTags", buildBadTags(storeIds));
         List<Map<String, Object>> recentBad = new ArrayList<>();
-        List<Map<String, Object>> recentRows = copilotMapper.recentBadReviews(storeId);
+        List<Map<String, Object>> recentRows = copilotMapper.recentBadReviews(storeIds);
         if (recentRows != null) {
             for (Map<String, Object> row : recentRows) {
                 Map<String, Object> item = new LinkedHashMap<>();
@@ -481,7 +508,7 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
         out.put("recentBad", recentBad);
 
         List<Map<String, Object>> templates = new ArrayList<>();
-        List<Map<String, Object>> templateRows = copilotMapper.activeCouponTemplates(storeId);
+        List<Map<String, Object>> templateRows = copilotMapper.activeCouponTemplates(storeIds);
         if (templateRows != null) {
             for (Map<String, Object> row : templateRows) {
                 Map<String, Object> item = new LinkedHashMap<>();
@@ -501,12 +528,11 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
         campaign.put("avgOrderAmount", avgOrderAmount);
         campaign.put("couponTemplates", templates);
         out.put("campaign", campaign);
-        out.put("lowMarginNote", "菜品未维护成本字段，暂无法计算毛利与低毛利清单。");
         return out;
     }
 
-    private List<Map<String, Object>> buildBadTags(Long storeId) {
-        List<String> tagRows = copilotMapper.badReviewTags(storeId);
+    private List<Map<String, Object>> buildBadTags(List<Long> storeIds) {
+        List<String> tagRows = copilotMapper.badReviewTags(storeIds);
         Map<String, Integer> tagCounter = new HashMap<>();
         if (tagRows != null) {
             for (String json : tagRows) {
@@ -548,10 +574,69 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
         item.put("name", row.get("name"));
         item.put("categoryId", row.get("categoryId"));
         item.put("categoryName", row.get("categoryName"));
-        item.put("price", num(row.get("price")));
+        double price = round(num(row.get("price")), 2);
+        Object costValue = row.get("costPrice");
+        item.put("price", price);
+        if (costValue == null) {
+            item.put("costPrice", null);
+            item.put("grossMargin", null);
+            item.put("grossMarginRate", null);
+        } else {
+            double cost = round(num(costValue), 2);
+            double grossMargin = round(price - cost, 2);
+            double grossMarginRate = price > 0 ? round(grossMargin * 100.0 / price, 1) : 0.0;
+            item.put("costPrice", cost);
+            item.put("grossMargin", grossMargin);
+            item.put("grossMarginRate", grossMarginRate);
+        }
         item.put("status", row.get("status"));
         item.put("sales", longNum(row.get("sales")));
         return item;
+    }
+
+    private List<Map<String, Object>> lowMarginOf(List<Map<String, Object>> dishes) {
+        List<Map<String, Object>> low = new ArrayList<>();
+        for (Map<String, Object> dish : dishes) {
+            Object rate = dish.get("grossMarginRate");
+            if (rate != null && num(rate) < LOW_MARGIN_RATE) {
+                low.add(dish);
+            }
+        }
+        low.sort(Comparator.comparingDouble((Map<String, Object> m) -> num(m.get("grossMarginRate"))));
+        if (low.size() > 10) {
+            return new ArrayList<>(low.subList(0, 10));
+        }
+        return low;
+    }
+
+    private String lowMarginNote(List<Map<String, Object>> dishes, List<Map<String, Object>> lowMargin) {
+        int total = dishes.size();
+        if (total == 0) {
+            return "暂无菜品数据，无法计算毛利。";
+        }
+        int maintained = 0;
+        for (Map<String, Object> dish : dishes) {
+            if (dish.get("costPrice") != null) {
+                maintained++;
+            }
+        }
+        if (maintained == 0) {
+            return "菜品未维护成本字段，暂无法计算毛利与低毛利清单。";
+        }
+        if (lowMargin.isEmpty()) {
+            return String.format("已维护成本 %d/%d 道菜品，毛利率均不低于30%%，暂无低毛利菜品。", maintained, total);
+        }
+        return String.format("已维护成本 %d/%d 道菜品，其中 %d 道毛利率低于30%%。", maintained, total, lowMargin.size());
+    }
+
+    private String joinLowMargin(List<Map<String, Object>> lowMargin, int limit) {
+        List<String> parts = new ArrayList<>();
+        for (int i = 0; i < lowMargin.size() && i < limit; i++) {
+            Map<String, Object> d = lowMargin.get(i);
+            parts.add(String.format("%s(售价¥%.2f/成本¥%.2f/毛利率%.1f%%)",
+                    d.get("name"), num(d.get("price")), num(d.get("costPrice")), num(d.get("grossMarginRate"))));
+        }
+        return parts.isEmpty() ? "无" : String.join("、", parts);
     }
 
     private Map<String, Object> toLongMap(Map<String, Object> src, String k1, String k2) {
@@ -561,8 +646,8 @@ public class MerchantCopilotServiceImpl implements MerchantCopilotService {
         return out;
     }
 
-    private Map<String, Object> normalizedReviewStats(Long storeId) {
-        Map<String, Object> raw = copilotMapper.reviewStats(storeId);
+    private Map<String, Object> normalizedReviewStats(List<Long> storeIds) {
+        Map<String, Object> raw = copilotMapper.reviewStats(storeIds);
         long total = longNum(value(raw, "total"));
         long goodCount = longNum(value(raw, "goodCount"));
         long badCount = longNum(value(raw, "badCount"));

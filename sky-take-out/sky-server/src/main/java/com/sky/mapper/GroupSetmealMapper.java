@@ -15,7 +15,8 @@ public interface GroupSetmealMapper {
 
     Page<GroupSetmealVO> pageQuery(@Param("name") String name,
                                    @Param("status") Integer status,
-                                   @Param("categoryId") Long categoryId);
+                                   @Param("categoryId") Long categoryId,
+                                   @Param("storeIds") List<Long> storeIds);
 
     GroupSetmealVO getById(Long id);
 

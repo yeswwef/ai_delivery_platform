@@ -35,7 +35,7 @@ public class MerchantCopilotChatServiceImpl implements MerchantCopilotChatServic
     private static final int MAX_MESSAGE_LEN = 1000;
     private static final String[] DATA_FIELDS = {
             "orders", "topDishes", "dishes", "dishCounts", "setmealCounts",
-            "reviews", "badTags", "recentBad", "campaign", "lowMarginNote"
+            "reviews", "badTags", "recentBad", "campaign", "lowMargin", "lowMarginNote"
     };
     private static final Pattern BUDGET_PATTERN =
             Pattern.compile("(?:预算|投入|费用)[^\\d]{0,8}(\\d+)\\s*(?:元|块)?");

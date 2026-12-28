@@ -18,6 +18,6 @@ public interface ReportMapper {
     //获取订单
     Integer orderStatistics(Map map);
     //获取菜品信息
-    List<GoodsSalesDTO> getSalesTop(@Param("begin") LocalDateTime begin, @Param("end") LocalDateTime end, @Param("storeId") Long storeId);
+    List<GoodsSalesDTO> getSalesTop(@Param("begin") LocalDateTime begin, @Param("end") LocalDateTime end, @Param("storeIds") List<Long> storeIds);
 
 }

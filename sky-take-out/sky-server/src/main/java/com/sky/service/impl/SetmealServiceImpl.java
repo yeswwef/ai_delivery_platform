@@ -31,6 +31,8 @@ public class SetmealServiceImpl implements SetmealService {
     private SetmealMapper setmealMapper;
     @Autowired
     private SetmealDishMapper setmealDishMapper;
+    @Autowired
+    private com.sky.service.DataScopeService dataScopeService;
 
     @Override
     public void saveSetmeal(SetmealDTO setmealDTO) {
@@ -129,7 +131,16 @@ public class SetmealServiceImpl implements SetmealService {
 
     public List<Setmeal> list(Setmeal setmeal) {
         List<Setmeal> list = setmealMapper.list(setmeal);
-        return list;
+        if (!dataScopeService.isAdminContext()) {
+            return list;
+        }
+        List<Long> storeIds = dataScopeService.storeIds();
+        if (storeIds == null) {
+            return list;
+        }
+        return list.stream()
+                .filter(sm -> sm.getStoreId() != null && storeIds.contains(sm.getStoreId()))
+                .collect(java.util.stream.Collectors.toList());
     }
 
 

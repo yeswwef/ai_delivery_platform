@@ -15,6 +15,7 @@ import com.sky.mapper.OrderMapper;
 import com.sky.mapper.SetmealDishMapper;
 import com.sky.mapper.VoucherMapper;
 import com.sky.result.PageResult;
+import com.sky.service.DataScopeService;
 import com.sky.service.GroupService;
 import com.sky.service.RedisStockService;
 import com.sky.utils.QrCodeUtil;
@@ -55,11 +56,16 @@ public class GroupServiceImpl implements GroupService {
     private SetmealDishMapper setmealDishMapper;
     @Autowired
     private RedisStockService redisStockService;
+    @Autowired
+    private DataScopeService dataScopeService;
 
     @Override
     public PageResult pageQuery(int page, int pageSize, String name) {
+        // 必须在 PageHelper.startPage 之前解析范围：DataScopeService 会查询 store 表，
+        // 若在 startPage 之后调用会被 PageHelper 当作分页目标，导致业务查询返回空结果。
+        List<Long> storeIds = dataScopeService.isAdminContext() ? dataScopeService.storeIds() : null;
         PageHelper.startPage(page, pageSize);
-        Page<GroupSetmealVO> p = groupSetmealMapper.pageQuery(name, 1, null);
+        Page<GroupSetmealVO> p = groupSetmealMapper.pageQuery(name, 1, null, storeIds);
         return new PageResult(p.getTotal(), p.getResult());
     }
 
@@ -68,6 +74,9 @@ public class GroupServiceImpl implements GroupService {
         GroupSetmealVO vo = groupSetmealMapper.getById(id);
         if (vo == null) {
             throw new OrderBusinessException("团购套餐不存在");
+        }
+        if (dataScopeService.isAdminContext()) {
+            dataScopeService.assertStoreAllowed(vo.getStoreId());
         }
         List<SetmealDish> dishes = setmealDishMapper.getSetmealId(id);
         vo.setDishes(dishes == null ? Collections.emptyList() : dishes);
@@ -343,7 +352,7 @@ public class GroupServiceImpl implements GroupService {
                     .setmealId(setmeal.getId())
                     .orderId(order.getId())
                     .userId(order.getUserId())
-                    .storeId(1L)
+                    .storeId(setmeal.getStoreId() != null ? setmeal.getStoreId() : order.getStoreId())
                     .status("UNUSED")
                     .validStart(now)
                     .validEnd(now.plusDays(days))
@@ -411,6 +420,9 @@ public class GroupServiceImpl implements GroupService {
             logVerify(null, normalized, operatorId, "FAIL", "券码不存在");
             return verifyFail(normalized, "券码不存在");
         }
+        if (dataScopeService.isAdminContext()) {
+            dataScopeService.assertStoreAllowed(voucher.getStoreId());
+        }
         VoucherVO vo = toVO(voucherMapper.getVOByCode(normalized));
         LocalDateTime now = LocalDateTime.now();
         if (!"UNUSED".equals(voucher.getStatus())) {
@@ -444,7 +456,9 @@ public class GroupServiceImpl implements GroupService {
 
     private void logVerify(Voucher voucher, String code, Long operatorId, String result, String message) {
         try {
-            voucherMapper.insertVerifyLog(voucher == null ? null : voucher.getId(), code, 1L, operatorId, result, message);
+            Long storeId = voucher != null && voucher.getStoreId() != null
+                    ? voucher.getStoreId() : BaseContext.getStoreId();
+            voucherMapper.insertVerifyLog(voucher == null ? null : voucher.getId(), code, storeId, operatorId, result, message);
         } catch (Exception e) {
             log.warn("voucher verify log write failed: {}", code, e);
         }
@@ -459,15 +473,17 @@ public class GroupServiceImpl implements GroupService {
 
     @Override
     public PageResult adminVouchers(int page, int pageSize, String status, String keyword) {
+        List<Long> storeIds = dataScopeService.storeIds();
         PageHelper.startPage(page, pageSize);
-        Page<VoucherVO> p = voucherMapper.adminPage(status, keyword);
+        Page<VoucherVO> p = voucherMapper.adminPage(status, keyword, storeIds);
         return new PageResult(p.getTotal(), p.getResult());
     }
 
     @Override
     public PageResult adminVerifyLogs(int page, int pageSize, String keyword) {
+        List<Long> storeIds = dataScopeService.storeIds();
         PageHelper.startPage(page, pageSize);
-        Page<VoucherVerifyLogVO> p = voucherMapper.pageVerifyLogs(keyword);
+        Page<VoucherVerifyLogVO> p = voucherMapper.pageVerifyLogs(keyword, storeIds);
         return new PageResult(p.getTotal(), p.getResult());
     }
 
@@ -476,6 +492,11 @@ public class GroupServiceImpl implements GroupService {
         if (status == null || (status != 0 && status != 1)) {
             throw new OrderBusinessException("状态值不合法");
         }
+        GroupSetmealVO existing = groupSetmealMapper.getById(id);
+        if (existing == null) {
+            throw new OrderBusinessException("团购套餐不存在");
+        }
+        dataScopeService.assertStoreAllowed(existing.getStoreId());
         if (groupSetmealMapper.updateStatus(id, status) == 0) {
             throw new OrderBusinessException("团购套餐不存在");
         }

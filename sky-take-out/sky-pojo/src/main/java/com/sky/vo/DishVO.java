@@ -25,6 +25,8 @@ public class DishVO implements Serializable {
     private Long categoryId;
     //菜品价格
     private BigDecimal price;
+    //单份成本价（元），null=未维护；仅商家端使用，用户端接口不返回
+    private BigDecimal costPrice;
     //图片
     private String image;
     //描述信息

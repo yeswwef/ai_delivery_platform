@@ -27,6 +27,7 @@ public class StoreServiceImpl implements StoreService {
     private final StoreMapper storeMapper;
     private final StoreAccountMapper storeAccountMapper;
     private final MerchantMapper merchantMapper;
+    private final com.sky.service.DataScopeService dataScopeService;
 
     @Override
     public Store getById(Long id) {
@@ -172,6 +173,7 @@ public class StoreServiceImpl implements StoreService {
 
     @Override
     public Map<String, Object> detail(Long id) {
+        dataScopeService.assertStoreAllowed(id);
         Store store = storeMapper.getById(id);
         if (store == null) {
             throw new StoreAccessException("门店不存在");

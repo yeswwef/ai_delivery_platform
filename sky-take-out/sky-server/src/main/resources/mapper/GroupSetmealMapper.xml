@@ -23,6 +23,10 @@
         <if test="categoryId != null">
             and s.category_id = #{categoryId}
         </if>
+        <if test="storeIds != null">
+            and s.store_id in
+            <foreach collection="storeIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
+        </if>
         order by s.status desc, s.create_time desc
     </select>
 

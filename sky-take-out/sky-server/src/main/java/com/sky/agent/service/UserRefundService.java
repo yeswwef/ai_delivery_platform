@@ -25,6 +25,7 @@ public class UserRefundService {
     private final com.sky.service.CouponService couponService;
     private final OrderMapper orderMapper;
     private final RiderTaskService riderTaskService;
+    private final com.sky.service.DataScopeService dataScopeService;
 
     /**
      * 用户申请退款：只允许 已接单(3)/配送中(4) 且已支付，必须填写原因。
@@ -91,17 +92,17 @@ public class UserRefundService {
         return result;
     }
 
-    /** 商家/平台退款列表：店长只看本店，平台管理员/商户主账号看全部。 */
+    /** 商家/平台退款列表：店长看本店，商户主账号看本商户全部门店，平台管理员看全部。 */
     public List<Map<String, Object>> listForMerchant(String status) {
-        Long scopeStoreId = resolveScopeStoreId();
+        List<Long> scopeStoreIds = resolveScopeStoreIds();
         String st = status == null || status.trim().isEmpty() ? null : status.trim();
-        return mapper.listRefunds(st, scopeStoreId);
+        return mapper.listRefunds(st, scopeStoreIds);
     }
 
     /** 商家/平台同意退款，返回 null 表示成功，否则返回业务提示。 */
     @Transactional
     public String approve(Long id, String operator, String remark) {
-        return processApprove(id, operator, remark, resolveScopeStoreId());
+        return processApprove(id, operator, remark, resolveScopeStoreIds());
     }
 
     /** 商家/平台驳回退款，必须填写原因。 */
@@ -146,7 +147,7 @@ public class UserRefundService {
         return done.size();
     }
 
-    private String processApprove(Long id, String operator, String remark, Long scopeStoreId) {
+    private String processApprove(Long id, String operator, String remark, List<Long> scopeStoreIds) {
         Map<String, Object> req = mapper.getRefundById(id);
         if (req == null) {
             return "退款申请不存在";
@@ -155,7 +156,7 @@ public class UserRefundService {
             return "退款申请已处理";
         }
         Long requestStoreId = toLong(req.get("storeId"));
-        if (scopeStoreId != null && !scopeStoreId.equals(requestStoreId)) {
+        if (scopeStoreIds != null && !scopeStoreIds.contains(requestStoreId)) {
             throw new IllegalStateException("无权处理其他门店的退款");
         }
         Long orderId = toLong(req.get("orderId"));
@@ -206,25 +207,21 @@ public class UserRefundService {
     }
 
     private void checkStoreScope(Map<String, Object> req) {
-        Long scopeStoreId = resolveScopeStoreId();
-        if (scopeStoreId != null) {
+        List<Long> scopeStoreIds = resolveScopeStoreIds();
+        if (scopeStoreIds != null) {
             Long requestStoreId = toLong(req.get("storeId"));
-            if (!scopeStoreId.equals(requestStoreId)) {
+            if (!scopeStoreIds.contains(requestStoreId)) {
                 throw new IllegalStateException("无权处理其他门店的退款");
             }
         }
     }
 
-    private Long resolveScopeStoreId() {
-        String role = BaseContext.getRole();
-        if ("PLATFORM_ADMIN".equals(role) || "MERCHANT_OWNER".equals(role)) {
-            return null;
+    private List<Long> resolveScopeStoreIds() {
+        try {
+            return dataScopeService.storeIds();
+        } catch (com.sky.exception.StoreAccessException e) {
+            throw new IllegalStateException(e.getMessage());
         }
-        Long storeId = BaseContext.getStoreId();
-        if (storeId == null) {
-            throw new IllegalStateException("当前账号缺少门店上下文，无法处理退款");
-        }
-        return storeId;
     }
 
     private Long toLong(Object value) {

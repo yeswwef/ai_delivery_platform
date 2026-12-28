@@ -17,19 +17,40 @@
             <if test="storeId != null">
                 and store_id = #{storeId}
             </if>
+            <if test="storeIds != null">
+                and store_id in
+                <foreach collection="storeIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
+            </if>
         </where>
     </select>
 
     <select id="getStatistics"  resultType="Integer">
-        select count(id) from user
-        <where>
-            <if test="begin != null">
-                and create_time &gt; #{begin}
-            </if>
-            <if test="end != null">
-                and create_time &lt; #{end}
-            </if>
-        </where>
+        <choose>
+            <when test="storeIds != null">
+                select count(distinct o.user_id) from orders o
+                <where>
+                    <if test="begin != null">
+                        and o.order_time &gt; #{begin}
+                    </if>
+                    <if test="end != null">
+                        and o.order_time &lt; #{end}
+                    </if>
+                    and o.store_id in
+                    <foreach collection="storeIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
+                </where>
+            </when>
+            <otherwise>
+                select count(id) from user
+                <where>
+                    <if test="begin != null">
+                        and create_time &gt; #{begin}
+                    </if>
+                    <if test="end != null">
+                        and create_time &lt; #{end}
+                    </if>
+                </where>
+            </otherwise>
+        </choose>
     </select>
 
     <select id="orderStatistics"  resultType="Integer">
@@ -47,6 +68,10 @@
             <if test="storeId != null">
                 and store_id = #{storeId}
             </if>
+            <if test="storeIds != null">
+                and store_id in
+                <foreach collection="storeIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
+            </if>
         </where>
     </select>
 
@@ -60,8 +85,9 @@
         <if test="end != null">
             and o.order_time &lt; #{end}
         </if>
-        <if test="storeId != null">
-            and o.store_id = #{storeId}
+        <if test="storeIds != null">
+            and o.store_id in
+            <foreach collection="storeIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
         </if>
         group by od.name
         order by number desc

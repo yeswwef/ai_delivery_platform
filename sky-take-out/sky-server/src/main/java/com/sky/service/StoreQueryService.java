@@ -140,6 +140,45 @@ public class StoreQueryService {
         return items;
     }
 
+    /**
+     * 去掉消息里的门店名/品牌名/别名（当前门店或全部门店别名），只留下真正的问题。
+     * 门店名称与别名从 store/store_alias 动态读取，避免换店后仍残留旧品牌文案。
+     */
+    public String stripStoreReference(String message) {
+        if (message == null) {
+            return "";
+        }
+        String text = message;
+        try {
+            List<Store> stores = new ArrayList<>(storeMapper.listActive());
+            stores.sort((a, b) -> Integer.compare(
+                    b.getName() == null ? 0 : b.getName().length(),
+                    a.getName() == null ? 0 : a.getName().length()));
+            for (Store store : stores) {
+                String name = store.getName();
+                if (name != null && name.length() >= 2) {
+                    text = text.replace(name, "");
+                }
+            }
+            var aliases = new ArrayList<>(storeAliasMapper.listAll());
+            aliases.sort((a, b) -> Integer.compare(
+                    b.getAlias() == null ? 0 : b.getAlias().length(),
+                    a.getAlias() == null ? 0 : a.getAlias().length()));
+            for (var alias : aliases) {
+                String value = alias.getAlias();
+                if (value != null && value.length() >= 2) {
+                    text = text.replace(value, "");
+                }
+            }
+        } catch (Exception ignored) {
+            // 门店别名查询失败不影响主流程
+        }
+        text = text.replace("真香小馆", "").replace("真香外卖", "");
+        text = text.replace("当前店面", "").replace("当前门店", "")
+                .replace("本店", "").replace("这家店", "").replace("本门店", "");
+        return text.trim();
+    }
+
     public List<Map<String, Object>> promotions(Long storeId) {
         return storeQueryMapper.listPromotions(storeId);
     }

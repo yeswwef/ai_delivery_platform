@@ -24,6 +24,8 @@ import java.util.List;
 public class CategoryServiceImpl implements CategoryService {
     @Autowired
     private CategoryMapper categoryMapper;
+    @Autowired
+    private com.sky.service.DataScopeService dataScopeService;
     @Override
     public void save(CategoryDTO categoryDTO) {
         Category category=new Category();
@@ -47,9 +49,17 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public List<Category> list(Integer type) {
-
-        return categoryMapper.list(type);
-
+        List<Category> list = categoryMapper.list(type);
+        if (!dataScopeService.isAdminContext()) {
+            return list;
+        }
+        List<Long> storeIds = dataScopeService.storeIds();
+        if (storeIds == null) {
+            return list;
+        }
+        return list.stream()
+                .filter(c -> c.getStoreId() != null && storeIds.contains(c.getStoreId()))
+                .collect(java.util.stream.Collectors.toList());
     }
 
     @Override

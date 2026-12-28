@@ -18,6 +18,17 @@ public interface AdminCouponMapper {
             "from coupon_template where (#{hq}=true) or store_id=#{storeId} order by id desc")
     List<Map<String, Object>> list(@Param("storeId") Long storeId, @Param("hq") boolean hq);
 
+    @Select("select store_id from coupon_template where id=#{id}")
+    Long getStoreIdById(@Param("id") Long id);
+
+    @Select("<script>select id, store_id as storeId, scope, name, amount, min_amount as minAmount, " +
+            "daily_limit as dailyLimit, valid_days as validDays, status " +
+            "from coupon_template where 1=1 " +
+            "<if test='storeIds != null'> and store_id in " +
+            "<foreach collection='storeIds' item='sid' open='(' separator=',' close=')'>#{sid}</foreach></if> " +
+            "order by id desc</script>")
+    List<Map<String, Object>> listByStoreIds(@Param("storeIds") List<Long> storeIds);
+
     @Insert("insert into coupon_template(store_id, scope, name, amount, min_amount, daily_limit, valid_days, status) " +
             "values(#{storeId}, #{scope}, #{name}, #{amount}, #{minAmount}, #{dailyLimit}, #{validDays}, 1)")
     int insert(CouponTemplateDTO dto);
@@ -25,6 +36,13 @@ public interface AdminCouponMapper {
     @Update("update coupon_template set status=#{status} where id=#{id} and ((#{hq}=true) or store_id=#{storeId})")
     int updateStatus(@Param("id") Long id, @Param("status") Integer status,
                      @Param("storeId") Long storeId, @Param("hq") boolean hq);
+
+    @Update("<script>update coupon_template set status=#{status} where id=#{id} and " +
+            "<if test='storeIds != null'> store_id in " +
+            "<foreach collection='storeIds' item='sid' open='(' separator=',' close=')'>#{sid}</foreach></if>" +
+            "<if test='storeIds == null'> 1=1</if></script>")
+    int updateStatusByStoreIds(@Param("id") Long id, @Param("status") Integer status,
+                               @Param("storeIds") List<Long> storeIds);
 
     @Select("select t.id templateId, t.name, t.scope, t.store_id storeId, s.name storeName, " +
             "t.amount, t.min_amount minAmount, t.status, " +

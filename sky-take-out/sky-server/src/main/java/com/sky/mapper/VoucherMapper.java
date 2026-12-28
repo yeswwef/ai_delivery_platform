@@ -30,9 +30,9 @@ public interface VoucherMapper {
 
     Page<VoucherVO> pageQuery(@Param("userId") Long userId, @Param("status") String status);
 
-    Page<VoucherVO> adminPage(@Param("status") String status, @Param("keyword") String keyword);
+    Page<VoucherVO> adminPage(@Param("status") String status, @Param("keyword") String keyword, @Param("storeIds") List<Long> storeIds);
 
-    Page<VoucherVerifyLogVO> pageVerifyLogs(@Param("keyword") String keyword);
+    Page<VoucherVerifyLogVO> pageVerifyLogs(@Param("keyword") String keyword, @Param("storeIds") List<Long> storeIds);
 
     @Update("update voucher set status = 'USED', used_at = #{usedAt}, used_by = #{usedBy} " +
             "where code = #{code} and status = 'UNUSED' and valid_end >= #{usedAt}")

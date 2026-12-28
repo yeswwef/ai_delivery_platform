@@ -34,6 +34,9 @@ public class Dish implements Serializable {
     //菜品价格
     private BigDecimal price;
 
+    //单份成本价（元），null=未维护；仅商家端与经营分析使用，不返回给用户端
+    private BigDecimal costPrice;
+
     //图片
     private String image;
 

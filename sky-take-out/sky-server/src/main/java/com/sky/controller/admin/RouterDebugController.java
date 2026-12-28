@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/admin/router")
 @RequiredArgsConstructor
 @ConditionalOnProperty(name = "sky.ai.router-debug-enabled", havingValue = "true")
-@RequirePermission("ai:ops")
+@RequirePermission("platform:cross-store")
 public class RouterDebugController {
 
     private final AgentRouter agentRouter;

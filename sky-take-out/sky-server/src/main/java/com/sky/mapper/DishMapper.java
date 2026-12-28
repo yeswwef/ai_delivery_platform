@@ -11,6 +11,7 @@ import com.sky.vo.DishVO;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,9 @@ public interface DishMapper {
     void deleteBatch(List<Long> ids);
 
     void update(Dish dish);
+
+    @Update("update dish set cost_price = null where id = #{id}")
+    void clearCostPrice(Long id);
 
     List<Dish> list(Dish  dish);
 

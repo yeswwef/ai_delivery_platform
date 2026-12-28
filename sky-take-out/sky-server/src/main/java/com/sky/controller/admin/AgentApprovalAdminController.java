@@ -27,7 +27,7 @@ import java.util.Map;
 @Slf4j
 @RestController
 @RequestMapping("/admin/ai/ops/approvals")
-@RequirePermission("approval:manage")
+@RequirePermission("platform:cross-store")
 public class AgentApprovalAdminController {
 
     @Autowired

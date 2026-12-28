@@ -89,7 +89,7 @@ public class ToolHandler implements RouteHandler {
             List<Map<String, Object>> items = storeQueryService.menu(context.getStoreId(), null, null);
             String message = context.getMessage() == null ? "" : context.getMessage();
             // 去掉“台江店/本店”这类门店前缀，属性判断和菜名筛选只看真正的问题。
-            String question = stripStoreRef(message);
+            String question = storeQueryService.stripStoreReference(message);
             String capability = menuCapabilityAnswer(question, items);
             if (capability != null) {
                 return ChatResult.builder()
@@ -611,7 +611,7 @@ public class ToolHandler implements RouteHandler {
     }
 
     private static final String MENU_PROMPT =
-            "你是真香小馆的点餐顾问。只能依据给出的在售菜品回答，不得编造菜名、价格、优惠或库存。"
+            "你是真香外卖的点餐顾问。只能依据给出的在售菜品回答，不得编造菜名、价格、优惠或库存。"
             + "菜品数据带辣度、烹饪方式、是否油炸和主要食材字段，属性问题必须以这些字段为准，不要从菜名猜。"
             + "推荐类问题按人数、预算、口味给组合建议，价格必须来自给的数据。"
             + "不要罗列整份菜单，也不要复述门店名；只回答用户问的那一点。"
@@ -644,19 +644,6 @@ public class ToolHandler implements RouteHandler {
 
     /** 单字只在明确的品类字上做过滤，避免“有什么”残留单字误伤整份菜单。 */
     private static final String CATEGORY_CHARS = "鱼鸡虾肉蟹蛙汤饭面饼饺粥锅豆";
-
-    /**
-     * 去掉消息里的门店名（“台江店”“真香小馆·金山店”“本店”），只留下真正的问题。
-     */
-    private static String stripStoreRef(String message) {
-        if (message == null) {
-            return "";
-        }
-        String text = message.replaceAll("(真香小馆[·•.．·]?)?(金山|台江|仓山|农大)店", "");
-        text = text.replace("当前店面", "").replace("当前门店", "")
-                .replace("本店", "").replace("这家店", "").replace("本门店", "");
-        return text.trim();
-    }
 
     /**
      * 提取用于按菜名筛选的关键词；剥离后不足 2 字且不是单字品类时返回空串（表示不过滤）。

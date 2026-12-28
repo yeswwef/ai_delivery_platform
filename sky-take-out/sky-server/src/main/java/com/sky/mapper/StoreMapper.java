@@ -23,6 +23,9 @@ public interface StoreMapper {
     @Select("select count(*) from store where merchant_id = #{merchantId} and id = #{storeId} and status = 1")
     int exists(@Param("merchantId") Long merchantId, @Param("storeId") Long storeId);
 
+    @Select("select id from store where merchant_id = #{merchantId} order by id asc")
+    List<Long> listIdsByMerchantId(@Param("merchantId") Long merchantId);
+
     @Select("select * from store where status = 1 order by id asc")
     List<Store> listActive();
 

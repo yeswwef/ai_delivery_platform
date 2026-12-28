@@ -39,13 +39,11 @@ public class ReportServiceImpl implements ReportService {
 
     @Autowired
     private WorkSpaceService workSpaceService;
+    @Autowired
+    private com.sky.service.DataScopeService dataScopeService;
 
-    private Long scopedStoreId() {
-        String role = BaseContext.getRole();
-        if ("PLATFORM_ADMIN".equals(role) || "MERCHANT_OWNER".equals(role)) {
-            return null;
-        }
-        return BaseContext.getStoreId();
+    private List<Long> scopedStoreIds() {
+        return dataScopeService.storeIds();
     }
 
     @Override
@@ -60,6 +58,7 @@ public class ReportServiceImpl implements ReportService {
 
         //获取营业额
         List<Double> turnoverList = new ArrayList<>();
+        List<Long> storeIds = scopedStoreIds();
 
         for (LocalDate date : localDateList) {
             LocalDateTime mintime=LocalDateTime.of(date,LocalTime.MIN);
@@ -68,8 +67,7 @@ public class ReportServiceImpl implements ReportService {
             map.put("begin",mintime);
             map.put("end",maxtime);
             map.put("status",Orders.COMPLETED);
-            Long storeId = scopedStoreId();
-            if (storeId != null) { map.put("storeId", storeId); }
+            if (storeIds != null) { map.put("storeIds", storeIds); }
             Double o= reportMapper.report(map);
             o=o==null?0.0:o;
             turnoverList.add(o);
@@ -93,11 +91,13 @@ public class ReportServiceImpl implements ReportService {
         //获取用户总数和新增数
         List<Integer> totalUserList=new ArrayList<>();
         List<Integer> newUserList=new ArrayList<>();
+        List<Long> storeIds = scopedStoreIds();
         for (LocalDate date : localDateList) {
             LocalDateTime mintime=LocalDateTime.of(date, LocalTime.MIN);
             LocalDateTime maxtime=LocalDateTime.of(date,LocalTime.MAX);
             Map map=new HashMap<>();
             map.put("end",maxtime);
+            if (storeIds != null) { map.put("storeIds", storeIds); }
             //总用户数量
             Integer i=reportMapper.getStatistics(map);
             map.put("begin",mintime);
@@ -130,14 +130,14 @@ public class ReportServiceImpl implements ReportService {
         //有效订单
         List<Integer> validCountList=new ArrayList<>();
 
+        List<Long> storeIds = scopedStoreIds();
         for (LocalDate date : localDateList) {
             LocalDateTime mintime=LocalDateTime.of(date, LocalTime.MIN);
             LocalDateTime maxtime=LocalDateTime.of(date,LocalTime.MAX);
             Map map=new HashMap<>();
             map.put("end",maxtime);
             map.put("begin",mintime);
-            Long storeId = scopedStoreId();
-            if (storeId != null) { map.put("storeId", storeId); }
+            if (storeIds != null) { map.put("storeIds", storeIds); }
 
             Integer orderCount=reportMapper.orderStatistics(map);
 
@@ -171,7 +171,7 @@ public class ReportServiceImpl implements ReportService {
         LocalDateTime mintime=LocalDateTime.of(begin, LocalTime.MIN);
         LocalDateTime maxtime=LocalDateTime.of(end,LocalTime.MAX);
 
-        List<GoodsSalesDTO> salesList=reportMapper.getSalesTop(mintime, maxtime, scopedStoreId());
+        List<GoodsSalesDTO> salesList=reportMapper.getSalesTop(mintime, maxtime, scopedStoreIds());
         List<String> names=salesList.stream().map(GoodsSalesDTO::getName).collect(Collectors.toList());
         List<Integer> numbers=salesList.stream().map(GoodsSalesDTO::getNumber).collect(Collectors.toList());
 

@@ -34,13 +34,11 @@ public class WorkSpaceServiceImpl implements WorkSpaceService {
     private DishMapper dishMapper;
     @Autowired
     private SetmealMapper setmealMapper;
+    @Autowired
+    private com.sky.service.DataScopeService dataScopeService;
 
-    private Long scopedStoreId() {
-        String role = BaseContext.getRole();
-        if ("PLATFORM_ADMIN".equals(role) || "MERCHANT_OWNER".equals(role)) {
-            return null;
-        }
-        return BaseContext.getStoreId();
+    private List<Long> scopedStoreIds() {
+        return dataScopeService.storeIds();
     }
 
     @Override
@@ -48,8 +46,8 @@ public class WorkSpaceServiceImpl implements WorkSpaceService {
         Map map=new HashMap<>();
         map.put("end",end);
         map.put("begin",begin);
-        Long storeId = scopedStoreId();
-        if (storeId != null) { map.put("storeId", storeId); }
+        List<Long> storeIds = scopedStoreIds();
+        if (storeIds != null) { map.put("storeIds", storeIds); }
         //总订单数
         Integer orderCount=reportMapper.orderStatistics(map);
         map.put("status", Orders.COMPLETED);
@@ -86,8 +84,8 @@ public class WorkSpaceServiceImpl implements WorkSpaceService {
     public OrderOverViewVO getOrderOverView() {
         Map map = new HashMap();
         map.put("begin", LocalDateTime.now().with(LocalTime.MIN));
-        Long storeId = scopedStoreId();
-        if (storeId != null) { map.put("storeId", storeId); }
+        List<Long> storeIds = scopedStoreIds();
+        if (storeIds != null) { map.put("storeIds", storeIds); }
         map.put("status", Orders.TO_BE_CONFIRMED);
         //待接单数量
         Integer waitingOrders= reportMapper.orderStatistics(map);
@@ -116,8 +114,8 @@ public class WorkSpaceServiceImpl implements WorkSpaceService {
     @Override
     public DishOverViewVO getDishOverView() {
         Map map = new HashMap();
-        Long storeId = scopedStoreId();
-        if (storeId != null) { map.put("storeId", storeId); }
+        List<Long> storeIds = scopedStoreIds();
+        if (storeIds != null) { map.put("storeIds", storeIds); }
         map.put("status", StatusConstant.ENABLE);
         Integer sold = dishMapper.countByMap(map);
 
@@ -132,8 +130,8 @@ public class WorkSpaceServiceImpl implements WorkSpaceService {
     @Override
     public SetmealOverViewVO getSetmealOverView() {
         Map map = new HashMap();
-        Long storeId = scopedStoreId();
-        if (storeId != null) { map.put("storeId", storeId); }
+        List<Long> storeIds = scopedStoreIds();
+        if (storeIds != null) { map.put("storeIds", storeIds); }
         map.put("status", StatusConstant.ENABLE);
         Integer sold = setmealMapper.countByMap(map);
 

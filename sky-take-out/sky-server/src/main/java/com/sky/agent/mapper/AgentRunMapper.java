@@ -98,9 +98,9 @@ public interface AgentRunMapper {
             "from agent_refund_request r left join orders o on o.id=r.order_id " +
             "left join user u on u.id=r.user_id left join store s on s.id=r.store_id " +
             "<where><if test='status != null and status != \"\"'>r.status=#{status}</if>" +
-            "<if test='storeId != null'>and r.store_id=#{storeId}</if></where>" +
+            "<if test='storeIds != null'>and r.store_id in <foreach collection='storeIds' item='sid' open='(' separator=',' close=')'>#{sid}</foreach></if></where>" +
             "order by r.id desc limit 100</script>")
-    List<Map<String, Object>> listRefunds(@Param("status") String status, @Param("storeId") Long storeId);
+    List<Map<String, Object>> listRefunds(@Param("status") String status, @Param("storeIds") List<Long> storeIds);
 
     @Select("select r.id id,r.run_id runId,r.order_id orderId,r.user_id userId,r.store_id storeId," +
             "r.amount amount,r.reason reason,r.status status,r.created_at createdAt," +

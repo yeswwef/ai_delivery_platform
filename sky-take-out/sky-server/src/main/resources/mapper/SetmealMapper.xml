@@ -51,6 +51,9 @@
     <select id="list" parameterType="Setmeal" resultType="Setmeal">
         select * from setmeal
         <where>
+            <if test="storeId != null">
+                and store_id = #{storeId}
+            </if>
             <if test="name != null">
                 and name like concat('%',#{name},'%')
             </if>
@@ -70,6 +73,10 @@
         <where>
             <if test="storeId != null">
                 and store_id = #{storeId}
+            </if>
+            <if test="storeIds != null">
+                and store_id in
+                <foreach collection="storeIds" item="sid" open="(" separator="," close=")">#{sid}</foreach>
             </if>
             <if test="status != null">
                 and status = #{status}
