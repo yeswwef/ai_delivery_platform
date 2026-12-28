@@ -169,7 +169,8 @@ export default class extends Vue {
     description: '',
     dishFlavors: [],
     status: true,
-    categoryId: ''
+    categoryId: '',
+    costPrice: ''
   }
 
   get rules() {
@@ -211,6 +212,23 @@ export default class extends Vue {
                   '菜品价格格式有误，请输入大于零且最多保留两位小数的金额'
                 )
               )
+            } else {
+              callback()
+            }
+          },
+          trigger: 'blur'
+        }
+      ],
+      costPrice: [
+        {
+          validator: (rules: any, value: string, callback: Function) => {
+            if (value === '' || value === null || value === undefined) {
+              callback()
+              return
+            }
+            const reg = /^(0|[1-9]\d{0,5})(\.\d{1,2})?$/
+            if (!reg.test(String(value))) {
+              callback(new Error('菜品成本价格式有误，请输入不小于0且最多保留两位小数的金额'))
             } else {
               callback()
             }
@@ -263,6 +281,7 @@ export default class extends Vue {
       if (res && res.data && res.data.code === 1) {
         this.ruleForm = { ...res.data.data }
         this.ruleForm.price = String(res.data.data.price)
+        this.ruleForm.costPrice = res.data.data.costPrice == null ? '' : String(res.data.data.costPrice)
         this.ruleForm.status = res.data.data.status == '1'
         this.dishFlavors =
           res.data.data.flavors &&
@@ -348,6 +367,7 @@ export default class extends Vue {
       if (valid) {
         if (!this.ruleForm.image) return this.$message.error('菜品图片不能为空')
         let params: any = { ...this.ruleForm }
+        params.costPrice = this.ruleForm.costPrice === '' || this.ruleForm.costPrice == null ? null : this.ruleForm.costPrice
         // params.flavors = this.dishFlavors
         params.status =
           this.actionType === 'add' ? 0 : this.ruleForm.status ? 1 : 0
@@ -379,7 +399,8 @@ export default class extends Vue {
                     description: '',
                     dishFlavors: [],
                     status: true,
-                    categoryId: ''
+                    categoryId: '',
+                    costPrice: ''
                   }
                   this.restKey++
                 }

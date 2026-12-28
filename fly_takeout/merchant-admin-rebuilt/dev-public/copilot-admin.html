@@ -121,6 +121,7 @@
         <div class="chips" id="topDishes"></div>
         <h3>零销量在售菜品（按所选范围）</h3>
         <div class="chips" id="slowDishes"></div>
+        <div class="chips" id="lowMargin" style="margin-top:8px"></div>
         <div class="muted" id="lowMarginNote" style="margin-top:8px"></div>
       </div>
       <div>
@@ -144,7 +145,7 @@
         <h3>菜品销量明细（按销量倒序）</h3>
         <div class="scroll">
           <table>
-            <thead><tr><th>ID</th><th>菜品</th><th>分类</th><th>价格</th><th>状态</th><th>销量</th></tr></thead>
+            <thead><tr><th>ID</th><th>菜品</th><th>分类</th><th>价格</th><th>成本</th><th>毛利</th><th>毛利率</th><th>状态</th><th>销量</th></tr></thead>
             <tbody id="dishBody"></tbody>
           </table>
         </div>
@@ -231,7 +232,10 @@ function renderAdvices(id, rows) {
 }
 function renderBrief(b) {
   const m = b.metrics || {};
-  document.getElementById('scopeTip').textContent = `当前范围：${b.storeScope === 'ALL' ? '全部门店（平台视角）' : '门店 #' + b.storeId} · 生成时间 ${fmtTime(b.end)}`;
+  const scopeText = b.storeScope === 'ALL'
+    ? '全部门店（平台视角）'
+    : (b.storeScope === 'MERCHANT' ? ('当前商户全部门店（共 ' + ((b.storeIds || []).length) + ' 家）') : ('门店 #' + b.storeId));
+  document.getElementById('scopeTip').textContent = `当前范围：${scopeText} · 生成时间 ${fmtTime(b.end)}`;
   document.getElementById('briefMetrics').innerHTML =
     stat('订单总数', m.orderCount ?? 0) +
     stat('有效订单（已完成）', m.validOrderCount ?? 0) +
@@ -249,6 +253,10 @@ function renderBrief(b) {
   document.getElementById('slowDishes').innerHTML = (b.slowDishes || []).length
     ? b.slowDishes.map(x => chip(x.name)).join('')
     : '<span class="muted">没有零销量在售菜品</span>';
+  const lm = b.lowMargin || [];
+  document.getElementById('lowMargin').innerHTML = lm.length
+    ? lm.map(x => chip(`${x.name} 毛利率 ${x.grossMarginRate}%`, 'red')).join('')
+    : '';
   document.getElementById('lowMarginNote').textContent = b.lowMarginNote || '';
   const r = b.reviews || {};
   document.getElementById('briefReviews').textContent =
@@ -269,10 +277,13 @@ function renderMenu(d) {
     ? d.dishes.map(x => `<tr>
         <td>${x.id}</td><td>${esc(x.name)}</td><td>${esc(x.categoryName || '-')}</td>
         <td>${money(x.price)}</td>
+        <td>${x.costPrice == null ? '—' : money(x.costPrice)}</td>
+        <td>${x.grossMargin == null ? '—' : money(x.grossMargin)}</td>
+        <td>${x.grossMarginRate == null ? '—' : (x.grossMarginRate + '%')}</td>
         <td>${x.status === 1 ? '<span class="chip green">在售</span>' : '<span class="chip red">停售</span>'}</td>
         <td><b>${x.sales ?? 0}</b></td>
       </tr>`).join('')
-    : '<tr><td colspan="6" class="empty">暂无菜品</td></tr>';
+    : '<tr><td colspan="9" class="empty">暂无菜品</td></tr>';
   renderAdvices('menuAdvices', d.advices);
   llmTag('menuLlm', d.llmUsed);
 }

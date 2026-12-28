@@ -88,6 +88,11 @@ export default class extends Vue {
   }
   private loading = false
   private redirect?: string
+  private loginMode: 'merchant' | 'platform' = 'merchant'
+
+  private setLoginMode(mode: 'merchant' | 'platform') {
+    this.loginMode = mode
+  }
 
   @Watch('$route', { immediate: true })
   private onRouteChange(route: Route) {}
@@ -100,7 +105,22 @@ export default class extends Vue {
         await UserModule.Login(this.loginForm as any)
           .then((res: any) => {
             if (String(res.code) === '1') {
-              this.$router.push('/')
+              const roleCode = res.data && res.data.roleCode
+              if (this.loginMode === 'platform' && roleCode !== 'PLATFORM_ADMIN') {
+                this.loading = false
+                this.$message.error('该账号不是平台管理员，请切换到“商户端”登录')
+                return
+              }
+              if (this.loginMode === 'merchant' && roleCode === 'PLATFORM_ADMIN') {
+                this.loading = false
+                this.$message.error('平台管理员请切换到“平台管理端”登录')
+                return
+              }
+              if (this.loginMode === 'platform') {
+                window.location.href = '/platform/'
+              } else {
+                this.$router.push('/')
+              }
             } else {
               // this.$message.error(res.msg)
               this.loading = false
