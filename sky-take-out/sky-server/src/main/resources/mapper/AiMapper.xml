@@ -94,7 +94,7 @@
     </select>
 
     <select id="listChunks" resultType="com.sky.entity.AiKnowledgeChunk">
-        select id, store_id as storeId, doc_id as docId, title, content, keywords, created_at as createdAt,
+        select id, store_id as storeId, merchant_id as merchantId, doc_id as docId, title, content, keywords, created_at as createdAt,
                embedding, embedding_model as embeddingModel, content_hash as contentHash,
                embedded_at as embeddedAt, valid_from as validFrom, valid_to as validTo
         from ai_knowledge_chunk
@@ -102,12 +102,15 @@
     </select>
 
     <insert id="insertDoc" useGeneratedKeys="true" keyProperty="id">
-        insert into ai_knowledge_doc (title, filename, content_type, status, chunk_count, created_at, updated_at)
-        values (#{title}, #{filename}, #{contentType}, #{status}, #{chunkCount}, now(), now())
+        insert into ai_knowledge_doc
+        (title, filename, content_type, status, chunk_count, merchant_id, store_id, valid_from, valid_to, created_at, updated_at)
+        values (#{title}, #{filename}, #{contentType}, #{status}, #{chunkCount}, #{merchantId}, #{storeId},
+                #{validFrom}, #{validTo}, now(), now())
     </insert>
 
     <select id="listDocs" resultType="com.sky.entity.AiKnowledgeDoc">
         select id, title, filename, content_type as contentType, status, chunk_count as chunkCount,
+               merchant_id as merchantId, store_id as storeId, valid_from as validFrom, valid_to as validTo,
                created_at as createdAt, updated_at as updatedAt
         from ai_knowledge_doc order by id desc
     </select>
@@ -122,17 +125,30 @@
 
     <insert id="insertChunk" useGeneratedKeys="true" keyProperty="id">
         insert into ai_knowledge_chunk
-        (doc_id, title, content, keywords, created_at, embedding, embedding_model, content_hash, embedded_at)
-        values (#{docId}, #{title}, #{content}, #{keywords}, now(), #{embedding}, #{embeddingModel},
-                #{contentHash}, #{embeddedAt})
+        (doc_id, store_id, merchant_id, title, content, keywords, created_at, embedding, embedding_model,
+         content_hash, embedded_at, valid_from, valid_to)
+        values (#{docId}, #{storeId}, #{merchantId}, #{title}, #{content}, #{keywords}, now(), #{embedding},
+                #{embeddingModel}, #{contentHash}, #{embeddedAt}, #{validFrom}, #{validTo})
     </insert>
 
     <select id="listChunksByDoc" resultType="com.sky.entity.AiKnowledgeChunk">
-        select id, store_id as storeId, doc_id as docId, title, content, keywords, created_at as createdAt,
+        select id, store_id as storeId, merchant_id as merchantId, doc_id as docId, title, content, keywords, created_at as createdAt,
                embedding, embedding_model as embeddingModel, content_hash as contentHash,
                embedded_at as embeddedAt, valid_from as validFrom, valid_to as validTo
         from ai_knowledge_chunk where doc_id = #{docId} order by id asc
     </select>
+
+    <update id="updateDocValidity">
+        update ai_knowledge_doc
+        set valid_from = #{validFrom}, valid_to = #{validTo}, updated_at = now()
+        where id = #{id}
+    </update>
+
+    <update id="updateDocChunkValidity">
+        update ai_knowledge_chunk
+        set valid_from = #{validFrom}, valid_to = #{validTo}
+        where doc_id = #{id}
+    </update>
 
     <select id="topDishes" resultType="map">
         select id, name, description, image, price, store_id,

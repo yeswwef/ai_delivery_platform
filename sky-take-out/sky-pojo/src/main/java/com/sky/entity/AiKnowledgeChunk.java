@@ -13,8 +13,10 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class AiKnowledgeChunk {
     private Long id;
-    /** 门店ID，0=全局知识 */
+    /** 门店ID，0=商户级/全局知识 */
     private Long storeId;
+    /** 商户ID，0=平台全局知识 */
+    private Long merchantId;
     private Long docId;
     private String title;
     private String content;

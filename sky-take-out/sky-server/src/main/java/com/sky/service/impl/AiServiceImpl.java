@@ -1665,14 +1665,15 @@ public class AiServiceImpl implements AiService {
         } catch (Exception e) {
             log.warn("vector rag failed, fallback keyword: {}", e.getMessage());
         }
-        return keywordRank(message);
+        return keywordRank(message, storeId);
     }
 
     /**
      * 兜底：向量库未重建/Ollama 不可用时仍能回答 FAQ。
+     * 与向量检索使用同一套商户/门店作用域和有效期过滤，避免兜底路径泄漏。
      */
-    private List<AiKnowledgeChunk> keywordRank(String message) {
-        List<AiKnowledgeChunk> all = aiMapper.listChunks();
+    private List<AiKnowledgeChunk> keywordRank(String message, Long storeId) {
+        List<AiKnowledgeChunk> all = ragRetriever.visibleChunks(storeId);
         List<AiKnowledgeChunk> scored = new ArrayList<>();
         for (AiKnowledgeChunk chunk : all) {
             int score = message.contains(chunk.getTitle()) ? 3 : 0;

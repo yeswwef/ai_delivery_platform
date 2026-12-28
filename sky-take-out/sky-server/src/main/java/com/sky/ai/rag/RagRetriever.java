@@ -1,7 +1,9 @@
 package com.sky.ai.rag;
 
 import com.sky.entity.AiKnowledgeChunk;
+import com.sky.entity.Store;
 import com.sky.mapper.AiMapper;
+import com.sky.mapper.StoreMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,6 +33,9 @@ public class RagRetriever {
 
     @Autowired
     private AiMapper aiMapper;
+
+    @Autowired
+    private StoreMapper storeMapper;
 
     @Autowired
     private EmbeddingService embeddingService;
@@ -113,11 +118,7 @@ public class RagRetriever {
             return Collections.emptyList();
         }
         String expanded = expand(query);
-        java.time.LocalDateTime now = java.time.LocalDateTime.now();
-        Set<Long> allowed = chunks.stream()
-                .filter(c -> storeId == null || c.getStoreId() == null || c.getStoreId() == 0L || storeId.equals(c.getStoreId()))
-                .filter(c -> (c.getValidFrom() == null || !c.getValidFrom().isAfter(now))
-                        && (c.getValidTo() == null || !c.getValidTo().isBefore(now)))
+        Set<Long> allowed = visibleChunks(storeId).stream()
                 .map(AiKnowledgeChunk::getId)
                 .collect(Collectors.toSet());
 
@@ -230,8 +231,71 @@ public class RagRetriever {
         result.put("dimension", dimension());
         result.put("loadedAt", loadedAt);
         result.put("cacheAgeMs", System.currentTimeMillis() - loadedAt);
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        int global = 0, merchant = 0, store = 0, expired = 0;
+        for (AiKnowledgeChunk c : chunks) {
+            if (!isActive(c, now)) {
+                expired++;
+                continue;
+            }
+            long m = c.getMerchantId() == null ? 0L : c.getMerchantId();
+            long s = c.getStoreId() == null ? 0L : c.getStoreId();
+            if (m == 0L && s == 0L) global++;
+            else if (s == 0L) merchant++;
+            else store++;
+        }
+        result.put("globalChunks", global);
+        result.put("merchantChunks", merchant);
+        result.put("storeChunks", store);
+        result.put("expiredChunks", expired);
         result.put("vectorStore", springAiVectorStore.stats());
         return result;
+    }
+
+    /**
+     * 按门店上下文返回可见知识块：全局 + 所属商户级 + 当前门店级，且处于有效期内。
+     * 没有门店上下文（null/0）时只返回全局知识，防止商户/门店资料泄漏。
+     */
+    public List<AiKnowledgeChunk> visibleChunks(Long storeId) {
+        ensureLoaded();
+        long sid = storeId == null ? 0L : storeId;
+        long mid = 0L;
+        if (sid > 0L) {
+            try {
+                Store store = storeMapper.getById(sid);
+                if (store != null && store.getMerchantId() != null) {
+                    mid = store.getMerchantId();
+                }
+            } catch (Exception e) {
+                log.warn("resolve merchant for store {} failed: {}", sid, e.getMessage());
+            }
+        }
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        List<AiKnowledgeChunk> result = new ArrayList<>();
+        for (AiKnowledgeChunk c : chunks) {
+            if (!isActive(c, now)) {
+                continue;
+            }
+            long cm = c.getMerchantId() == null ? 0L : c.getMerchantId();
+            long cs = c.getStoreId() == null ? 0L : c.getStoreId();
+            if (cm == 0L && cs == 0L) {
+                result.add(c);
+            } else if (sid > 0L) {
+                if (cs > 0L) {
+                    if (cs == sid) {
+                        result.add(c);
+                    }
+                } else if (cm > 0L && mid > 0L && cm == mid) {
+                    result.add(c);
+                }
+            }
+        }
+        return result;
+    }
+
+    private boolean isActive(AiKnowledgeChunk c, java.time.LocalDateTime now) {
+        return (c.getValidFrom() == null || !c.getValidFrom().isAfter(now))
+                && (c.getValidTo() == null || !c.getValidTo().isBefore(now));
     }
 
     private double sparseScore(Long id, List<Bm25Index.Score> scores) {

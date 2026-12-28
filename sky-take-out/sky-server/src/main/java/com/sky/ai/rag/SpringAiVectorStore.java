@@ -67,6 +67,8 @@ public class SpringAiVectorStore {
             metadata.put("chunkId", chunk.getId());
             metadata.put("title", chunk.getTitle());
             metadata.put("keywords", chunk.getKeywords());
+            metadata.put("merchantId", chunk.getMerchantId());
+            metadata.put("storeId", chunk.getStoreId());
             String pointId = UUID.nameUUIDFromBytes(
                     ("sky-chunk-" + chunk.getId()).getBytes(StandardCharsets.UTF_8)).toString();
             documents.add(new Document(pointId,

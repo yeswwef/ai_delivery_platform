@@ -2,7 +2,11 @@ package com.sky.ai.rag;
 
 import com.sky.entity.AiKnowledgeChunk;
 import com.sky.entity.AiKnowledgeDoc;
+import com.sky.entity.Merchant;
+import com.sky.entity.Store;
 import com.sky.mapper.AiMapper;
+import com.sky.mapper.MerchantMapper;
+import com.sky.mapper.StoreMapper;
 import lombok.RequiredArgsConstructor;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -14,8 +18,10 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -25,14 +31,47 @@ public class RagDocService {
     private static final int OVERLAP = 80;
 
     private final AiMapper aiMapper;
+    private final StoreMapper storeMapper;
+    private final MerchantMapper merchantMapper;
     private final EmbeddingService embeddingService;
     private final RagRetriever ragRetriever;
 
-    @Transactional
     public AiKnowledgeDoc upload(MultipartFile file, String title) throws IOException {
+        return upload(file, title, null, null, null, null);
+    }
+
+    @Transactional
+    public AiKnowledgeDoc upload(MultipartFile file, String title, Long merchantId, Long storeId,
+                                 LocalDateTime validFrom, LocalDateTime validTo) throws IOException {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("文件为空");
         }
+        long m = merchantId == null ? 0L : merchantId;
+        long s = storeId == null ? 0L : storeId;
+        if (m < 0 || s < 0) {
+            throw new IllegalArgumentException("商户/门店作用域不合法");
+        }
+        if (s > 0) {
+            Store store = storeMapper.getById(s);
+            if (store == null) {
+                throw new IllegalArgumentException("门店不存在");
+            }
+            long owner = store.getMerchantId() == null ? 0L : store.getMerchantId();
+            if (owner <= 0) {
+                throw new IllegalArgumentException("门店未归属商户");
+            }
+            if (m > 0 && m != owner) {
+                throw new IllegalArgumentException("门店不属于所选商户");
+            }
+            m = owner;
+        } else if (m > 0) {
+            Merchant merchant = merchantMapper.getById(m);
+            if (merchant == null) {
+                throw new IllegalArgumentException("商户不存在");
+            }
+        }
+        validateValidity(validFrom, validTo);
+
         String filename = file.getOriginalFilename() == null ? "document.txt" : file.getOriginalFilename();
         String text = extractText(file, filename);
         if (text == null || text.trim().isEmpty()) {
@@ -45,6 +84,10 @@ public class RagDocService {
                 .contentType(file.getContentType())
                 .status("READY")
                 .chunkCount(0)
+                .merchantId(m)
+                .storeId(s)
+                .validFrom(validFrom)
+                .validTo(validTo)
                 .build();
         aiMapper.insertDoc(doc);
 
@@ -54,6 +97,10 @@ public class RagDocService {
             EmbeddingService.Vector vector = embeddingService.embed(content);
             AiKnowledgeChunk chunk = AiKnowledgeChunk.builder()
                     .docId(doc.getId())
+                    .storeId(s)
+                    .merchantId(m)
+                    .validFrom(validFrom)
+                    .validTo(validTo)
                     .title(name + " #" + (i + 1))
                     .content(content)
                     .keywords(keywords(name, content))
@@ -68,6 +115,40 @@ public class RagDocService {
         aiMapper.updateDocChunkCount(doc.getId(), chunks.size());
         ragRetriever.rebuild();
         return doc;
+    }
+
+    @Transactional
+    public void updateValidity(Long docId, LocalDateTime validFrom, LocalDateTime validTo) {
+        if (docId == null) {
+            throw new IllegalArgumentException("文档不存在");
+        }
+        validateValidity(validFrom, validTo);
+        boolean exists = false;
+        for (AiKnowledgeDoc doc : aiMapper.listDocs()) {
+            if (docId.equals(doc.getId())) {
+                exists = true;
+                break;
+            }
+        }
+        if (!exists) {
+            throw new IllegalArgumentException("文档不存在");
+        }
+        aiMapper.updateDocValidity(docId, validFrom, validTo);
+        aiMapper.updateDocChunkValidity(docId, validFrom, validTo);
+        ragRetriever.load();
+    }
+
+    public Map<String, Object> options() {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("merchants", merchantMapper.listAllOptions());
+        result.put("stores", storeMapper.listActive());
+        return result;
+    }
+
+    private void validateValidity(LocalDateTime validFrom, LocalDateTime validTo) {
+        if (validFrom != null && validTo != null && validFrom.isAfter(validTo)) {
+            throw new IllegalArgumentException("有效期开始时间不能晚于结束时间");
+        }
     }
 
     public List<AiKnowledgeChunk> chunks(Long docId) {

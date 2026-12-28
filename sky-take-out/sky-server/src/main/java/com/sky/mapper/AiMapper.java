@@ -7,6 +7,7 @@ import com.sky.entity.AiMessage;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -66,6 +67,14 @@ public interface AiMapper {
 
     @org.apache.ibatis.annotations.Update("update ai_knowledge_doc set chunk_count = #{count}, updated_at = now() where id = #{id}")
     int updateDocChunkCount(@Param("id") Long id, @Param("count") Integer count);
+
+    int updateDocValidity(@Param("id") Long id,
+                          @Param("validFrom") LocalDateTime validFrom,
+                          @Param("validTo") LocalDateTime validTo);
+
+    int updateDocChunkValidity(@Param("id") Long id,
+                               @Param("validFrom") LocalDateTime validFrom,
+                               @Param("validTo") LocalDateTime validTo);
 
     @org.apache.ibatis.annotations.Update("update ai_knowledge_chunk set embedding = #{embedding}, " +
             "embedding_model = #{model}, content_hash = #{hash}, embedded_at = now() where id = #{id}")
