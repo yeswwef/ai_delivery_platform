@@ -2,7 +2,7 @@
 
 外卖平台（后端 + 用户端 H5 + 商家端 + 平台端 + 骑手端 H5 + AI 点餐管家 / AI 参谋 / AgentOps），一条命令用 Docker 起全栈。
 
-> 当前已完成 4 端 1 后端主链路：用户端、商家端、平台端、骑手端，以及 AI 管家、商家 AI 参谋、骑手履约（V47）、派单与退款流程（V48）、多商户演示数据（V49/V50）、真实转人工与平台人工客服工作台（V51/V52）、人工客服体验优化（V53：WebSocket 实时推送/排队位次/转接/超时提醒/评价/历史查询）、人工客服后续（V54：评价文字/绩效质检统计/按商户门店分配客服）、AI 数据层（V55：提示词品牌统一 + 菜品成本/毛利率/低毛利）、Docker/CI/演示脚本。
+> 当前已完成 4 端 1 后端主链路：用户端、商家端、平台端、骑手端，以及 AI 管家、商家 AI 参谋、骑手履约（V47）、派单与退款流程（V48）、多商户演示数据（V49/V50）、真实转人工与平台人工客服工作台（V51/V52）、人工客服体验优化（V53：WebSocket 实时推送/排队位次/转接/超时提醒/评价/历史查询）、人工客服后续（V54：评价文字/绩效质检统计/按商户门店分配客服）、AI 数据层（V55：提示词品牌统一 + 菜品成本/毛利率/低毛利）、评测与 Agent 可靠性（LLM Judge 三态+规则兜底、多 Agent 重试/超时/降级）、发票 FAQ 路由修复、Docker/CI/演示脚本。
 > AI 能力在 `sky-server` 的 `com.sky.ai` / `com.sky.agent` 包内；商家端源码已从 source map 恢复并重建于 `fly_takeout/merchant-admin-rebuilt`；原 `ops-web`、`sky-ai` 占位已移除，AgentOps 页面位于商家端静态页（如 `html/sky/ops.html`）。
 
 ## 核心功能
@@ -15,11 +15,12 @@
   - 用户端：`/user/ai/chat` 同步与 `/user/ai/chat/stream` SSE；规则路由 + 追问补槽 + 六大分支（DIRECT / RAG / TOOL / WORKFLOW / CLARIFY / HANDOFF）+ AnswerVerifier + AnswerSanitizer；落库 `ai_message` / `ai_run` / `ai_tool_call`。
   - 商家端：`/admin/copilot/*` 只读 AI 参谋，确定性 SQL facts + LLM 组织建议 + 约束解析，对话式多轮落库 `copilot_conversation` / `copilot_message` / `copilot_run`。
   - 模型：DeepSeek `deepseek-chat`；RAG = Ollama embedding + Qdrant（不可用时回退本地 MySQL 向量）+ BM25 + RRF + rerank + 引用校验。
-  - 评测：225 条 `ai_eval_case`（regression 200 / acceptance 24 / online 1），分层评测与 LLM Judge 门控。
+  - 评测：225 条 `ai_eval_case`（regression 200 / acceptance 24 / online 1），分层评测与 LLM Judge 门控。Judge 采用 PASS/FAIL 严格解析，不可用（空/异常/非 PASS|FAIL）不默认通过，改用意图/工具/关键词/质量规则复核并标记 `needsReview`；多 Agent 专家支持可配重试（默认 2 次）、共享总时限（默认 30s）、超时取消与 `DEGRADED` 降级（`sky-take-out/sky-server/src/main/java/com/sky/service/AiOpsService.java`、`com/sky/agent/service/MultiAgentService.java`）。
 - **履约与退款（V48）**：商家接单后任务进入 `WAIT_CALL`，呼叫骑手后变成 `PENDING` 才可抢单；取餐后订单到 `4`，送达后完成；退款申请需填写原因，取餐前 10 分钟自动通过，取餐后商家审核；取消/退款自动取消任务并按配送费 50% 给已接单骑手补偿；三端订单页面自动刷新。
 - **人工客服（V51/V52/V53/V54）**：用户说“转人工”或在 AI 边界兜底时创建真实工单并暂停 AI；平台管理端「人工客服」支持客服上线/下线、心跳保活、自动分配给在线且接待最少的客服（每人最多 3 个并发）、等待接入/我的会话/已结束、客服接入、双向消息、结束会话回到 AI；客服离线或心跳超时自动退回队列。V53 进一步支持 WebSocket 实时推送与断线轮询兜底、用户端排队位次/预计等待/客服全忙提示、客服转接、超时提醒与自动关闭、会话评价（满意/不满意）与结束语、完整会话历史筛选查询；V54 新增客服分配范围（全局/按商户/按门店，优先匹配范围内客服，再回退全局客服，接单/转接/待接入列表/排队统计均按范围校验）、客服绩效与质检统计（近 7/30 天：工单数、满意率、平均会话/首响、客服排行、不满意与自动结束质检提醒）以及用户评价补充文字（最多 200 字）。权限码 `handoff:agent`；用户端接口 `/user/ai/handoff/*`，管理端接口 `/admin/handoff/**`（含 `/scopes`、`/stats`），WebSocket `/ws/handoff/user/{userId}` 与 `/ws/handoff/agent/{employeeId}`。
 - **工程化**：Dockerfile / Dockerfile.runtime、Docker Compose（app / nginx / redis / qdrant，四容器 healthy；MySQL 复用外部原库）、Actuator 健康检查、GitHub Actions CI 工作流、Nginx 多端路由、Flyway 迁移至 V55（V49/V50 多商户门店数据，V51/V52 人工客服表与坐席权限，V53 人工客服体验字段，V54 客服分配范围与绩效统计索引，V55 菜品成本字段与低毛利分析）、Idempotency-Key 下单幂等。
 - **AI 数据层（V55）**：AI 点餐管家人物提示/兜底问候/菜单提示统一为“真香外卖”品牌口径，门店识别改为基于启用门店全名/别名/品牌的动态剥离；菜品新增 `cost_price` 成本字段（后台录入/修改、非负两位小数校验，用户端接口不下发成本），商家 AI 参谋经营简报、菜单建议与对话快照新增 `lowMargin` 低毛利列表、毛利率与“已维护成本 X/Y 道菜”提示，`copilot-admin.html` 展示成本/毛利/毛利率列与低毛利标记。
+- **AI 评测与 Agent 可靠性（2026-12-28）**：LLM Judge fail-closed（`judgeStatus=PASS|FAIL|RULE_PASS|RULE_FAIL`，`judgeSource=LLM|RULE_FALLBACK`，`judgeFallback`/`needsReview` 汇总），多 Agent 专家重试/共享超时/超时取消/`DEGRADED` 降级，单测 10 个通过、打包成功；发票问题显式走 `RAG/FAQ` 知识库并移除边界词“转人工处理”，regression 200/200、acceptance 24/24（评测记录见 `docs/reports/AI数据层第四项与发票修复记录.md`）。
 
 ## 最快启动（Docker Desktop · 推荐）
 
