@@ -5,7 +5,9 @@ import com.sky.agent.entity.AgentCollabRun;
 import com.sky.agent.mapper.AgentCollabMapper;
 import com.sky.ai.LlmClient;
 import com.sky.ai.agent.SpringAiAgent;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import jakarta.annotation.PreDestroy;
@@ -21,12 +23,14 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * P4.4 多智能体协作：
  * 调度器（Supervisor）拆任务 -> 专家（Specialist）各自带角色 prompt + 工具 -> 汇总器（Reviewer）出结论。
  * 写操作仍然只给建议，不直接执行。
  */
+@Slf4j
 @Service
 public class MultiAgentService {
 
@@ -38,6 +42,15 @@ public class MultiAgentService {
 
     @Autowired
     private SpringAiAgent springAiAgent;
+
+    @Value("${sky.ai.multi-agent.max-attempts:2}")
+    private int specialistMaxAttempts = 2;
+
+    @Value("${sky.ai.multi-agent.specialist-timeout-ms:30000}")
+    private long specialistTimeoutMs = 30000L;
+
+    /** 单专家重试间隔（毫秒）。 */
+    private static final long RETRY_BACKOFF_MS = 100L;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -60,54 +73,90 @@ public class MultiAgentService {
                 .userId(userId).message(message).status("RUNNING").build();
         mapper.insert(run);
 
-        String planText = llmClient.chat(plannerPrompt(), message);
+        String planResult = llmClient.chat(plannerPrompt(), message);
+        final String planText = planResult == null ? "" : planResult;
         List<String> roles = parseRoles(planText, message);
+        int maxAttempts = Math.max(1, specialistMaxAttempts);
+        long totalTimeoutMs = Math.max(100L, specialistTimeoutMs);
 
         List<Map<String, Object>> trace = new ArrayList<>();
         List<CompletableFuture<Map<String, Object>>> futures = new ArrayList<>();
         for (int i = 0; i < roles.size(); i++) {
             final String role = roles.get(i);
             final int index = i;
-            futures.add(CompletableFuture.supplyAsync(() -> {
-                SpringAiAgent.Result result = springAiAgent.runWithPrompt(
-                        userId, storeId, 9000000L + run.getId() * 10 + index, specialistPrompt(role),
-                        "用户任务：" + message + "\n调度计划：" + planText);
-                String answer = result == null || result.getAnswer() == null ? "专家未返回结果" : result.getAnswer();
-                Map<String, Object> item = new LinkedHashMap<>();
-                item.put("role", role);
-                item.put("roleName", roleName(role));
-                item.put("answer", answer);
-                item.put("tools", result == null ? "" : String.valueOf(result.getTraces()));
-                return item;
-            }, specialistPool));
+            futures.add(CompletableFuture.supplyAsync(
+                    () -> runSpecialist(userId, storeId, run, index, role, message, planText, maxAttempts),
+                    specialistPool));
         }
+
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(totalTimeoutMs);
         StringBuilder transcript = new StringBuilder();
-        for (CompletableFuture<Map<String, Object>> future : futures) {
+        int successCount = 0;
+        int failedCount = 0;
+        Map<String, Object> firstSuccess = null;
+        for (int i = 0; i < futures.size(); i++) {
+            String role = roles.get(i);
+            CompletableFuture<Map<String, Object>> future = futures.get(i);
+            Map<String, Object> item;
             try {
-                Map<String, Object> item = future.get(25, TimeUnit.SECONDS);
-                trace.add(item);
+                long remaining = deadline - System.nanoTime();
+                if (remaining > 0) {
+                    item = future.get(remaining, TimeUnit.NANOSECONDS);
+                } else if (future.isDone()) {
+                    item = future.get();
+                } else {
+                    future.cancel(true);
+                    item = specialistFailure(role, "TIMEOUT", 0, "超过专家总时限");
+                }
+            } catch (TimeoutException e) {
+                future.cancel(true);
+                item = specialistFailure(role, "TIMEOUT", 0, "超过专家总时限");
+            } catch (Exception e) {
+                future.cancel(true);
+                Throwable cause = e.getCause() == null ? e : e.getCause();
+                log.warn("multi agent specialist {} failed: {}", role, cause.getMessage());
+                item = specialistFailure(role, "FAILED", 0,
+                        cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage());
+            }
+            trace.add(item);
+            if ("SUCCESS".equals(item.get("status"))) {
+                successCount++;
+                if (firstSuccess == null) {
+                    firstSuccess = item;
+                }
                 transcript.append("【").append(item.get("roleName")).append("】\n")
                         .append(item.get("answer")).append("\n\n");
-            } catch (Exception e) {
-                Map<String, Object> item = new LinkedHashMap<>();
-                item.put("role", "UNKNOWN");
-                item.put("roleName", "专家超时");
-                item.put("answer", "该专家未在时限内返回");
-                trace.add(item);
-                transcript.append("【专家超时】该专家未在时限内返回\n\n");
+            } else {
+                failedCount++;
+                transcript.append("【").append(item.get("roleName")).append("】暂无结果\n\n");
             }
         }
 
-        String finalAnswer = llmClient.chat(composerPrompt(), "用户问题：" + message + "\n\n专家意见：\n" + transcript);
-        finalAnswer = compactAnswer(finalAnswer);
-        if (finalAnswer == null || finalAnswer.trim().isEmpty()) {
-            finalAnswer = compactAnswer(trace.isEmpty() ? "" : String.valueOf(trace.get(0).get("answer")));
+        boolean composerFailed = false;
+        String finalAnswer = "";
+        if (successCount > 0 && firstSuccess != null) {
+            try {
+                finalAnswer = compactAnswer(llmClient.chat(
+                        composerPrompt(), "用户问题：" + message + "\n\n专家意见：\n" + transcript));
+            } catch (Exception e) {
+                composerFailed = true;
+                log.warn("multi agent composer failed: {}", e.getMessage());
+            }
+            if (finalAnswer == null || finalAnswer.trim().isEmpty()) {
+                composerFailed = true;
+                finalAnswer = compactAnswer(String.valueOf(firstSuccess.get("answer")));
+            }
         }
+        if (finalAnswer == null || finalAnswer.trim().isEmpty()) {
+            composerFailed = true;
+            finalAnswer = "暂时无法完成多专家分析，请稍后重试或转人工。";
+        }
+        boolean degraded = successCount == 0 || failedCount > 0 || composerFailed;
 
         run.setPlanJson(write(planText));
         run.setTraceJson(write(trace));
         run.setResult(finalAnswer);
-        run.setStatus("SUCCEEDED");
+        run.setStatus(degraded ? "DEGRADED" : "SUCCEEDED");
         mapper.update(run);
 
         Map<String, Object> out = new LinkedHashMap<>();
@@ -115,7 +164,64 @@ public class MultiAgentService {
         out.put("plan", planText);
         out.put("agents", trace);
         out.put("result", finalAnswer);
+        out.put("status", run.getStatus());
+        out.put("degraded", degraded);
+        out.put("successCount", successCount);
+        out.put("failedCount", failedCount);
+        out.put("attempts", maxAttempts);
         return out;
+    }
+
+    private Map<String, Object> runSpecialist(Long userId, Long storeId, AgentCollabRun run,
+                                              int index, String role, String message, String plan,
+                                              int maxAttempts) {
+        String lastError = "";
+        String prompt = "用户任务：" + message + "\n调度计划：" + plan;
+        long runId = run.getId() == null ? 0L : run.getId();
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                SpringAiAgent.Result result = springAiAgent.runWithPrompt(
+                        userId, storeId, 9000000L + runId * 100L + index * 10L + attempt,
+                        specialistPrompt(role), prompt);
+                String answer = result == null || result.getAnswer() == null ? "" : result.getAnswer().trim();
+                if (!answer.isEmpty() && !"专家未返回结果".equals(answer)) {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("role", role);
+                    item.put("roleName", roleName(role));
+                    item.put("answer", answer);
+                    item.put("tools", String.valueOf(result.getTraces()));
+                    item.put("status", "SUCCESS");
+                    item.put("attempts", attempt);
+                    item.put("error", "");
+                    return item;
+                }
+                lastError = "专家返回为空";
+            } catch (Exception e) {
+                lastError = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                log.warn("multi agent role={} attempt={} failed: {}", role, attempt, lastError);
+            }
+            if (attempt < maxAttempts) {
+                try {
+                    Thread.sleep(RETRY_BACKOFF_MS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
+        return specialistFailure(role, "FAILED", maxAttempts, lastError);
+    }
+
+    private Map<String, Object> specialistFailure(String role, String status, int attempts, String error) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("role", role);
+        item.put("roleName", roleName(role));
+        item.put("answer", "暂无结果");
+        item.put("tools", "");
+        item.put("status", status);
+        item.put("attempts", attempts);
+        item.put("error", error == null ? "" : error);
+        return item;
     }
 
     public List<AgentCollabRun> list(Long userId) {

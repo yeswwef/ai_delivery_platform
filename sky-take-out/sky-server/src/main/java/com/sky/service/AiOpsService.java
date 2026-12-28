@@ -14,6 +14,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -144,6 +145,8 @@ public class AiOpsService {
         List<String> failedCases = new ArrayList<>();
         int passed = 0;
         long latencySum = 0;
+        int judgeFallbackCount = 0;
+        int needsReviewCount = 0;
         for (Map<String, Object> c : cases) {
             String question = String.valueOf(c.get("question"));
             String expectedIntent = str(c.get("expectedIntent"));
@@ -192,17 +195,51 @@ public class AiOpsService {
                 }
                 Boolean judgeOk = null;
                 String judgeReason = "";
+                String judgeStatus = "SKIPPED";
+                String judgeSource = "NONE";
+                boolean needsReview = false;
                 String answerPoints = str(c.get("answerPoints"));
-                if (judgeEnabled && !answerPoints.isEmpty() && llmClient != null) {
+                if (judgeEnabled && !answerPoints.isEmpty()) {
                     Map<String, Object> judged = judge(question, answer, answerPoints);
-                    judgeOk = Boolean.TRUE.equals(judged.get("ok"));
+                    String llmStatus = str(judged.get("status"));
                     judgeReason = str(judged.get("reason"));
-                    if (!judgeOk) {
+                    if ("PASS".equals(llmStatus)) {
+                        judgeOk = true;
+                        judgeStatus = "PASS";
+                        judgeSource = "LLM";
+                    } else if ("FAIL".equals(llmStatus)) {
+                        judgeOk = false;
+                        judgeStatus = "FAIL";
+                        judgeSource = "LLM";
                         failReasons.add("llm判分:" + (judgeReason.isEmpty() ? "不满足验收要点" : judgeReason));
+                    } else {
+                        judgeSource = "RULE_FALLBACK";
+                        needsReview = true;
+                        judgeFallbackCount++;
+                        String llmGap = llmStatus + (judgeReason.isEmpty() ? "" : ":" + judgeReason);
+                        boolean ruleOk = intentOk && toolOk && keywordOk && qualityOk && !answer.trim().isEmpty();
+                        if (ruleOk) {
+                            judgeOk = true;
+                            judgeStatus = "RULE_PASS";
+                            judgeReason = "LLM判分不可用(" + llmGap + ")，已按意图/工具/关键词/质量规则复核通过，需人工复核";
+                        } else {
+                            judgeOk = false;
+                            judgeStatus = "RULE_FAIL";
+                            judgeReason = "LLM判分不可用(" + llmGap + ")，规则复核未通过:"
+                                    + ruleRejectReason(intentOk, toolOk, keywordOk, qualityOk,
+                                    expectedIntent, expectedKeyword, expectedTool, answer, intent);
+                            failReasons.add(judgeReason);
+                        }
                     }
+                }
+                if (needsReview) {
+                    needsReviewCount++;
                 }
                 item.put("answerPoints", answerPoints);
                 item.put("judgeOk", judgeOk);
+                item.put("judgeStatus", judgeStatus);
+                item.put("judgeSource", judgeSource);
+                item.put("needsReview", needsReview);
                 item.put("judgeReason", judgeReason);
                 boolean ok = intentOk && toolOk && keywordOk && qualityOk
                         && !Boolean.FALSE.equals(judgeOk)
@@ -258,6 +295,8 @@ public class AiOpsService {
         summary.put("passed", passed);
         summary.put("score", score);
         summary.put("avgLatencyMs", total == 0 ? 0 : latencySum / total);
+        summary.put("judgeFallback", judgeFallbackCount);
+        summary.put("needsReview", needsReviewCount);
         summary.put("byCategory", categoryStats);
         summary.put("failedCases", failedCases);
         try {
@@ -342,26 +381,75 @@ public class AiOpsService {
         }
     }
 
+    private String ruleRejectReason(boolean intentOk, boolean toolOk, boolean keywordOk,
+                                    boolean qualityOk, String expectedIntent, String expectedKeyword,
+                                    String expectedTool, String answer, String actualIntent) {
+        List<String> reasons = new ArrayList<>();
+        if (!intentOk) {
+            reasons.add("意图不匹配(" + actualIntent + "!=" + expectedIntent + ")");
+        }
+        if (!toolOk) {
+            reasons.add("工具不匹配(" + expectedTool + ")");
+        }
+        if (!keywordOk) {
+            reasons.add("关键词缺失(" + expectedKeyword + ")");
+        }
+        if (!qualityOk) {
+            String quality = qualityReason(answer, expectedIntent);
+            reasons.add("质量不合格(" + (quality.isEmpty() ? "answer" : quality) + ")");
+        }
+        if (answer.trim().isEmpty()) {
+            reasons.add("答案为空的兜底规则");
+        }
+        return reasons.isEmpty() ? "未知" : String.join(";", reasons);
+    }
+
     /** 清理评测账号产生的会话/消息/run/slot，避免污染真实统计。 */
-    /** LLM 二评：只判“答案是否满足验收要点”，输出 PASS/FAIL + 不超过30字理由。 */
+    /**
+     * LLM 二评：只判“答案是否满足验收要点”，输出 PASS/FAIL + 不超过30字理由。
+     * 返回三态 status：PASS/FAIL 为正常判分；UNAVAILABLE/EMPTY/UNPARSEABLE/ERROR 表示判分不可用，由调用方规则兜底。
+     */
     private Map<String, Object> judge(String question, String answer, String points) {
         Map<String, Object> out = new LinkedHashMap<>();
-        out.put("ok", true);
+        out.put("ok", null);
+        out.put("status", "UNAVAILABLE");
         out.put("reason", "");
+        if (llmClient == null) {
+            out.put("status", "NO_CLIENT");
+            out.put("reason", "LLM Judge 客户端不存在");
+            return out;
+        }
+        if (!llmClient.enabled()) {
+            out.put("status", "DISABLED");
+            out.put("reason", "LLM 未启用");
+            return out;
+        }
         try {
             String system = "你是外卖点餐机器人的答案质检员。判断【答案】是否满足【验收要点】。"
                     + "只输出 PASS 或 FAIL，然后换行写不超过30字的理由；不要输出其它内容。";
             String user = "【用户问题】" + question + "\n【答案】" + answer + "\n【验收要点】" + points;
             String reply = llmClient.chat(system, user);
             if (reply == null || reply.trim().isEmpty()) {
+                out.put("status", "EMPTY");
+                out.put("reason", "LLM Judge 返回空");
                 return out;
             }
             String text = reply.trim();
-            boolean fail = text.toUpperCase().startsWith("FAIL");
-            out.put("ok", !fail);
+            String upper = text.toUpperCase(Locale.ROOT);
+            boolean pass = upper.startsWith("PASS");
+            boolean fail = upper.startsWith("FAIL");
+            if (!pass && !fail) {
+                out.put("status", "UNPARSEABLE");
+                out.put("reason", "LLM Judge 输出无法解析");
+                return out;
+            }
+            out.put("ok", pass);
+            out.put("status", pass ? "PASS" : "FAIL");
             out.put("reason", text.replace("\n", " ").substring(0, Math.min(60, text.length())));
         } catch (Exception e) {
             log.warn("eval judge failed: {}", question, e);
+            out.put("status", "ERROR");
+            out.put("reason", "LLM Judge 调用异常");
         }
         return out;
     }

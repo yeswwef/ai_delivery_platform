@@ -298,6 +298,13 @@ public class AgentRouter {
             return decision("TOOL", "COMBO", 0.88, "people+budget combo early");
         }
 
+        // 发票怎么开/怎么开发票属于常见 FAQ，显式走知识库，不能被售后/转人工规则抢走。
+        // 放在高危售后规则之后，保证“拒绝开发票”等投诉场景仍走转人工。
+        if (containsAny(text, "\u53d1\u7968", "\u5f00\u7968")
+                && !containsAny(text, "\u62d2\u7edd\u5f00\u53d1\u7968", "\u62d2\u7edd\u5f00\u7968", "\u4e0d\u7ed9\u53d1\u7968", "\u4e0d\u7ed9\u5f00\u7968")) {
+            return decision("RAG", "FAQ", 0.94, "invoice faq");
+        }
+
         if (containsAny(text, "\u914d\u9001\u8d39", "\u914d\u9001\u8303\u56f4", "\u591a\u4e45", "\u591a\u957f\u65f6\u95f4", "\u9000\u6b3e", "\u53d1\u7968", "\u8425\u4e1a", "\u4f18\u60e0\u5238", "\u98df\u54c1\u5b89\u5168", "\u4f1a\u5458", "\u652f\u4ed8\u65b9\u5f0f", "\u81ea\u53d6", "\u8d77\u9001", "\u6253\u5305", "\u53e0\u52a0", "\u5dee\u8bc4", "\u533f\u540d", "\u8bc4\u4ef7", "\u8d85\u65f6\u600e\u4e48\u8d54", "\u5c11\u9001\u6f0f\u9001\u600e\u4e48", "\u600e\u4e48\u6838\u9500", "\u6ca1\u7528\u80fd\u9000", "\u53ef\u4ee5\u6253\u5305", "\u9ad8\u5cf0", "\u6df1\u591c", "\u4e0b\u5355\u65f6\u95f4", "\u5ef6\u8fdf", "\u662f\u4ec0\u4e48", "\u4e3a\u4ec0\u4e48", "\u600e\u4e48\u505a", "\u914d\u65b9", "\u5b9a\u4e49")) {
             return decision("RAG", "FAQ", 0.86, "policy/knowledge keyword");
         }

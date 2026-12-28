@@ -66,7 +66,7 @@ public class HandoffService {
             "复杂任务暂时不可用",
             "已为你转人工",
             "登记转人工",
-            "转人工处理",
+            // 注意：“转人工处理”过于宽泛，会把知识库里的“只记录需求并转人工处理”误判为需要转人工。
             "专家未返回");
 
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
