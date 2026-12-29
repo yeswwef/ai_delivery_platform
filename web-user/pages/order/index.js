@@ -90,7 +90,8 @@ export default {
 			weeks: [],
 			scrollTop: 0,
 			addressList: [],
-			isHandlePy: false
+			isHandlePy: false,
+			submitIdempotencyKey: ''
 		}
 	},
 	computed: {
@@ -342,6 +343,15 @@ export default {
 		closeMask() {
 			this.openPayType = false
 		},
+		// 生成一次下单请求的幂等键：失败重试复用同一个键，成功后才清空
+		createSubmitIdempotencyKey() {
+			try {
+				if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+					return crypto.randomUUID()
+				}
+			} catch (e) {}
+			return 'h5-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12)
+		},
 		// 支付下单
 		payOrderHandle() {
 			// 浏览/加购不强制登录，真正提交订单前才要求登录
@@ -377,9 +387,13 @@ export default {
 				userCouponId: this.selectedCouponId || null
 			}
 
-			submitOrderSubmit(params).then(res => {
+			if (!this.submitIdempotencyKey) {
+				this.submitIdempotencyKey = this.createSubmitIdempotencyKey()
+			}
+			submitOrderSubmit(params, this.submitIdempotencyKey).then(res => {
 				if (res.code === 1) {
 					this.isHandlePy = false
+					this.submitIdempotencyKey = ''
 					this.setOrderData(res.data)
 					this.setRemark('')
 

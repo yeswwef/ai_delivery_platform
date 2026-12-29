@@ -1,7 +1,7 @@
 import store from './../store'
 import { baseUrl } from './env'
 // 参数： url:请求地址  param：请求参数  method：请求方式 callBack：回调函数
-export function request({url='', params={}, method='GET'}) {
+export function request({url='', params={}, method='GET', headers={}}) {
 	uni.getStorage({
 		key: ''
 	})
@@ -12,7 +12,8 @@ export function request({url='', params={}, method='GET'}) {
 			'Content-Type': 'application/json', 
 			// 'shopid':storeInfo.storeInfo.shopId ?? '',
 			// 'storeid':storeInfo.storeInfo.storeId ?? '',
-			'authentication': storeInfo.token
+			'authentication': storeInfo.token,
+			...headers
 		}
 	
 	const requestRes = new Promise((resolve, reject) => {

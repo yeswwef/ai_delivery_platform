@@ -205,11 +205,16 @@ export const queryOrderUserPage = (params) => {
 
 
 // 用户下单
-export const submitOrderSubmit = (params) => {
+export const submitOrderSubmit = (params, idempotencyKey) => {
+	const headers = {}
+	if (idempotencyKey) {
+		headers['Idempotency-Key'] = idempotencyKey
+	}
 	return request({
 		url: '/user/order/submit',
 		method: 'POST',
-		params
+		params,
+		headers
 	})
 }
 
