@@ -22,6 +22,7 @@
 - **AI 数据层（V55）**：AI 点餐管家人物提示/兜底问候/菜单提示统一为“真香外卖”品牌口径，门店识别改为基于启用门店全名/别名/品牌的动态剥离；菜品新增 `cost_price` 成本字段（后台录入/修改、非负两位小数校验，用户端接口不下发成本），商家 AI 参谋经营简报、菜单建议与对话快照新增 `lowMargin` 低毛利列表、毛利率与“已维护成本 X/Y 道菜”提示，`copilot-admin.html` 展示成本/毛利/毛利率列与低毛利标记。
 - **AI 知识库（V56，2026-12-28）**：`ai_knowledge_doc` 增加 `merchant_id/store_id/valid_from/valid_to`，知识块增加 `merchant_id`；检索按“平台全局 → 商户级 → 门店级”三层可见性过滤并在查询时剔除过期知识（`RagRetriever.visibleChunks`）；上传支持商户/门店/有效期并校验门店属于商户，新增知识库选项、改有效期接口；后台 `rag-admin.html` 支持范围与有效期维护及作用域检索。V56 新增菜品做法/食材、金山商户、台江门店、晨光咖啡门店与 2026 冬季活动 5 篇知识（14 块），当前共 13 篇 / 89 块（全局 83 · 商户级 2 · 门店级 4）；`logs/verify_rag_scope.py` 32/32、`logs/verify_rag_ui.py` 通过（详见 `docs/reports/AI数据层第二项知识库隔离与有效期管理记录.md`）。
 - **AI 评测与 Agent 可靠性（2026-12-28）**：LLM Judge fail-closed（`judgeStatus=PASS|FAIL|RULE_PASS|RULE_FAIL`，`judgeSource=LLM|RULE_FALLBACK`，`judgeFallback`/`needsReview` 汇总），多 Agent 专家重试/共享超时/超时取消/`DEGRADED` 降级，单测 10 个通过、打包成功；发票问题显式走 `RAG/FAQ` 知识库并移除边界词“转人工处理”，regression 200/200、acceptance 24/24（评测记录见 `docs/reports/AI数据层第四项与发票修复记录.md`）。
+- **V56 后复测与 P0 收尾（2026-12-29）**：225 题分层评测复跑通过（regression 200/200、acceptance 24/24、online 1/1，`judgeFallback=0`）；用户端 H5 下单真实请求携带 `Idempotency-Key`（浏览器 CDP 验证订单与幂等记录一致）；并发验收脚本已入库 `scripts/tests/verify_concurrency.py`（10 并发同 Key 仅 1 单、20 并发抢单仅 1 成功），运行说明见 `scripts/tests/README.md`。
 
 ## 最快启动（Docker Desktop · 推荐）
 
@@ -129,6 +130,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-rider-h5.ps1
 - [人工客服步骤 3 完成记录](docs/reports/人工客服步骤3完成记录.md)
 - [人工客服步骤 4 完成记录](docs/reports/人工客服步骤4完成记录.md)
 - [AI 数据层第二项知识库隔离与有效期管理记录](docs/reports/AI数据层第二项知识库隔离与有效期管理记录.md)
+- [真香外卖项目微服务升级调研与实施建议报告（DOCX）](docs/reports/真香外卖项目微服务升级调研与实施建议报告.docx) / [PDF](docs/reports/真香外卖项目微服务升级调研与实施建议报告.pdf)
 - [用户端 UI 概念稿](design/gallery-overview.png)
 
 ## 目录结构
