@@ -9,7 +9,8 @@ import com.sky.ai.agent.SpringAiAgent;
 import com.sky.ai.agent.SpringAiTools;
 import com.sky.ai.agent.tool.ComboTool;
 import com.sky.ai.intent.IntentClassifier;
-import com.sky.agent.service.MultiAgentService;
+import com.sky.ai.workflow.MultiAgentOrchestrator;
+import com.sky.ai.workflow.WorkflowState;
 import com.sky.context.BaseContext;
 import com.sky.dto.AiCartAddDTO;
 import com.sky.dto.AiChatDTO;
@@ -92,7 +93,7 @@ public class AiServiceImpl implements AiService {
     private RagRetriever ragRetriever;
 
     @Autowired(required = false)
-    private MultiAgentService multiAgentService;
+    private MultiAgentOrchestrator multiAgentOrchestrator;
 
     @Value("${sky.ai.persona.name:真香 AI 管家}")
     private String personaName;
@@ -442,9 +443,13 @@ public class AiServiceImpl implements AiService {
 
         // 复杂问题直接走 P4 多智能体协作；不再让用户跳到另一个页面。
         Map<String, Object> collab = null;
-        if (complexIntent && llmClient.enabled() && multiAgentService != null) {
+        if (complexIntent && llmClient.enabled() && multiAgentOrchestrator != null) {
             try {
-                collab = multiAgentService.collab(userId, message);
+                collab = multiAgentOrchestrator.orchestrate(WorkflowState.builder()
+                        .userId(userId)
+                        .storeId(BaseContext.getStoreId())
+                        .message(message)
+                        .build()).toMap();
             } catch (Exception e) {
                 log.warn("multi agent collab failed, fallback to single agent: {}", e.getMessage());
             }

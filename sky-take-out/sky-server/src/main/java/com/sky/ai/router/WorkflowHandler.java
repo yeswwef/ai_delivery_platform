@@ -1,6 +1,8 @@
 package com.sky.ai.router;
 
-import com.sky.agent.service.MultiAgentService;
+import com.sky.ai.workflow.MultiAgentOrchestrator;
+import com.sky.ai.workflow.WorkflowResult;
+import com.sky.ai.workflow.WorkflowState;
 import com.sky.service.StoreQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -14,7 +16,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class WorkflowHandler implements RouteHandler {
 
-    private final MultiAgentService multiAgentService;
+    private final MultiAgentOrchestrator multiAgentOrchestrator;
     private final StoreQueryService storeQueryService;
 
     @Override
@@ -24,22 +26,22 @@ public class WorkflowHandler implements RouteHandler {
 
     @Override
     public ChatResult handle(ChatContext context, RouteDecision decision) {
-        Map<String, Object> result = null;
+        WorkflowResult result = null;
         try {
-            result = multiAgentService.collab(
-                    context.getUserId() == null ? 5L : context.getUserId(),
-                    context.getStoreId(),
-                    context.getMessage());
+            result = multiAgentOrchestrator.orchestrate(WorkflowState.builder()
+                    .userId(context.getUserId() == null ? 5L : context.getUserId())
+                    .storeId(context.getStoreId())
+                    .message(context.getMessage())
+                    .build());
         } catch (Exception e) {
             result = null;
         }
-        String answer = result == null ? null
-                : String.valueOf(result.get("result") != null ? result.get("result") : result.get("answer"));
+        String answer = result == null ? null : result.getResult();
         List<Map<String, Object>> traces = new ArrayList<>();
-        if (result != null && result.get("agents") instanceof List) {
-            for (Object item : (List<?>) result.get("agents")) {
-                if (item instanceof Map) {
-                    traces.add((Map<String, Object>) item);
+        if (result != null && result.getAgents() != null) {
+            for (Map<String, Object> item : result.getAgents()) {
+                if (item != null) {
+                    traces.add(item);
                 }
             }
         }

@@ -74,6 +74,10 @@ sky:
     api-key: ${DEEPSEEK_API_KEY:}
     base-url: https://api.deepseek.com
     model: deepseek-chat
+    workflow:
+      # 多 Agent 工作流引擎：custom=现有实现（默认），graph=Spring AI Alibaba Graph（Phase 3 接入）
+      engine: custom
+      shadow: false
   jwt:
     # 设置jwt签名加密时使用的秘钥
     admin-secret-key: itcast
