@@ -78,6 +78,8 @@ sky:
       # 多 Agent 工作流引擎：custom=现有实现（默认），graph=Spring AI Alibaba Graph（Phase 3 接入）
       engine: custom
       shadow: false
+      # 状态图最多重试一轮（Plan→Validate 失败重试 1 次，防无限循环）
+      max-iterations: 2
       # Phase 2 工具守卫：先 audit 只记日志观察，确认无异常后再切 enforce 真正拒绝
       tool-guard-mode: enforce
   jwt:

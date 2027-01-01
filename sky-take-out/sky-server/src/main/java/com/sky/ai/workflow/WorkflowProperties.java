@@ -28,4 +28,7 @@ public class WorkflowProperties {
 
     /** 工具权限守卫模式：audit=只记日志观察，enforce=真正拒绝越权调用。 */
     private String toolGuardMode = "audit";
+
+    /** 状态图最大迭代次数（Plan→验证失败重试次数上限，默认 2）。 */
+    private int maxIterations = 2;
 }

@@ -69,56 +69,20 @@ public class MultiAgentService {
             throw new IllegalStateException("模型未启用，多智能体协作需要 DEEPSEEK_API_KEY");
         }
 
-        AgentCollabRun run = AgentCollabRun.builder()
-                .userId(userId).message(message).status("RUNNING").build();
-        mapper.insert(run);
+        AgentCollabRun run = createRun(userId, message);
 
         String planResult = llmClient.chat(plannerPrompt(), message);
         final String planText = planResult == null ? "" : planResult;
         List<String> roles = parseRoles(planText, message);
-        int maxAttempts = Math.max(1, specialistMaxAttempts);
-        long totalTimeoutMs = Math.max(100L, specialistTimeoutMs);
+        int maxAttempts = getSpecialistMaxAttempts();
+        List<Map<String, Object>> trace = runParallelSpecialists(
+                userId, storeId, run.getId() == null ? 0L : run.getId(), roles, message, planText);
 
-        List<Map<String, Object>> trace = new ArrayList<>();
-        List<CompletableFuture<Map<String, Object>>> futures = new ArrayList<>();
-        for (int i = 0; i < roles.size(); i++) {
-            final String role = roles.get(i);
-            final int index = i;
-            futures.add(CompletableFuture.supplyAsync(
-                    () -> runSpecialist(userId, storeId, run, index, role, message, planText, maxAttempts),
-                    specialistPool));
-        }
-
-        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(totalTimeoutMs);
         StringBuilder transcript = new StringBuilder();
         int successCount = 0;
         int failedCount = 0;
         Map<String, Object> firstSuccess = null;
-        for (int i = 0; i < futures.size(); i++) {
-            String role = roles.get(i);
-            CompletableFuture<Map<String, Object>> future = futures.get(i);
-            Map<String, Object> item;
-            try {
-                long remaining = deadline - System.nanoTime();
-                if (remaining > 0) {
-                    item = future.get(remaining, TimeUnit.NANOSECONDS);
-                } else if (future.isDone()) {
-                    item = future.get();
-                } else {
-                    future.cancel(true);
-                    item = specialistFailure(role, "TIMEOUT", 0, "超过专家总时限");
-                }
-            } catch (TimeoutException e) {
-                future.cancel(true);
-                item = specialistFailure(role, "TIMEOUT", 0, "超过专家总时限");
-            } catch (Exception e) {
-                future.cancel(true);
-                Throwable cause = e.getCause() == null ? e : e.getCause();
-                log.warn("multi agent specialist {} failed: {}", role, cause.getMessage());
-                item = specialistFailure(role, "FAILED", 0,
-                        cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage());
-            }
-            trace.add(item);
+        for (Map<String, Object> item : trace) {
             if ("SUCCESS".equals(item.get("status"))) {
                 successCount++;
                 if (firstSuccess == null) {
@@ -153,11 +117,7 @@ public class MultiAgentService {
         }
         boolean degraded = successCount == 0 || failedCount > 0 || composerFailed;
 
-        run.setPlanJson(write(planText));
-        run.setTraceJson(write(trace));
-        run.setResult(finalAnswer);
-        run.setStatus(degraded ? "DEGRADED" : "SUCCEEDED");
-        mapper.update(run);
+        finishRun(run, planText, trace, finalAnswer, degraded ? "DEGRADED" : "SUCCEEDED");
 
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("id", run.getId());
@@ -172,12 +132,77 @@ public class MultiAgentService {
         return out;
     }
 
-    private Map<String, Object> runSpecialist(Long userId, Long storeId, AgentCollabRun run,
+    public AgentCollabRun createRun(Long userId, String message) {
+        AgentCollabRun run = AgentCollabRun.builder()
+                .userId(userId).message(message).status("RUNNING").build();
+        mapper.insert(run);
+        return run;
+    }
+
+    public void finishRun(AgentCollabRun run, String plan, List<Map<String, Object>> trace,
+                          String result, String status) {
+        run.setPlanJson(write(plan));
+        run.setTraceJson(write(trace));
+        run.setResult(result);
+        run.setStatus(status);
+        mapper.update(run);
+    }
+
+    public int getSpecialistMaxAttempts() {
+        return Math.max(1, specialistMaxAttempts);
+    }
+
+    public List<Map<String, Object>> runParallelSpecialists(Long userId, Long storeId, long runId,
+                                                            List<String> roles, String message, String plan) {
+        List<Map<String, Object>> trace = new ArrayList<>();
+        if (roles == null || roles.isEmpty()) {
+            return trace;
+        }
+        int maxAttempts = getSpecialistMaxAttempts();
+        long totalTimeoutMs = Math.max(100L, specialistTimeoutMs);
+        List<CompletableFuture<Map<String, Object>>> futures = new ArrayList<>();
+        for (int i = 0; i < roles.size(); i++) {
+            final String role = roles.get(i);
+            final int index = i;
+            futures.add(CompletableFuture.supplyAsync(
+                    () -> runSpecialist(userId, storeId, runId, index, role, message, plan, maxAttempts),
+                    specialistPool));
+        }
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(totalTimeoutMs);
+        for (int i = 0; i < futures.size(); i++) {
+            String role = roles.get(i);
+            CompletableFuture<Map<String, Object>> future = futures.get(i);
+            Map<String, Object> item;
+            try {
+                long remaining = deadline - System.nanoTime();
+                if (remaining > 0) {
+                    item = future.get(remaining, TimeUnit.NANOSECONDS);
+                } else if (future.isDone()) {
+                    item = future.get();
+                } else {
+                    future.cancel(true);
+                    item = specialistFailure(role, "TIMEOUT", 0, "超过专家总时限");
+                }
+            } catch (TimeoutException e) {
+                future.cancel(true);
+                item = specialistFailure(role, "TIMEOUT", 0, "超过专家总时限");
+            } catch (Exception e) {
+                future.cancel(true);
+                Throwable cause = e.getCause() == null ? e : e.getCause();
+                log.warn("multi agent specialist {} failed: {}", role, cause.getMessage());
+                item = specialistFailure(role, "FAILED", 0,
+                        cause.getMessage() == null ? cause.getClass().getSimpleName() : cause.getMessage());
+            }
+            trace.add(item);
+        }
+        return trace;
+    }
+
+    private Map<String, Object> runSpecialist(Long userId, Long storeId, long runId,
                                               int index, String role, String message, String plan,
                                               int maxAttempts) {
         String lastError = "";
         String prompt = "用户任务：" + message + "\n调度计划：" + plan;
-        long runId = run.getId() == null ? 0L : run.getId();
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
                 SpringAiAgent.Result result = springAiAgent.runWithPromptForRole(
@@ -212,7 +237,7 @@ public class MultiAgentService {
         return specialistFailure(role, "FAILED", maxAttempts, lastError);
     }
 
-    private Map<String, Object> specialistFailure(String role, String status, int attempts, String error) {
+    public Map<String, Object> specialistFailure(String role, String status, int attempts, String error) {
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("role", role);
         item.put("roleName", roleName(role));
@@ -233,7 +258,7 @@ public class MultiAgentService {
         specialistPool.shutdownNow();
     }
 
-    private List<String> parseRoles(String plan, String message) {
+    public List<String> parseRoles(String plan, String message) {
         Set<String> roles = new LinkedHashSet<>();
         String text = plan == null ? "" : plan.toUpperCase();
         for (String role : Arrays.asList("ORDER", "REFUND", "MENU", "URGE")) {
@@ -261,7 +286,7 @@ public class MultiAgentService {
         return "ORDER";
     }
 
-    private String plannerPrompt() {
+    public String plannerPrompt() {
         return "你是多智能体调度器。把用户任务拆给下列专家，最多 3 个："
                 + "ORDER（订单/购物车/取消/下单事实）、REFUND（退款/售后规则）、"
                 + "MENU（菜单/配餐/推荐）、URGE（催单/履约）。"
@@ -271,7 +296,7 @@ public class MultiAgentService {
     /**
      * 全新回答 Agent：不参与分析，只负责把专家结论改写成用户能一眼看懂的短回答。
      */
-    private String composerPrompt() {
+    public String composerPrompt() {
         return "你是真香外卖的客服，不是分析师。根据专家意见，生成给用户看的最终回答。"
                 + "硬性要求：1) 只保留结论 + 一个行动建议；2) 1-3 句话，总字数不超过 120 字；"
                 + "3) 不要出现专家名称、依据、订单号、状态码、分析过程、Markdown 标题；"
@@ -283,7 +308,7 @@ public class MultiAgentService {
     /**
      * 兜底压缩：模型跑偏时，仍保证返回一句结论，而不是整段分析。
      */
-    private String compactAnswer(String text) {
+    public String compactAnswer(String text) {
         if (text == null) {
             return "";
         }
@@ -300,7 +325,7 @@ public class MultiAgentService {
         return s;
     }
 
-    private String specialistPrompt(String role) {
+    public String specialistPrompt(String role) {
         if ("REFUND".equals(role)) {
             return "你是售后专家。负责退款规则、退款时效、团购券退款、售后边界。"
                     + "可以查订单事实，但不要执行退款，只给判断和建议。";
@@ -319,7 +344,7 @@ public class MultiAgentService {
                 + "必须调用订单/购物车工具，不要编造；不要直接执行写操作。";
     }
 
-    private String roleName(String role) {
+    public String roleName(String role) {
         switch (role) {
             case "REFUND":
                 return "售后专家";

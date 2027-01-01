@@ -1,6 +1,9 @@
 package com.sky.ai.workflow;
 
 import com.sky.agent.service.MultiAgentService;
+import com.sky.ai.LlmClient;
+import com.sky.ai.router.AnswerVerifier;
+import com.sky.ai.workflow.graph.GraphMultiAgentOrchestrator;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
@@ -23,6 +26,8 @@ class WorkflowEngineConfigurationTest {
     private AnnotationConfigApplicationContext context(String engine) {
         AnnotationConfigApplicationContext ctx = new AnnotationConfigApplicationContext();
         ctx.getBeanFactory().registerSingleton("multiAgentService", mock(MultiAgentService.class));
+        ctx.getBeanFactory().registerSingleton("llmClient", mock(LlmClient.class));
+        ctx.getBeanFactory().registerSingleton("answerVerifier", mock(AnswerVerifier.class));
         ctx.register(TestPropertiesConfig.class, WorkflowEngineConfiguration.class);
         if (engine != null) {
             ctx.getEnvironment().getPropertySources().addFirst(
@@ -50,15 +55,14 @@ class WorkflowEngineConfigurationTest {
     }
 
     @Test
-    void graphEngineFailsFastWithClearMessage() {
+    void explicitGraphEngineCreatesGraphOrchestrator() {
         try (AnnotationConfigApplicationContext ctx = context("graph")) {
-            RuntimeException failure = org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, ctx::refresh);
-            Throwable cause = failure;
-            while (cause.getCause() != null) {
-                cause = cause.getCause();
-            }
-            assertTrue(cause.getMessage().contains("Phase 3"));
-            assertTrue(cause.getMessage().contains("Spring AI Alibaba Graph"));
+            ctx.refresh();
+            MultiAgentOrchestrator orchestrator = ctx.getBean(MultiAgentOrchestrator.class);
+            assertNotNull(orchestrator);
+            assertTrue(orchestrator instanceof GraphMultiAgentOrchestrator);
+            assertEquals("graph", ctx.getBean(WorkflowProperties.class).getEngine());
+            assertEquals(2, ctx.getBean(WorkflowProperties.class).getMaxIterations());
         }
     }
 
