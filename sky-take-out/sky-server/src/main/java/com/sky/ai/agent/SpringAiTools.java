@@ -5,6 +5,7 @@ import com.sky.ai.agent.tool.CartTool;
 import com.sky.ai.agent.tool.ComboTool;
 import com.sky.ai.agent.tool.MenuTool;
 import com.sky.ai.agent.tool.OrderTool;
+import com.sky.ai.workflow.WorkflowToolGuard;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -37,6 +38,8 @@ public class SpringAiTools {
     private ObjectMapper objectMapper;
     @Autowired
     private com.sky.service.StoreQueryService storeQueryService;
+    @Autowired(required = false)
+    private WorkflowToolGuard workflowToolGuard;
 
     private static final ThreadLocal<Collected> COLLECTED =
             ThreadLocal.withInitial(Collected::new);
@@ -68,7 +71,7 @@ public class SpringAiTools {
         }
     }
 
-    private Long storeId(ToolContext context) {
+    private Long ctxStoreId(ToolContext context) {
         if (context == null || context.getContext() == null) {
             return com.sky.context.BaseContext.getStoreId();
         }
@@ -84,6 +87,20 @@ public class SpringAiTools {
         }
     }
 
+    private String role(ToolContext context) {
+        if (context == null || context.getContext() == null) {
+            return null;
+        }
+        Object value = context.getContext().get("role");
+        return value == null ? null : String.valueOf(value);
+    }
+
+    private void guard(String tool, ToolContext context, java.util.Map<String, Object> args) {
+        if (workflowToolGuard != null) {
+            workflowToolGuard.assertAllowed(role(context), tool, userId(context), ctxStoreId(context), args);
+        }
+    }
+
     @Tool(name = "searchMenu", description = "按关键词/最高价格/是否吃辣查询真实在售菜品，价格库存以数据库为准")
     public Map<String, Object> searchMenu(
             @ToolParam(description = "菜名或口味关键词，可为空", required = false) String keyword,
@@ -95,7 +112,8 @@ public class SpringAiTools {
         args.put("keyword", keyword);
         args.put("maxPrice", maxPrice);
         args.put("spicy", spicy);
-        Map<String, Object> result = menuTool.execute(userId(context), storeId(context), args);
+        guard("searchMenu", context, args);
+        Map<String, Object> result = menuTool.execute(userId(context), ctxStoreId(context), args);
         collectProducts(result, context);
         collectTrace("searchMenu", args, result, start, context);
         return result;
@@ -114,7 +132,8 @@ public class SpringAiTools {
         args.put("budget", budget);
         args.put("spicy", spicy);
         args.put("keyword", keyword);
-        Map<String, Object> result = comboTool.execute(userId(context), storeId(context), args);
+        guard("recommendCombo", context, args);
+        Map<String, Object> result = comboTool.execute(userId(context), ctxStoreId(context), args);
         collectProducts(result, context);
         collectTrace("recommendCombo", args, result, start, context);
         return result;
@@ -123,27 +142,35 @@ public class SpringAiTools {
     @Tool(name = "getCart", description = "查看当前用户购物车里的商品、件数和金额")
     public Map<String, Object> getCart(ToolContext context) {
         long start = System.currentTimeMillis();
+        Map<String, Object> args = new LinkedHashMap<>();
+        guard("getCart", context, args);
         Map<String, Object> result = cartTool.execute(userId(context), new LinkedHashMap<>());
         collector(context).cart = result;
-        collectTrace("getCart", new LinkedHashMap<>(), result, start, context);
+        collectTrace("getCart", args, result, start, context);
         return result;
     }
 
     @Tool(name = "getLatestOrder", description = "查询当前用户最近一笔订单的状态、金额和订单号")
     public Map<String, Object> getLatestOrder(ToolContext context) {
         long start = System.currentTimeMillis();
+        Map<String, Object> args = new LinkedHashMap<>();
+        guard("getLatestOrder", context, args);
         Map<String, Object> result = orderTool.execute(userId(context), new LinkedHashMap<>());
         Object order = result.get("order");
         if (order instanceof Map) {
             collector(context).order = (Map<String, Object>) order;
         }
-        collectTrace("getLatestOrder", new LinkedHashMap<>(), result, start, context);
+        collectTrace("getLatestOrder", args, result, start, context);
         return result;
     }
 
     @Tool(name = "findStores", description = "按门店名/别名/地址关键词查询门店，返回门店ID、名称、地址、营业状态")
     public List<Map<String, Object>> findStores(
-            @ToolParam(description = "门店名/别名/地址关键词", required = false) String keyword) {
+            @ToolParam(description = "门店名/别名/地址关键词", required = false) String keyword,
+            ToolContext context) {
+        Map<String, Object> args = new LinkedHashMap<>();
+        args.put("keyword", keyword);
+        guard("findStores", context, args);
         List<Map<String, Object>> result = new ArrayList<>();
         for (com.sky.entity.Store store : storeQueryService.search(keyword)) {
             Map<String, Object> item = new LinkedHashMap<>();
@@ -158,7 +185,11 @@ public class SpringAiTools {
 
     @Tool(name = "getStoreInfo", description = "查询指定门店的地址、电话、营业时间、配送费和起送价")
     public Map<String, Object> getStoreInfo(
-            @ToolParam(description = "门店ID") Long storeId) {
+            @ToolParam(description = "门店ID") Long storeId,
+            ToolContext context) {
+        Map<String, Object> args = new LinkedHashMap<>();
+        args.put("storeId", storeId);
+        guard("getStoreInfo", context, args);
         com.sky.entity.Store store = storeQueryService.getById(storeId);
         Map<String, Object> item = new LinkedHashMap<>();
         item.put("storeId", store.getId());
@@ -176,13 +207,23 @@ public class SpringAiTools {
     public List<Map<String, Object>> getStoreMenu(
             @ToolParam(description = "门店ID") Long storeId,
             @ToolParam(description = "菜名关键词，可为空", required = false) String keyword,
-            @ToolParam(description = "最高单价，可为空", required = false) Double maxPrice) {
+            @ToolParam(description = "最高单价，可为空", required = false) Double maxPrice,
+            ToolContext context) {
+        Map<String, Object> args = new LinkedHashMap<>();
+        args.put("storeId", storeId);
+        args.put("keyword", keyword);
+        args.put("maxPrice", maxPrice);
+        guard("getStoreMenu", context, args);
         return storeQueryService.menu(storeId, keyword, maxPrice);
     }
 
     @Tool(name = "getStorePromotion", description = "查询指定门店当前有效的优惠活动")
     public List<Map<String, Object>> getStorePromotion(
-            @ToolParam(description = "门店ID") Long storeId) {
+            @ToolParam(description = "门店ID") Long storeId,
+            ToolContext context) {
+        Map<String, Object> args = new LinkedHashMap<>();
+        args.put("storeId", storeId);
+        guard("getStorePromotion", context, args);
         return storeQueryService.promotions(storeId);
     }
 

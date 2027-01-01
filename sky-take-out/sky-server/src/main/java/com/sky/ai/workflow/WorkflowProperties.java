@@ -25,4 +25,7 @@ public class WorkflowProperties {
 
     /** 影子模式开关（Phase 7 使用；Phase 1 仅保留配置）。 */
     private boolean shadow = false;
+
+    /** 工具权限守卫模式：audit=只记日志观察，enforce=真正拒绝越权调用。 */
+    private String toolGuardMode = "audit";
 }

@@ -180,9 +180,9 @@ public class MultiAgentService {
         long runId = run.getId() == null ? 0L : run.getId();
         for (int attempt = 1; attempt <= maxAttempts; attempt++) {
             try {
-                SpringAiAgent.Result result = springAiAgent.runWithPrompt(
+                SpringAiAgent.Result result = springAiAgent.runWithPromptForRole(
                         userId, storeId, 9000000L + runId * 100L + index * 10L + attempt,
-                        specialistPrompt(role), prompt);
+                        role, specialistPrompt(role), prompt);
                 String answer = result == null || result.getAnswer() == null ? "" : result.getAnswer().trim();
                 if (!answer.isEmpty() && !"专家未返回结果".equals(answer)) {
                     Map<String, Object> item = new LinkedHashMap<>();
