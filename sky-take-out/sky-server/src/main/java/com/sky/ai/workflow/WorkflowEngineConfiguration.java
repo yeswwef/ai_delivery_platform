@@ -27,7 +27,9 @@ public class WorkflowEngineConfiguration {
     public MultiAgentOrchestrator graphMultiAgentOrchestrator(MultiAgentService multiAgentService,
                                                               LlmClient llmClient,
                                                               AnswerVerifier answerVerifier,
+                                                              WorkflowRepository workflowRepository,
                                                               WorkflowProperties properties) {
-        return new GraphMultiAgentOrchestrator(multiAgentService, llmClient, answerVerifier, properties);
+        return new GraphMultiAgentOrchestrator(multiAgentService, llmClient, answerVerifier,
+                workflowRepository, properties);
     }
 }

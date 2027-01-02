@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sky.ai.workflow.mapper.AgentWorkflowNodeRunMapper">
+    <resultMap id="BaseResultMap" type="com.sky.ai.workflow.entity.AgentWorkflowNodeRun">
+        <id column="id" property="id"/>
+        <result column="run_id" property="runId"/>
+        <result column="node_name" property="nodeName"/>
+        <result column="attempt" property="attempt"/>
+        <result column="status" property="status"/>
+        <result column="started_at" property="startedAt"/>
+        <result column="finished_at" property="finishedAt"/>
+        <result column="duration_ms" property="durationMs"/>
+        <result column="error" property="error"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, run_id, node_name, attempt, status, started_at, finished_at, duration_ms, error, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.sky.ai.workflow.entity.AgentWorkflowNodeRun" useGeneratedKeys="true" keyProperty="id">
+        insert into agent_workflow_node_run
+        (run_id, node_name, attempt, status, started_at, updated_at)
+        values (#{runId}, #{nodeName}, coalesce(#{attempt,jdbcType=INTEGER}, 1),
+                coalesce(#{status,jdbcType=VARCHAR}, 'RUNNING'), now(), now())
+    </insert>
+
+    <update id="finish">
+        update agent_workflow_node_run
+        set status = #{status},
+            finished_at = now(),
+            duration_ms = #{durationMs,jdbcType=INTEGER},
+            error = #{error,jdbcType=VARCHAR},
+            updated_at = now()
+        where id = #{id}
+    </update>
+
+    <select id="listByRun" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from agent_workflow_node_run
+        where run_id = #{runId}
+        order by id asc
+    </select>
+</mapper>

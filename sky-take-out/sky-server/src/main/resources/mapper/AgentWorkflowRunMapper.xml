@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sky.ai.workflow.mapper.AgentWorkflowRunMapper">
+    <resultMap id="BaseResultMap" type="com.sky.ai.workflow.entity.AgentWorkflowRun">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="store_id" property="storeId"/>
+        <result column="conversation_id" property="conversationId"/>
+        <result column="agent_collab_run_id" property="agentCollabRunId"/>
+        <result column="message" property="message"/>
+        <result column="status" property="status"/>
+        <result column="current_node" property="currentNode"/>
+        <result column="iterations" property="iterations"/>
+        <result column="plan_json" property="planJson"/>
+        <result column="state_json" property="stateJson"/>
+        <result column="result" property="result"/>
+        <result column="trace_id" property="traceId"/>
+        <result column="error" property="error"/>
+        <result column="version" property="version"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="finished_at" property="finishedAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, user_id, store_id, conversation_id, agent_collab_run_id, message, status, current_node,
+        iterations, plan_json, state_json, result, trace_id, error, version, created_at, updated_at, finished_at
+    </sql>
+
+    <insert id="insert" parameterType="com.sky.ai.workflow.entity.AgentWorkflowRun" useGeneratedKeys="true" keyProperty="id">
+        insert into agent_workflow_run
+        (user_id, store_id, conversation_id, agent_collab_run_id, message, status, current_node,
+         iterations, plan_json, state_json, result, trace_id, error, version, created_at, updated_at, finished_at)
+        values (#{userId}, #{storeId}, #{conversationId}, #{agentCollabRunId}, #{message},
+                coalesce(#{status,jdbcType=VARCHAR}, 'RUNNING'), #{currentNode},
+                coalesce(#{iterations,jdbcType=INTEGER}, 0), #{planJson}, #{stateJson}, #{result},
+                #{traceId}, #{error}, coalesce(#{version,jdbcType=INTEGER}, 0), now(), now(), #{finishedAt})
+    </insert>
+
+    <select id="getById" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from agent_workflow_run
+        where id = #{id}
+    </select>
+
+    <select id="getByIdAndUser" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from agent_workflow_run
+        where id = #{id} and user_id = #{userId}
+    </select>
+
+    <update id="updateProgress" parameterType="com.sky.ai.workflow.entity.AgentWorkflowRun">
+        update agent_workflow_run
+        set current_node = coalesce(#{currentNode,jdbcType=VARCHAR}, current_node),
+            iterations = coalesce(#{iterations,jdbcType=INTEGER}, iterations),
+            plan_json = coalesce(#{planJson,jdbcType=LONGVARCHAR}, plan_json),
+            state_json = coalesce(#{stateJson,jdbcType=LONGVARCHAR}, state_json),
+            trace_id = coalesce(#{traceId,jdbcType=VARCHAR}, trace_id),
+            agent_collab_run_id = coalesce(#{agentCollabRunId,jdbcType=BIGINT}, agent_collab_run_id),
+            version = version + 1,
+            updated_at = now()
+        where id = #{id}
+    </update>
+
+    <update id="finish">
+        update agent_workflow_run
+        set status = #{status},
+            result = #{result,jdbcType=LONGVARCHAR},
+            state_json = #{stateJson,jdbcType=LONGVARCHAR},
+            error = #{error,jdbcType=VARCHAR},
+            finished_at = now(),
+            updated_at = now(),
+            version = version + 1
+        where id = #{id}
+    </update>
+
+    <update id="casStatus">
+        update agent_workflow_run
+        set status = #{newStatus},
+            error = #{error,jdbcType=VARCHAR},
+            updated_at = now(),
+            version = version + 1
+        where id = #{id}
+          and status = #{expectStatus}
+    </update>
+
+    <select id="listByUser" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from agent_workflow_run
+        where user_id = #{userId}
+        order by id desc
+        limit #{limit}
+    </select>
+
+    <select id="listStaleRunning" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from agent_workflow_run
+        where status = 'RUNNING'
+          and updated_at &lt; #{before}
+        order by id asc
+        limit #{limit}
+    </select>
+</mapper>

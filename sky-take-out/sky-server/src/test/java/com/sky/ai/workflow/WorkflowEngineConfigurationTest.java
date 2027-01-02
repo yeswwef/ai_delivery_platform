@@ -28,6 +28,7 @@ class WorkflowEngineConfigurationTest {
         ctx.getBeanFactory().registerSingleton("multiAgentService", mock(MultiAgentService.class));
         ctx.getBeanFactory().registerSingleton("llmClient", mock(LlmClient.class));
         ctx.getBeanFactory().registerSingleton("answerVerifier", mock(AnswerVerifier.class));
+        ctx.getBeanFactory().registerSingleton("workflowRepository", mock(WorkflowRepository.class));
         ctx.register(TestPropertiesConfig.class, WorkflowEngineConfiguration.class);
         if (engine != null) {
             ctx.getEnvironment().getPropertySources().addFirst(
