@@ -2,6 +2,7 @@ package com.sky.ai.workflow.graph;
 
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.action.NodeAction;
+import com.sky.ai.workflow.WorkflowProperties;
 import com.sky.ai.workflow.WorkflowRepository;
 import com.sky.ai.workflow.WorkflowState;
 import org.junit.jupiter.api.Test;
@@ -90,6 +91,51 @@ class CheckpointNodeTest {
 
         verify(repository).finishNodeRun(eq(56L), eq("FAILED"), anyLong(), contains("模拟专家失败"));
         verify(repository, never()).saveCheckpoint(anyLong(), anyString(), any());
+    }
+
+    @Test
+    void abortsAndMarksNodeFailedWhenCheckpointSaveFailsByDefault() throws Exception {
+        WorkflowRepository repository = mock(WorkflowRepository.class);
+        when(repository.startNodeRun(100L, "plan", 1)).thenReturn(57L);
+        when(repository.saveCheckpoint(eq(100L), eq("plan"), any()))
+                .thenThrow(new IllegalStateException("checkpoint db down"));
+        OverAllState state = stateWithRunId(100L, 0);
+        NodeAction delegate = s -> {
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("plan", "ROLE: ORDER");
+            out.put("iterations", 1);
+            return out;
+        };
+        CheckpointNode node = new CheckpointNode("plan", repository, delegate);
+
+        assertThrows(IllegalStateException.class, () -> node.apply(state));
+
+        verify(repository).finishNodeRun(eq(57L), eq("FAILED"), anyLong(),
+                contains("checkpoint保存失败"));
+    }
+
+    @Test
+    void continuesWhenContinueOnCheckpointFailIsEnabled() throws Exception {
+        WorkflowRepository repository = mock(WorkflowRepository.class);
+        when(repository.startNodeRun(100L, "plan", 1)).thenReturn(58L);
+        when(repository.saveCheckpoint(eq(100L), eq("plan"), any()))
+                .thenThrow(new IllegalStateException("checkpoint db down"));
+        WorkflowProperties properties = new WorkflowProperties();
+        properties.setContinueOnCheckpointFail(true);
+        OverAllState state = stateWithRunId(100L, 0);
+        NodeAction delegate = s -> {
+            Map<String, Object> out = new LinkedHashMap<>();
+            out.put("plan", "ROLE: ORDER");
+            out.put("iterations", 1);
+            return out;
+        };
+        CheckpointNode node = new CheckpointNode("plan", repository, delegate, properties);
+
+        Map<String, Object> out = node.apply(state);
+
+        assertEquals("ROLE: ORDER", out.get("plan"));
+        verify(repository).finishNodeRun(eq(58L), eq("SUCCESS"), anyLong(),
+                contains("checkpoint保存失败"));
     }
 
     @Test

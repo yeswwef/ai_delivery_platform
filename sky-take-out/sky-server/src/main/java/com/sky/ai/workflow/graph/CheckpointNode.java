@@ -2,6 +2,7 @@ package com.sky.ai.workflow.graph;
 
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.alibaba.cloud.ai.graph.action.NodeAction;
+import com.sky.ai.workflow.WorkflowProperties;
 import com.sky.ai.workflow.WorkflowRepository;
 import com.sky.ai.workflow.WorkflowState;
 import lombok.extern.slf4j.Slf4j;
@@ -23,11 +24,18 @@ public class CheckpointNode implements NodeAction {
     private final String nodeName;
     private final WorkflowRepository workflowRepository;
     private final NodeAction delegate;
+    private final WorkflowProperties properties;
 
     public CheckpointNode(String nodeName, WorkflowRepository workflowRepository, NodeAction delegate) {
+        this(nodeName, workflowRepository, delegate, new WorkflowProperties());
+    }
+
+    public CheckpointNode(String nodeName, WorkflowRepository workflowRepository,
+                          NodeAction delegate, WorkflowProperties properties) {
         this.nodeName = nodeName;
         this.workflowRepository = workflowRepository;
         this.delegate = delegate;
+        this.properties = properties == null ? new WorkflowProperties() : properties;
     }
 
     @Override
@@ -39,20 +47,37 @@ public class CheckpointNode implements NodeAction {
         int attempt = attemptOf(state);
         Long nodeRunId = workflowRepository.startNodeRun(workflowRunId, nodeName, attempt);
         long startedAt = System.currentTimeMillis();
+        Map<String, Object> out;
         try {
-            Map<String, Object> out = delegate.apply(state);
+            out = delegate.apply(state);
             if (out == null) {
                 out = Collections.emptyMap();
             }
-            WorkflowState snapshot = GraphStateAdapter.toWorkflowState(state, out, workflowRunId);
-            workflowRepository.saveCheckpoint(workflowRunId, nodeName, snapshot);
-            workflowRepository.finishNodeRun(nodeRunId, "SUCCESS", System.currentTimeMillis() - startedAt, null);
-            return out;
         } catch (Exception e) {
             workflowRepository.finishNodeRun(nodeRunId, "FAILED",
                     System.currentTimeMillis() - startedAt, errorOf(e));
             log.warn("workflow graph node failed node={} runId={} error={}", nodeName, workflowRunId, e.getMessage());
             throw e;
+        }
+        try {
+            WorkflowState snapshot = GraphStateAdapter.toWorkflowState(state, out, workflowRunId);
+            workflowRepository.saveCheckpoint(workflowRunId, nodeName, snapshot);
+            workflowRepository.finishNodeRun(nodeRunId, "SUCCESS", System.currentTimeMillis() - startedAt, null);
+            return out;
+        } catch (Exception checkpointError) {
+            String message = errorOf(checkpointError);
+            if (properties.isContinueOnCheckpointFail()) {
+                log.error("workflow checkpoint save failed, continue node={} runId={} error={}",
+                        nodeName, workflowRunId, message);
+                workflowRepository.finishNodeRun(nodeRunId, "SUCCESS",
+                        System.currentTimeMillis() - startedAt, "checkpoint保存失败: " + message);
+                return out;
+            }
+            log.error("workflow checkpoint save failed, abort node={} runId={} error={}",
+                    nodeName, workflowRunId, message);
+            workflowRepository.finishNodeRun(nodeRunId, "FAILED",
+                    System.currentTimeMillis() - startedAt, "checkpoint保存失败: " + message);
+            throw checkpointError;
         }
     }
 

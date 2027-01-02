@@ -31,4 +31,25 @@ public class WorkflowProperties {
 
     /** 状态图最大迭代次数（Plan→验证失败重试次数上限，默认 2）。 */
     private int maxIterations = 2;
+
+    /**
+     * checkpoint 保存失败时是否继续执行（Phase 4 Step 5）。
+     * 默认 false：中止当前图执行并回退 custom，避免“节点已执行但无法恢复却假装成功”。
+     */
+    private boolean continueOnCheckpointFail = false;
+
+    /** 恢复扫描：RUNNING 状态超过该秒数未更新则视为超时/进程中断（默认 300 秒）。 */
+    private int staleTimeoutSeconds = 300;
+
+    /** 恢复扫描开关（Phase 4 Step 5，默认开启）。 */
+    private boolean recoveryScanEnabled = true;
+
+    /** 恢复扫描周期（毫秒，默认 60000）。 */
+    private long recoveryScanIntervalMs = 60000L;
+
+    /** 应用启动后首次恢复扫描延迟（毫秒，默认 15000）。 */
+    private long recoveryScanInitialDelayMs = 15000L;
+
+    /** 单次恢复扫描最多处理多少条 RUNNING 记录（默认 100，上限 500）。 */
+    private int recoveryScanLimit = 100;
 }

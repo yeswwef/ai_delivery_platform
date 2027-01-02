@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -266,6 +267,18 @@ public class WorkflowRepository {
             throw new IllegalArgumentException("expectVersion 不能为负数");
         }
         return runMapper.casResume(runId, userId, expectStatus, expectVersion, newStatus, error) > 0;
+    }
+
+    /**
+     * 查询在 before 之前最后更新、当前仍为 RUNNING 的僵尸运行。
+     * 仅给恢复扫描使用；limit 做上限保护（1..500）。
+     */
+    public List<AgentWorkflowRun> listStaleRunningRuns(LocalDateTime before, int limit) {
+        if (before == null) {
+            throw new IllegalArgumentException("before 不能为空");
+        }
+        int safeLimit = limit <= 0 ? 100 : Math.min(limit, 500);
+        return runMapper.listStaleRunning(before, safeLimit);
     }
 
     public String serializeState(WorkflowState state) {

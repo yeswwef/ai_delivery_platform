@@ -131,6 +131,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-rider-h5.ps1
 - [人工客服步骤 4 完成记录](docs/reports/人工客服步骤4完成记录.md)
 - [AI 数据层第二项知识库隔离与有效期管理记录](docs/reports/AI数据层第二项知识库隔离与有效期管理记录.md)
 - [真香外卖项目微服务升级调研与实施建议报告（DOCX）](docs/reports/真香外卖项目微服务升级调研与实施建议报告.docx) / [PDF](docs/reports/真香外卖项目微服务升级调研与实施建议报告.pdf)
+- [多Agent工作流升级 Phase4 完成记录](docs/reports/多Agent工作流升级-Phase4完成记录.md)
 - [用户端 UI 概念稿](design/gallery-overview.png)
 
 ## 目录结构

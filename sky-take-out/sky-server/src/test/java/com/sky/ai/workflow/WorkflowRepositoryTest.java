@@ -12,6 +12,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -212,6 +213,20 @@ class WorkflowRepositoryTest {
         assertTrue(repository.casStatus(9L, "RUNNING", "FAILED", "boom"));
         assertFalse(repository.finishRun(10L, "SUCCEEDED", null, null));
         verify(runMapper).casStatus(9L, "RUNNING", "FAILED", "boom");
+    }
+
+    @Test
+    void listStaleRunningRunsDelegatesWithClampedLimit() {
+        LocalDateTime before = LocalDateTime.now().minusMinutes(5);
+        AgentWorkflowRun run = AgentWorkflowRun.builder().id(31L).userId(5L).status("RUNNING").build();
+        when(runMapper.listStaleRunning(before, 500)).thenReturn(List.of(run));
+
+        List<AgentWorkflowRun> stale = repository.listStaleRunningRuns(before, 1000);
+
+        assertEquals(1, stale.size());
+        assertEquals(31L, stale.get(0).getId());
+        verify(runMapper).listStaleRunning(before, 500);
+        assertThrows(IllegalArgumentException.class, () -> repository.listStaleRunningRuns(null, 10));
     }
 
     @Test

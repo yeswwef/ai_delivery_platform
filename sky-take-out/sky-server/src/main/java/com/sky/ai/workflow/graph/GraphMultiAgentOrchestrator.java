@@ -96,19 +96,19 @@ public class GraphMultiAgentOrchestrator implements MultiAgentOrchestrator {
 
             StateGraph graph = new StateGraph(stateKeys())
                     .addNode("loadState", AsyncNodeAction.node_async(new CheckpointNode(
-                            "loadState", workflowRepository, loadStateNode::apply)))
+                            "loadState", workflowRepository, loadStateNode::apply, properties)))
                     .addNode("plan", AsyncNodeAction.node_async(new CheckpointNode(
-                            "plan", workflowRepository, planNode::apply)))
+                            "plan", workflowRepository, planNode::apply, properties)))
                     .addNode("expert", AsyncNodeAction.node_async(new CheckpointNode(
-                            "expert", workflowRepository, expertNode::apply)))
+                            "expert", workflowRepository, expertNode::apply, properties)))
                     .addNode("compose", AsyncNodeAction.node_async(new CheckpointNode(
-                            "compose", workflowRepository, composeNode::apply)))
+                            "compose", workflowRepository, composeNode::apply, properties)))
                     .addNode("validate", AsyncNodeAction.node_async(new CheckpointNode(
-                            "validate", workflowRepository, validateNode::apply)))
+                            "validate", workflowRepository, validateNode::apply, properties)))
                     .addNode("humanGate", AsyncNodeAction.node_async(new CheckpointNode(
-                            "humanGate", workflowRepository, humanGateNode::apply)))
+                            "humanGate", workflowRepository, humanGateNode::apply, properties)))
                     .addNode("end", AsyncNodeAction.node_async(new CheckpointNode(
-                            "end", workflowRepository, endNode::apply)));
+                            "end", workflowRepository, endNode::apply, properties)));
 
             graph.addEdge(StateGraph.START, "loadState");
             graph.addEdge("loadState", "plan");

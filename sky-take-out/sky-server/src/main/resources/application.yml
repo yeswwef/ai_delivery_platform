@@ -82,6 +82,14 @@ sky:
       max-iterations: 2
       # Phase 2 工具守卫：先 audit 只记日志观察，确认无异常后再切 enforce 真正拒绝
       tool-guard-mode: enforce
+      # Phase 4 Step 5：checkpoint 写失败默认中止并回退 custom；true 仅用于显式允许降级继续
+      continue-on-checkpoint-fail: false
+      # Phase 4 Step 5：启动/定时扫描超时 RUNNING 记录并 CAS 标记 FAILED（不自动重跑）
+      stale-timeout-seconds: 300
+      recovery-scan-enabled: true
+      recovery-scan-interval-ms: 60000
+      recovery-scan-initial-delay-ms: 15000
+      recovery-scan-limit: 100
   jwt:
     # 设置jwt签名加密时使用的秘钥
     admin-secret-key: itcast
