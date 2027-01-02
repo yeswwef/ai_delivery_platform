@@ -1,6 +1,7 @@
 package com.sky.ai.workflow;
 
 import com.sky.agent.entity.AgentCollabRun;
+import com.sky.exception.BaseException;
 
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,17 @@ public interface MultiAgentOrchestrator {
                 .storeId(storeId)
                 .message(message)
                 .build()).toMap();
+    }
+
+    /**
+     * 从最近 checkpoint 恢复一个已暂停或失败的工作流运行。
+     *
+     * @param runId          工作流运行 ID
+     * @param userId         当前登录用户（用于归属校验）
+     * @param expectedVersion 可选期望版本（If-Match 语义）；为空时只做状态 CAS
+     */
+    default WorkflowResult resume(Long runId, Long userId, Integer expectedVersion) {
+        throw new BaseException("当前工作流引擎不支持工作流恢复，请使用 graph 引擎");
     }
 
     /** 查询某个用户的历史协作运行记录。 */

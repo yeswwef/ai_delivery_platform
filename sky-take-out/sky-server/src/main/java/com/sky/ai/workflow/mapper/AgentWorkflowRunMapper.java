@@ -28,6 +28,13 @@ public interface AgentWorkflowRunMapper {
                   @Param("newStatus") String newStatus,
                   @Param("error") String error);
 
+    int casResume(@Param("id") Long id,
+                  @Param("userId") Long userId,
+                  @Param("expectStatus") String expectStatus,
+                  @Param("expectVersion") Integer expectVersion,
+                  @Param("newStatus") String newStatus,
+                  @Param("error") String error);
+
     List<AgentWorkflowRun> listByUser(@Param("userId") Long userId, @Param("limit") int limit);
 
     List<AgentWorkflowRun> listStaleRunning(@Param("before") LocalDateTime before, @Param("limit") int limit);

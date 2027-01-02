@@ -2,6 +2,7 @@ package com.sky.ai.workflow.graph;
 
 import com.alibaba.cloud.ai.graph.OverAllState;
 import com.sky.ai.workflow.WorkflowState;
+import com.sky.ai.workflow.entity.AgentWorkflowRun;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -61,6 +62,69 @@ final class GraphStateAdapter {
                 .error(asString(data.get("error")))
                 .metadata(metadata)
                 .build();
+    }
+
+    /**
+     * 把持久化的 WorkflowState 还原成图节点可读的状态 Map（用于 resume 续跑）。
+     */
+    static Map<String, Object> toGraphState(WorkflowState state, AgentWorkflowRun run) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        if (state != null) {
+            putIfPresent(data, "userId", state.getUserId());
+            putIfPresent(data, "storeId", state.getStoreId());
+            putIfPresent(data, "message", state.getMessage());
+            putIfPresent(data, "conversationId", state.getConversationId());
+            putIfPresent(data, "traceId", state.getTraceId());
+            putIfPresent(data, "plan", state.getPlan());
+            putIfPresent(data, "agents", state.getAgents());
+            putIfPresent(data, "answer", state.getResult());
+            putIfPresent(data, "status", state.getStatus());
+            putIfPresent(data, "degraded", state.getDegraded());
+            putIfPresent(data, "successCount", state.getSuccessCount());
+            putIfPresent(data, "failedCount", state.getFailedCount());
+            putIfPresent(data, "attempts", state.getAttempts());
+            putIfPresent(data, "needHuman", state.getNeedHuman());
+            putIfPresent(data, "humanTaskId", state.getHumanTaskId());
+            putIfPresent(data, "error", state.getError());
+        }
+        if (run != null) {
+            putIfPresent(data, "userId", data.getOrDefault("userId", run.getUserId()));
+            putIfPresent(data, "storeId", data.getOrDefault("storeId", run.getStoreId()));
+            putIfPresent(data, "message", data.getOrDefault("message", run.getMessage()));
+            putIfPresent(data, "conversationId", data.getOrDefault("conversationId", run.getConversationId()));
+            putIfPresent(data, "traceId", data.getOrDefault("traceId", run.getTraceId()));
+            putIfPresent(data, "workflowRunId", run.getId());
+            putIfPresent(data, "runId", data.getOrDefault("runId", run.getAgentCollabRunId()));
+        }
+        Map<String, Object> metadata = state == null ? null : state.getMetadata();
+        if (metadata != null) {
+            putIfPresent(data, "roles", metadata.get("roles"));
+            putIfPresent(data, "iterations", metadata.get("iterations"));
+            putIfPresent(data, "validationPassed", metadata.get("validationPassed"));
+            putIfPresent(data, "done", metadata.get("done"));
+            putIfPresent(data, "validationScore", metadata.get("validationScore"));
+            Long workflowRunId = asLong(metadata.get("workflowRunId"));
+            if (workflowRunId != null) {
+                data.put("workflowRunId", workflowRunId);
+            }
+            Long collabRunId = asLong(metadata.get("collabRunId"));
+            if (collabRunId != null) {
+                data.put("runId", collabRunId);
+            }
+        }
+        if (state != null) {
+            Long stateRunId = asLong(state.getRunId());
+            if (stateRunId != null && !data.containsKey("workflowRunId")) {
+                data.put("workflowRunId", stateRunId);
+            }
+        }
+        if (data.get("workflowRunId") == null && run != null && run.getId() != null) {
+            data.put("workflowRunId", run.getId());
+        }
+        if (data.get("iterations") == null) {
+            data.put("iterations", 0);
+        }
+        return data;
     }
 
     private static void putIfPresent(Map<String, Object> target, String key, Object value) {

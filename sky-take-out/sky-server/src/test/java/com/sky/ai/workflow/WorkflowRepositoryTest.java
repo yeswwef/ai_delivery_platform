@@ -213,4 +213,15 @@ class WorkflowRepositoryTest {
         assertFalse(repository.finishRun(10L, "SUCCEEDED", null, null));
         verify(runMapper).casStatus(9L, "RUNNING", "FAILED", "boom");
     }
+
+    @Test
+    void casResumeChecksOwnerStatusAndOptionalVersion() {
+        when(runMapper.casResume(9L, 5L, "PAUSED_HUMAN", 3, "RUNNING", null)).thenReturn(1);
+        assertTrue(repository.casResume(9L, 5L, "PAUSED_HUMAN", 3, "RUNNING", null));
+        verify(runMapper).casResume(9L, 5L, "PAUSED_HUMAN", 3, "RUNNING", null);
+        assertThrows(IllegalArgumentException.class,
+                () -> repository.casResume(9L, null, "PAUSED_HUMAN", 3, "RUNNING", null));
+        assertThrows(IllegalArgumentException.class,
+                () -> repository.casResume(9L, 5L, "PAUSED_HUMAN", -1, "RUNNING", null));
+    }
 }

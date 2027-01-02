@@ -84,6 +84,20 @@
           and status = #{expectStatus}
     </update>
 
+    <update id="casResume">
+        update agent_workflow_run
+        set status = #{newStatus},
+            error = #{error,jdbcType=VARCHAR},
+            updated_at = now(),
+            version = version + 1
+        where id = #{id}
+          and user_id = #{userId}
+          and status = #{expectStatus}
+        <if test="expectVersion != null">
+          and version = #{expectVersion}
+        </if>
+    </update>
+
     <select id="listByUser" resultMap="BaseResultMap">
         select <include refid="Base_Column_List"/>
         from agent_workflow_run

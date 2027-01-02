@@ -252,6 +252,22 @@ public class WorkflowRepository {
         return runMapper.casStatus(runId, expectStatus, newStatus, error) > 0;
     }
 
+    /**
+     * 恢复专用 CAS：同时校验归属用户、期望状态与可选版本号，只有一个请求能抢占
+     * 执行权；重复请求不会再次执行同一 run。
+     */
+    public boolean casResume(Long runId, Long userId, String expectStatus,
+                             Integer expectVersion, String newStatus, String error) {
+        if (runId == null || userId == null
+                || !StringUtils.hasText(expectStatus) || !StringUtils.hasText(newStatus)) {
+            throw new IllegalArgumentException("runId/userId/expectStatus/newStatus 不能为空");
+        }
+        if (expectVersion != null && expectVersion < 0) {
+            throw new IllegalArgumentException("expectVersion 不能为负数");
+        }
+        return runMapper.casResume(runId, userId, expectStatus, expectVersion, newStatus, error) > 0;
+    }
+
     public String serializeState(WorkflowState state) {
         if (state == null) {
             return null;
