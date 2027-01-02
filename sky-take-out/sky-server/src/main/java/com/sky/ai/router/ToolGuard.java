@@ -23,7 +23,7 @@ public class ToolGuard {
     private static final long DEFAULT_TIMEOUT_MS = 20_000L;
 
     private static final Set<String> ALLOWED_INTENTS = Set.of(
-            "MENU", "STORE", "STORE_INFO", "STORE_ATTRIBUTION", "STORE_DETAIL", "PROMOTION",
+            "MENU", "STORE", "STORE_INFO", "STORE_ATTRIBUTION", "STORE_DETAIL", "STORE_LIST", "STORE_SWITCH", "PROMOTION",
             "ORDER", "ORDER_STATUS", "ORDER_DETAIL", "CART", "ADD_ITEM", "COMBO", "PLACE_ORDER"
     );
 

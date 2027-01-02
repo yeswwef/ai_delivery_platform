@@ -47,6 +47,10 @@ public class WorkflowToolGuard {
                 "searchMenu", "recommendCombo", "getStoreMenu", "getStorePromotion", "getStoreInfo")));
         roles.put("URGE", new LinkedHashSet<>(Arrays.asList(
                 "getLatestOrder", "getStoreInfo")));
+        roles.put("STORE", new LinkedHashSet<>(Arrays.asList(
+                "findStores", "getStoreInfo", "getStoreMenu", "getStorePromotion")));
+        roles.put("KNOWLEDGE", new LinkedHashSet<>(Arrays.asList(
+                "searchPolicy", "searchMenu")));
         ROLE_TOOLS = java.util.Collections.unmodifiableMap(roles);
 
         Map<String, Set<String>> toolArgs = new LinkedHashMap<>();
@@ -58,6 +62,7 @@ public class WorkflowToolGuard {
         toolArgs.put("getStorePromotion", Set.of("storeId"));
         toolArgs.put("searchMenu", Set.of("keyword", "maxPrice", "spicy"));
         toolArgs.put("recommendCombo", Set.of("people", "budget", "spicy", "keyword"));
+        toolArgs.put("searchPolicy", Set.of("query", "topK"));
         TOOL_ARGS = java.util.Collections.unmodifiableMap(toolArgs);
     }
 

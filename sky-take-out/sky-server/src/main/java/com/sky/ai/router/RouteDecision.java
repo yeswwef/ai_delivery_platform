@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -30,4 +32,15 @@ public class RouteDecision {
 
     /** 预留：订单号/门店/人数等槽位 */
     private Map<String, Object> slots;
+
+    /** Step4：当前问题涉及的业务领域，如 ORDER/MENU/STORE/POLICY。 */
+    private List<String> domains = new ArrayList<>();
+
+    /** Step7 影子：规则/LLM 候选多领域是否本应升级 WORKFLOW，以及候选领域。 */
+    private String shadowRoute;
+    private List<String> shadowDomains = new ArrayList<>();
+    private String shadowDiff;
+
+    /** 领域来源：rule / llm / rule+llm / shadow-rule / shadow-llm。 */
+    private String domainSource;
 }

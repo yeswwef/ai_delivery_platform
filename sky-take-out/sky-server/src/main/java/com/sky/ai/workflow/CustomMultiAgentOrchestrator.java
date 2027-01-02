@@ -23,8 +23,10 @@ public class CustomMultiAgentOrchestrator implements MultiAgentOrchestrator {
         if (state == null) {
             throw new IllegalArgumentException("workflow state 不能为空");
         }
+        List<String> domains = state.getMetadata() != null && state.getMetadata().get("domains") instanceof List
+                ? (List<String>) state.getMetadata().get("domains") : Collections.emptyList();
         Map<String, Object> out = multiAgentService.collab(
-                state.getUserId(), state.getStoreId(), state.getMessage());
+                state.getUserId(), state.getStoreId(), state.getMessage(), domains);
         if (out == null) {
             return WorkflowResult.builder()
                     .agents(Collections.emptyList())

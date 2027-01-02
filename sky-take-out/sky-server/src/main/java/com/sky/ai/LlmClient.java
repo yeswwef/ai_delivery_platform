@@ -52,6 +52,19 @@ public class LlmClient {
         return apiKey != null && !apiKey.trim().isEmpty();
     }
 
+    /**
+     * 返回是否配置了可用的真实 Key；占位值不算可用，避免元问题/降级话术误导。
+     */
+    public boolean isRealKeyConfigured() {
+        if (!enabled()) {
+            return false;
+        }
+        String key = apiKey.trim().toLowerCase();
+        return !key.contains("placeholder")
+                && !key.contains("your-")
+                && !key.startsWith("sk-xxx");
+    }
+
     public LlmResponse chatWithTools(List<Map<String, Object>> messages, List<Map<String, Object>> tools) {
         if (!enabled()) {
             return null;

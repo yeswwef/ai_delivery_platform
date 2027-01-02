@@ -75,6 +75,20 @@ final class NodeValues {
         return Collections.emptyList();
     }
 
+    static List<String> list(OverAllState state, String key) {
+        Object value = raw(state, key);
+        if (value instanceof List<?> list) {
+            List<String> out = new ArrayList<>();
+            for (Object item : list) {
+                if (item != null) {
+                    out.add(String.valueOf(item));
+                }
+            }
+            return out;
+        }
+        return Collections.emptyList();
+    }
+
     @SuppressWarnings("unchecked")
     static List<Map<String, Object>> agents(OverAllState state) {
         Object value = raw(state, "agents");

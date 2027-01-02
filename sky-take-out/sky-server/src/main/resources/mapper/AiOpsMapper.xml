@@ -8,12 +8,12 @@
         (conversation_id, message_id, user_id, intent, tool_name, mode, model,
          rag_used, tool_count, latency_ms, first_token_ms, prompt_tokens, completion_tokens,
          status, error_message, route, route_confidence, handler, route_reason,
-         verified, verify_issues, created_at)
+         verified, verify_issues, shadow_route, shadow_domains, shadow_diff, created_at)
         values
         (#{conversationId}, #{messageId}, #{userId}, #{intent}, #{toolName}, #{mode}, #{model},
          #{ragUsed}, #{toolCount}, #{latencyMs}, #{firstTokenMs}, #{promptTokens}, #{completionTokens},
          #{status}, #{errorMessage}, #{route}, #{routeConfidence}, #{handler}, #{routeReason},
-         coalesce(#{verified}, 1), #{verifyIssues}, now())
+         coalesce(#{verified}, 1), #{verifyIssues}, #{shadowRoute}, #{shadowDomains}, #{shadowDiff}, now())
     </insert>
 
     <select id="listRuns" resultType="java.util.Map">
@@ -25,6 +25,8 @@
                status, error_message as errorMessage,
                route, route_confidence as routeConfidence, handler, route_reason as routeReason,
                verified, verify_issues as verifyIssues,
+               shadow_route as shadowRoute, shadow_domains as shadowDomains,
+               shadow_diff as shadowDiff,
                created_at as createdAt
         from ai_run
         order by id desc
@@ -40,6 +42,8 @@
                status, error_message as errorMessage,
                route, route_confidence as routeConfidence, handler, route_reason as routeReason,
                verified, verify_issues as verifyIssues,
+               shadow_route as shadowRoute, shadow_domains as shadowDomains,
+               shadow_diff as shadowDiff,
                created_at as createdAt
         from ai_run
         where id = #{id}

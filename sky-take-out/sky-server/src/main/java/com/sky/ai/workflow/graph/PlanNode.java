@@ -22,7 +22,9 @@ public class PlanNode {
         String message = NodeValues.string(state, "message", "");
         String planResult = llmClient.chat(multiAgentService.plannerPrompt(), message);
         String planText = planResult == null ? "" : planResult;
-        List<String> roles = multiAgentService.parseRoles(planText, message);
+        List<String> requiredRoles = NodeValues.list(state, "requiredRoles");
+        List<String> domains = NodeValues.list(state, "domains");
+        List<String> roles = multiAgentService.parseRoles(planText, message, requiredRoles);
         int iterations = NodeValues.intValue(state, "iterations", 0) + 1;
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("plan", planText);

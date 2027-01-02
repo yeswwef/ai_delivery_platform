@@ -21,4 +21,16 @@ public class ChatContext {
     private List<Map<String, String>> history;
     /** 上一轮 RouteDecision.intent */
     private String lastIntent;
+    /** 当前会话的业务域，不等于 Route */
+    private String domain;
+    /** 当前 Route */
+    private String route;
+    /** 当前 intent */
+    private String intent;
+    /** 会话槽位快照 */
+    private Map<String, Object> slots;
+    /** 待确认动作，如 CONFIRM_COMBO / CONFIRM_CART */
+    private String pendingAction;
+    /** 状态更新时间 */
+    private String updatedAt;
 }

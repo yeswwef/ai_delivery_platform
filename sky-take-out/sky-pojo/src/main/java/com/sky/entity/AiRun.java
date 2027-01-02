@@ -45,5 +45,10 @@ public class AiRun implements Serializable {
     /** Step 7：拦截原因，多个用分号分隔 */
     private String verifyIssues;
 
+    /** Step 7 影子：候选 Route、候选领域、与当前执行的差异。 */
+    private String shadowRoute;
+    private String shadowDomains;
+    private String shadowDiff;
+
     private LocalDateTime createdAt;
 }

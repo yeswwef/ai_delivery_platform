@@ -5,6 +5,7 @@ import com.sky.ai.agent.tool.ComboTool;
 import com.sky.entity.OrderDetail;
 import com.sky.entity.Orders;
 import com.sky.entity.ShoppingCart;
+import com.sky.entity.Store;
 import com.sky.mapper.AiMapper;
 import com.sky.mapper.OrderDetailMapper;
 import com.sky.mapper.OrderMapper;
@@ -76,7 +77,43 @@ public class ToolHandler implements RouteHandler {
                     .route("TOOL")
                     .build();
         }
-        if ("STORE_INFO".equals(intent)) {
+        if ("STORE_LIST".equals(intent)) {
+            List<Store> stores = storeQueryService.search("");
+            StringBuilder answer = new StringBuilder("当前营业门店共").append(stores.size()).append("家：");
+            for (int i = 0; i < stores.size(); i++) {
+                Store s = stores.get(i);
+                if (i > 0) {
+                    answer.append("；");
+                }
+                answer.append(s.getName()).append("（ID ").append(s.getId()).append("）")
+                        .append("，地址 ").append(s.getAddress() == null ? "-" : s.getAddress())
+                        .append("，营业时间 ").append(s.getOpenTime()).append("-").append(s.getCloseTime())
+                        .append("，配送费 ¥").append(s.getDeliveryFee() == null ? "0" : s.getDeliveryFee())
+                        .append("，起送 ¥").append(s.getMinDeliveryAmount() == null ? "0" : s.getMinDeliveryAmount());
+            }
+            return ChatResult.builder()
+                    .answer(answer.toString())
+                    .products(Collections.emptyList())
+                    .sources(Collections.emptyList())
+                    .traces(List.of(Map.of("name", "listStores", "status", "SUCCESS")))
+                    .handler("listStores")
+                    .route("TOOL")
+                    .build();
+        }
+        if ("STORE_SWITCH".equals(intent)) {
+            Store target = storeQueryService.resolve(context.getMessage());
+            String answer = target == null
+                    ? "请告诉我要切换到哪家门店，例如金山店、台江店或仓山万达店。"
+                    : "检测到你要切换到「" + target.getName() + "」，请在门店选择器中确认切换。";
+            return ChatResult.builder()
+                    .answer(answer)
+                    .products(Collections.emptyList())
+                    .sources(Collections.emptyList())
+                    .traces(List.of(Map.of("name", "getStoreInfo", "status", "SUCCESS")))
+                    .handler("storeSwitch")
+                    .route("TOOL")
+                    .build();
+        }        if ("STORE_INFO".equals(intent)) {
             return ChatResult.builder()
                     .answer(storeQueryService.storeInfoAnswer(context.getStoreId()))
                     .sources(Collections.emptyList())
@@ -250,6 +287,11 @@ public class ToolHandler implements RouteHandler {
         if (!isConfirmMessage(message)) {
             Integer people = parsePeople(message);
             BigDecimal budget = parseBudget(message);
+            if (people != null && budget == null
+                    && containsAnyText(message, "\u6e05\u6de1", "\u4e0d\u8fa3")) {
+                Map<String, Object> combo = comboRecommendTool.recommendLight(people, context.getStoreId());
+                return deterministicCombo(context, combo, false);
+            }
             if (people != null && budget != null) {
                 Boolean spicy = containsAnyText(message, "\u4e0d\u5403\u8fa3", "\u4e0d\u8fa3", "\u4e0d\u5403\u8fa3\u6912", "\u6e05\u6de1")
                         ? Boolean.FALSE : (message.contains("\u8fa3") ? Boolean.TRUE : null);
@@ -260,11 +302,34 @@ public class ToolHandler implements RouteHandler {
                 return deterministicCombo(context, combo, mild);
             }
         }
-        // 多轮“好/要/就这样”：沿用上一轮推荐，不再让模型重新生成一桌。
-        if (isConfirmMessage(message) && context.getLastProducts() != null
-                && !context.getLastProducts().isEmpty()) {
-            items = selectMentioned(context.getLastProducts(), context);
+        // 多轮“好/要/都要/就这样”：沿用上一轮推荐，不再让模型重新生成一桌。
+        // 即使用户没有经过 combo 推荐，只要上一轮明确列出了菜名，也从当前门店菜单恢复商品，避免确认时丢卡。
+        if (isConfirmMessage(message)) {
+            List<Map<String, Object>> candidates = context.getLastProducts();
+            if (candidates == null || candidates.isEmpty()) {
+                candidates = new ArrayList<>(storeQueryService.menu(context.getStoreId(), null, null));
+            }
+            items = selectMentioned(candidates, context);
             answer = "确认把以下 " + items.size() + " 件加入购物车吗？";
+            traces = List.of(Map.of("name", "recommendCombo", "status", "SUCCESS"));
+        } else if (isComboFollowUp(message)) {
+            // “还有吗/换一批/再来一份”是上一轮配餐的省略追问，必须用已保存的槽位/lastProducts
+            // 确定性处理，不能把 null 从 handler 漏回去触发 legacy 重新路由。
+            Map<String, Object> slots = context.getSlots() == null
+                    ? Collections.emptyMap() : context.getSlots();
+            Integer people = slotInt(slots.get("people"));
+            BigDecimal budget = slotDecimal(slots.get("budget"));
+            Boolean spicy = slotSpicy(slots.get("spicy"));
+            if (people != null && budget != null) {
+                Map<String, Object> combo = comboRecommendTool.recommend(
+                        people, budget, spicy, "", context.getStoreId(), false);
+                return deterministicCombo(context, combo, false);
+            }
+            items = context.getLastProducts() == null
+                    ? Collections.emptyList() : context.getLastProducts();
+            answer = items.isEmpty()
+                    ? "当前门店暂无更多可推荐菜品，请补充人数和预算。"
+                    : "按上一轮条件，当前门店可推荐这些菜品，确认后可加入购物车。";
             traces = List.of(Map.of("name", "recommendCombo", "status", "SUCCESS"));
         } else {
             try {
@@ -391,7 +456,39 @@ public class ToolHandler implements RouteHandler {
         return false;
     }
 
+    private boolean isComboFollowUp(String message) {
+        return containsAnyText(message, "\u8fd8\u6709", "\u6362\u4e00\u6279", "\u518d\u6765",
+                "\u522b\u7684", "\u5176\u4ed6", "\u6362\u4e00\u4e2a");
+    }
+
+    private Integer slotInt(Object value) {
+        if (value == null) return null;
+        String s = String.valueOf(value).replaceAll("[^0-9]", "");
+        return s.isEmpty() ? null : Integer.parseInt(s);
+    }
+
+    private BigDecimal slotDecimal(Object value) {
+        if (value == null) return null;
+        String s = String.valueOf(value).replaceAll("[^0-9.]", "");
+        return s.isEmpty() ? null : new BigDecimal(s);
+    }
+
+    private Boolean slotSpicy(Object value) {
+        if (value == null) return null;
+        String s = String.valueOf(value);
+        if (s.contains("\u4e0d\u8fa3")) return Boolean.FALSE;
+        if (s.contains("\u5403\u8fa3") || s.contains("\u8fa3")) return Boolean.TRUE;
+        return null;
+    }
+
     private Integer parsePeople(String message) {
+        String[][] cn = {{"\u4e00", "1"}, {"\u4e24", "2"}, {"\u4e8c", "2"}, {"\u4e09", "3"}, {"\u56db", "4"},
+                {"\u4e94", "5"}, {"\u516d", "6"}, {"\u4e03", "7"}, {"\u516b", "8"}, {"\u4e5d", "9"}, {"\u5341", "10"}};
+        for (String[] entry : cn) {
+            if (message.contains(entry[0] + "\u4eba") || message.contains(entry[0] + "\u4e2a\u4eba")) {
+                return Integer.parseInt(entry[1]);
+            }
+        }
         for (int i = 0; i < message.length(); i++) {
             if (!Character.isDigit(message.charAt(i))) {
                 continue;
@@ -463,7 +560,11 @@ public class ToolHandler implements RouteHandler {
                 selected.add(p);
             }
         }
-        return selected.isEmpty() ? products : selected;
+        if (!selected.isEmpty()) {
+            return selected;
+        }
+        // 菜单有 25 道时不能把整张菜单当成“都要”；只有上一轮商品集合较小才整体沿用。
+        return products.size() <= 6 ? products : Collections.emptyList();
     }
 
     private boolean isConfirmMessage(String message) {

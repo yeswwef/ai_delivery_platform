@@ -5,6 +5,7 @@ import com.sky.agent.entity.AgentCollabRun;
 import com.sky.agent.mapper.AgentCollabMapper;
 import com.sky.ai.LlmClient;
 import com.sky.ai.agent.SpringAiAgent;
+import com.sky.ai.router.DomainExtractor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,6 +15,7 @@ import jakarta.annotation.PreDestroy;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -62,6 +64,10 @@ public class MultiAgentService {
     }
 
     public Map<String, Object> collab(Long userId, Long storeId, String message) {
+        return collab(userId, storeId, message, Collections.emptyList());
+    }
+
+    public Map<String, Object> collab(Long userId, Long storeId, String message, List<String> domains) {
         if (message == null || message.trim().isEmpty()) {
             throw new IllegalArgumentException("请告诉多智能体要分析什么");
         }
@@ -73,7 +79,8 @@ public class MultiAgentService {
 
         String planResult = llmClient.chat(plannerPrompt(), message);
         final String planText = planResult == null ? "" : planResult;
-        List<String> roles = parseRoles(planText, message);
+        List<String> requiredRoles = DomainExtractor.requiredRoles(domains);
+        List<String> roles = parseRoles(planText, message, requiredRoles);
         int maxAttempts = getSpecialistMaxAttempts();
         List<Map<String, Object>> trace = runParallelSpecialists(
                 userId, storeId, run.getId() == null ? 0L : run.getId(), roles, message, planText);
@@ -129,6 +136,8 @@ public class MultiAgentService {
         out.put("successCount", successCount);
         out.put("failedCount", failedCount);
         out.put("attempts", maxAttempts);
+        out.put("domains", domains == null ? Collections.emptyList() : domains);
+        out.put("requiredRoles", requiredRoles);
         return out;
     }
 
@@ -259,21 +268,39 @@ public class MultiAgentService {
     }
 
     public List<String> parseRoles(String plan, String message) {
+        return parseRoles(plan, message, Collections.emptyList());
+    }
+
+    public List<String> parseRoles(String plan, String message, List<String> requiredRoles) {
         Set<String> roles = new LinkedHashSet<>();
         String text = plan == null ? "" : plan.toUpperCase();
-        for (String role : Arrays.asList("ORDER", "REFUND", "MENU", "URGE")) {
+        for (String role : Arrays.asList("ORDER", "REFUND", "MENU", "URGE", "STORE", "KNOWLEDGE")) {
             if (text.contains(role)) {
                 roles.add(role);
+            }
+        }
+        if (requiredRoles != null) {
+            for (String role : requiredRoles) {
+                if (role != null && !role.trim().isEmpty()) {
+                    roles.add(role.trim().toUpperCase());
+                }
             }
         }
         if (roles.isEmpty()) {
             roles.add(fallbackRole(message));
         }
         List<String> out = new ArrayList<>(roles);
-        return out.size() > 3 ? out.subList(0, 3) : out;
+        return out.size() > 4 ? out.subList(0, 4) : out;
     }
 
     private String fallbackRole(String message) {
+        if (message.contains("门店") && message.contains("地址")) {
+            return "STORE";
+        }
+        if ((message.contains("券") || message.contains("发票") || message.contains("规则"))
+                && !message.contains("退款")) {
+            return "KNOWLEDGE";
+        }
         if (message.contains("退款") || message.contains("售后")) {
             return "REFUND";
         }
@@ -287,10 +314,11 @@ public class MultiAgentService {
     }
 
     public String plannerPrompt() {
-        return "你是多智能体调度器。把用户任务拆给下列专家，最多 3 个："
+        return "你是多智能体调度器。把用户任务拆给下列专家，必须覆盖全部业务领域，最多 4 个："
                 + "ORDER（订单/购物车/取消/下单事实）、REFUND（退款/售后规则）、"
-                + "MENU（菜单/配餐/推荐）、URGE（催单/履约）。"
-                + "只输出 JSON，格式：{\"agents\":[\"ORDER\",\"REFUND\"]}，不要解释。";
+                + "MENU（菜单/配餐/推荐）、URGE（催单/履约）、STORE（门店列表/地址/营业时间/配送费/起送/切换）、"
+                + "KNOWLEDGE（政策/FAQ/券规则/发票/引用知识库）。"
+                + "只输出 JSON，格式：{\"agents\":[\"ORDER\",\"KNOWLEDGE\"]}，不要解释。";
     }
 
     /**
@@ -338,6 +366,14 @@ public class MultiAgentService {
             return "你是履约专家。负责催单、配送时效、订单状态解释。"
                     + "只陈述事实和建议，不直接执行催单。";
         }
+        if ("STORE".equals(role)) {
+            return "你是门店专家。负责门店列表、门店信息、地址电话、营业时间、配送费起送价，"
+                    + "必须调用 findStores/getStoreInfo 等门店工具，不要编造。";
+        }
+        if ("KNOWLEDGE".equals(role)) {
+            return "你是知识与政策专家。负责退款规则、优惠券规则、发票、售后政策和 FAQ，"
+                    + "必须调用 searchPolicy 查知识库并引用依据，不要编造。";
+        }
         return "你是订单专家。负责订单状态、订单明细、购物车、取消条件。"
                 + "状态码：1待付款、2待接单、3已接单、4派送中、5已完成、6已取消；"
                 + "payStatus：0未支付、1已支付、2已退款。"
@@ -352,6 +388,10 @@ public class MultiAgentService {
                 return "菜单专家";
             case "URGE":
                 return "履约专家";
+            case "STORE":
+                return "门店专家";
+            case "KNOWLEDGE":
+                return "知识与政策专家";
             default:
                 return "订单专家";
         }

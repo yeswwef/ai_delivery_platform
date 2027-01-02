@@ -58,13 +58,13 @@ class WorkflowOrchestratorTest {
         legacy.put("successCount", 1);
         legacy.put("failedCount", 0);
         legacy.put("attempts", 2);
-        when(multiAgentService.collab(5L, 2L, "帮我查订单和退款")).thenReturn(legacy);
+        when(multiAgentService.collab(5L, 2L, "帮我查订单和退款", Collections.emptyList())).thenReturn(legacy);
 
         WorkflowState state = WorkflowState.builder()
                 .userId(5L).storeId(2L).message("帮我查订单和退款").build();
         WorkflowResult result = orchestrator.orchestrate(state);
 
-        verify(multiAgentService).collab(5L, 2L, "帮我查订单和退款");
+        verify(multiAgentService).collab(5L, 2L, "帮我查订单和退款", Collections.emptyList());
         assertEquals(42L, result.getId());
         assertEquals("{\"agents\":[\"ORDER\"]}", result.getPlan());
         assertEquals("综合结论", result.getResult());
@@ -129,3 +129,4 @@ class WorkflowOrchestratorTest {
         assertTrue(result.getTraces().isEmpty());
     }
 }
+

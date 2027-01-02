@@ -160,10 +160,10 @@ public class HandoffService {
                 && (answer.contains("复杂任务暂时不可用") || answer.contains("专家未返回"))) {
             triggerType = "WORKFLOW_FAILED";
             reason = "多 Agent 处理失败";
-        } else if (answer != null && containsBoundaryMarker(answer)) {
-            triggerType = "AI_BOUNDARY";
-            reason = "AI 回答到达边界：" + safeText(answer, 120);
         }
+        // 普通 DIRECT/CLARIFY 的兜底话术不再自动转人工。
+        // 只有显式 HANDOFF、Workflow 失败或 AnswerVerifier 校验失败才建工单，
+        // 否则“暂时无法确认/换个问法”会把正常澄清误变成人工工单。
         if (triggerType == null) {
             return null;
         }

@@ -38,6 +38,8 @@ final class GraphStateAdapter {
         metadata.put("workflowEngine", "graph");
         putIfPresent(metadata, "validationPassed", data.get("validationPassed"));
         putIfPresent(metadata, "done", data.get("done"));
+        putIfPresent(metadata, "domains", data.get("domains"));
+        putIfPresent(metadata, "requiredRoles", data.get("requiredRoles"));
         putIfPresent(metadata, "roles", data.get("roles"));
         putIfPresent(metadata, "workflowRunId", data.get("workflowRunId"));
         putIfPresent(metadata, "collabRunId", data.get("runId"));
@@ -98,6 +100,8 @@ final class GraphStateAdapter {
         }
         Map<String, Object> metadata = state == null ? null : state.getMetadata();
         if (metadata != null) {
+            putIfPresent(data, "domains", metadata.get("domains"));
+            putIfPresent(data, "requiredRoles", metadata.get("requiredRoles"));
             putIfPresent(data, "roles", metadata.get("roles"));
             putIfPresent(data, "iterations", metadata.get("iterations"));
             putIfPresent(data, "validationPassed", metadata.get("validationPassed"));

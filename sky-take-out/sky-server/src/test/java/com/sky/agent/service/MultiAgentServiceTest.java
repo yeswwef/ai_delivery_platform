@@ -66,6 +66,26 @@ class MultiAgentServiceTest {
     }
 
     @Test
+    void plannerRolesAlwaysCoverRequiredDomains() {
+        java.util.List<String> roles = service.parseRoles(
+                "{\"agents\":[\"ORDER\"]}",
+                "查门店和菜品",
+                java.util.List.of("STORE", "MENU"));
+        assertTrue(roles.contains("ORDER"));
+        assertTrue(roles.contains("STORE"));
+        assertTrue(roles.contains("MENU"));
+    }
+
+    @Test
+    void storeAndKnowledgeSpecialistsAreRecognized() {
+        java.util.List<String> roles = service.parseRoles(
+                "{\"agents\":[\"STORE\",\"KNOWLEDGE\"]}",
+                "查门店和退款规则",
+                java.util.List.of());
+        assertEquals(java.util.List.of("STORE", "KNOWLEDGE"), roles);
+    }
+
+    @Test
     void successReturnsSucceededWithoutRetry() {
         when(springAiAgent.runWithPromptForRole(anyLong(), any(), anyLong(), anyString(), anyString(), anyString()))
                 .thenReturn(new SpringAiAgent.Result("订单正常", null, new ArrayList<>(), null, null));

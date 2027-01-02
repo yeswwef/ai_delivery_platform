@@ -264,6 +264,61 @@ public class ComboTool implements AiTool {
         return result;
     }
 
+    /**
+     * 只有人数和“清淡”口味、没有预算时，不调用模型自由发挥；
+     * 直接从当前门店选 2 道清淡素菜，避免推荐扣肉、油炸或辣菜。
+     */
+    public Map<String, Object> recommendLight(int people, Long storeId) {
+        Long scopedStoreId = storeId != null ? storeId : BaseContext.getStoreId();
+        List<Map<String, Object>> rows = scopedStoreId == null
+                ? new ArrayList<>() : aiMapper.topDishes(100, scopedStoreId);
+        List<Map<String, Object>> light = new ArrayList<>();
+        for (Map<String, Object> row : rows) {
+            String name = MenuTool.str(row.get("name"));
+            String desc = MenuTool.str(row.get("description"));
+            BigDecimal price = MenuTool.decimal(row.get("price"));
+            if (price == null || price.compareTo(BigDecimal.ZERO) <= 0) continue;
+            if (MenuTool.isHot(name, desc) || spicyLevelOf(row) >= 1) continue;
+            if (!isVegetable(name)) continue;
+            String taste = MenuTool.str(row.get("taste"));
+            if (!taste.contains("清淡")) continue;
+            Map<String, Object> item = MenuTool.compactDish(row);
+            item.put("quantity", 1);
+            item.put("storeId", scopedStoreId);
+            item.put("light", true);
+            light.add(item);
+        }
+        light.sort(new Comparator<Map<String, Object>>() {
+            @Override
+            public int compare(Map<String, Object> a, Map<String, Object> b) {
+                return MenuTool.decimal(a.get("price")).compareTo(MenuTool.decimal(b.get("price")));
+            }
+        });
+        List<Map<String, Object>> chosen = new ArrayList<>();
+        BigDecimal total = BigDecimal.ZERO;
+        for (int i = 0; i < light.size() && i < 2; i++) {
+            Map<String, Object> item = light.get(i);
+            chosen.add(item);
+            total = total.add(lineTotal(item));
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append("\u6309 ").append(people).append(" \u4eba\u3001\u6e05\u6de1\u4e0d\u8fa3\uff0c\u7ed9\u4f60\u63a8\u8350\uff1a");
+        for (int i = 0; i < chosen.size(); i++) {
+            if (i > 0) sb.append("\uff1b");
+            sb.append(MenuTool.str(chosen.get(i).get("name"))).append(" \u00a5").append(chosen.get(i).get("price"));
+        }
+        sb.append("\u3002\u5408\u8ba1 \u00a5").append(total.setScale(2, RoundingMode.HALF_UP))
+                .append("\uff0c\u786e\u8ba4\u540e\u53ef\u52a0\u5165\u8d2d\u7269\u8f66\u3002");
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("items", chosen);
+        result.put("total", total.setScale(2, RoundingMode.HALF_UP));
+        result.put("people", people);
+        result.put("budget", BigDecimal.ZERO);
+        result.put("remaining", BigDecimal.ZERO);
+        result.put("answer", sb.toString());
+        return result;
+    }
+
     private Map<String, Object> firstWithin(List<Map<String, Object>> list, BigDecimal cap, int quantity) {
         for (Map<String, Object> item : list) {
             BigDecimal line = lineTotal(item).multiply(new BigDecimal(quantity));

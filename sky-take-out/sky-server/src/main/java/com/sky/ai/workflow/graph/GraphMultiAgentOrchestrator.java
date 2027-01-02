@@ -76,7 +76,7 @@ public class GraphMultiAgentOrchestrator implements MultiAgentOrchestrator {
     private KeyStrategyFactory stateKeys() {
         KeyStrategyFactoryBuilder builder = new KeyStrategyFactoryBuilder();
         for (String key : new String[]{"userId", "storeId", "message", "conversationId", "runId",
-                "workflowRunId", "traceId", "plan", "roles", "agents", "successCount", "failedCount",
+                "workflowRunId", "traceId", "plan", "domains", "requiredRoles", "roles", "agents", "successCount", "failedCount",
                 "attempts", "answer", "degraded", "status", "validationPassed", "needHuman", "done",
                 "iterations"}) {
             builder.addStrategy(key, new ReplaceStrategy());
@@ -163,6 +163,7 @@ public class GraphMultiAgentOrchestrator implements MultiAgentOrchestrator {
                     .conversationId(state.getConversationId())
                     .message(state.getMessage())
                     .traceId(state.getTraceId())
+                    .metadata(state.getMetadata() == null ? new LinkedHashMap<>() : state.getMetadata())
                     .build();
             if (workflowRepository != null) {
                 workflowRun = workflowRepository.createRun(initialWorkflowState);
@@ -176,6 +177,14 @@ public class GraphMultiAgentOrchestrator implements MultiAgentOrchestrator {
                 input.put("storeId", state.getStoreId());
             }
             input.put("message", state.getMessage());
+            if (state.getMetadata() != null) {
+                if (state.getMetadata().get("domains") != null) {
+                    input.put("domains", state.getMetadata().get("domains"));
+                }
+                if (state.getMetadata().get("requiredRoles") != null) {
+                    input.put("requiredRoles", state.getMetadata().get("requiredRoles"));
+                }
+            }
             input.put("runId", run.getId() == null ? 0L : run.getId());
             if (workflowRunId != null) {
                 input.put("workflowRunId", workflowRunId);

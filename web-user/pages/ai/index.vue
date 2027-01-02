@@ -106,9 +106,17 @@
 							</view>
 						</view>
 
-						<view v-if="m.intent === 'combo' && m.products && m.products.length && !m.comboAdded" class="confirm">
-							<view class="confirm-title">确认把以下 {{ m.products.length }} 件加入购物车？</view>
+						<view v-if="m.intent === 'combo' && comboItems(m).length && !m.comboAdded" class="confirm">
+							<view class="confirm-title">确认把以下 {{ comboItems(m).length }} 件加入购物车？</view>
+							<view v-for="(p, pi) in comboItems(m)" :key="pi" class="confirm-row" style="margin-bottom:8rpx">
+								<image class="c-img" :src="p.image || '/static/logo_ruiji.png'" mode="aspectFill" />
+								<view class="c-info">
+									<view class="c-name">{{ p.name }}</view>
+									<view class="c-sub">¥{{ p.price }} × {{ p.quantity || 1 }}</view>
+								</view>
+							</view>
 							<button class="combo-btn" :loading="adding" @click="addCombo(m)">全部加入购物车 · ¥{{ comboTotal(m) }}</button>
+							<view class="confirm-link"><text class="cart-link" @click="goCart">去购物车 →</text></view>
 						</view>
 
 						<view v-if="m.confirm && m.intent !== 'combo'" class="confirm">
@@ -124,6 +132,7 @@
 								<button class="c-ghost" @click="m.confirm = null">再想想</button>
 								<button class="c-main" :loading="adding" @click="addCart(m.confirm)">确认加入</button>
 							</view>
+							<view class="confirm-link"><text class="cart-link" @click="goCart">去购物车 →</text></view>
 						</view>
 
 						<view v-if="m.orderConfirm" class="order-confirm">
@@ -810,16 +819,22 @@
 					}, 40)
 				})
 			},
+			comboItems(m) {
+				if (m.products && m.products.length) return m.products
+				if (m.confirm && Array.isArray(m.confirm.items)) return m.confirm.items
+				return []
+			},
 			comboTotal(m) {
-				const total = (m.products || []).reduce((sum, p) => sum + Number(p.price || 0) * Number(p.quantity || 1), 0)
+				const total = (this.comboItems(m)).reduce((sum, p) => sum + Number(p.price || 0) * Number(p.quantity || 1), 0)
 				return total.toFixed(2)
 			},
 			async addCombo(m) {
-				if (this.adding || !m.products || !m.products.length) return
+				const items = this.comboItems(m)
+				if (this.adding || !items.length) return
 				this.adding = true
 				let cart = null
 				try {
-					for (const p of m.products) {
+					for (const p of items) {
 						const res = await aiCartAdd({ dishId: p.id, quantity: p.quantity || 1 })
 						cart = (res.data && res.data.cart) || cart
 					}
@@ -827,7 +842,7 @@
 					await this.syncCart()
 					this.messages.push({
 						role: 'assistant',
-						content: `已把 ${m.products.length} 道菜加入购物车，现在共 ${cart ? cart.count : 0} 件，合计 ¥${cart ? cart.total : 0}。需要我帮你继续配吗？`,
+						content: `已把 ${items.length} 道菜加入购物车，现在共 ${cart ? cart.count : 0} 件，合计 ¥${cart ? cart.total : 0}。需要我帮你继续配吗？`,
 						cart,
 						showCart: true
 					})

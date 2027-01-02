@@ -33,6 +33,8 @@ public class AiOpsService {
     private ObjectMapper objectMapper;
     @Autowired(required = false)
     private LlmClient llmClient;
+    @Autowired(required = false)
+    private com.sky.ai.router.AiRouterProperties routerProperties;
     @Value("${sky.ai.eval.judge-enabled:true}")
     private boolean judgeEnabled;
 
@@ -69,8 +71,12 @@ public class AiOpsService {
         Map<String, Map<String, Integer>> confusion = new LinkedHashMap<>();
         Map<String, Integer> verifyIssueStats = new LinkedHashMap<>();
         List<Integer> latencies = new ArrayList<>();
+        Map<String, Integer> shadowRoutes = new LinkedHashMap<>();
         int covered = 0;
         int verifierFailed = 0;
+        int shadowTotal = 0;
+        int shadowSame = 0;
+        int shadowDiff = 0;
         for (Map<String, Object> run : runs) {
             String route = run.get("route") == null ? null : String.valueOf(run.get("route"));
             String handler = run.get("handler") == null ? null : String.valueOf(run.get("handler"));
@@ -85,6 +91,14 @@ public class AiOpsService {
             }
             if (handler != null && !handler.trim().isEmpty() && !"null".equals(handler)) {
                 handlers.merge(handler, 1, Integer::sum);
+            }
+            Object shadowRouteValue = run.get("shadowRoute");
+            if (shadowRouteValue != null && !String.valueOf(shadowRouteValue).trim().isEmpty()
+                    && !"null".equals(String.valueOf(shadowRouteValue))) {
+                String shadowRoute = String.valueOf(shadowRouteValue).trim();
+                shadowTotal++;
+                shadowRoutes.merge(shadowRoute, 1, Integer::sum);
+                if (shadowRoute.equalsIgnoreCase(route)) shadowSame++; else shadowDiff++;
             }
             Object verified = run.get("verified");
             boolean passed = verified == null
@@ -126,6 +140,16 @@ public class AiOpsService {
                 : Math.round(verifierFailed * 1000.0 / runs.size()) / 10.0);
         out.put("verifyIssueStats", verifyIssueStats);
         out.put("confusionMatrix", confusion);
+        out.put("shadowTotal", shadowTotal);
+        out.put("shadowSame", shadowSame);
+        out.put("shadowDiff", shadowDiff);
+        out.put("shadowRouteStats", shadowRoutes);
+        out.put("multiIntentEnabled", routerProperties != null
+                && routerProperties.getMultiIntent() != null && routerProperties.getMultiIntent().isEnabled());
+        out.put("multiIntentShadow", routerProperties != null
+                && routerProperties.getMultiIntent() != null && routerProperties.getMultiIntent().isShadow());
+        out.put("llmMultiLabelEnabled", routerProperties != null
+                && routerProperties.getLlmMultiLabel() != null && routerProperties.getLlmMultiLabel().isEnabled());
         out.put("latestEval", aiOpsMapper.listEvalRuns(1));
         return out;
     }

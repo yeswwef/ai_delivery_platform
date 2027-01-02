@@ -6,6 +6,8 @@ import com.sky.ai.agent.tool.ComboTool;
 import com.sky.ai.agent.tool.MenuTool;
 import com.sky.ai.agent.tool.OrderTool;
 import com.sky.ai.workflow.WorkflowToolGuard;
+import com.sky.ai.rag.RagHit;
+import com.sky.ai.rag.RagRetriever;
 import org.springframework.ai.chat.model.ToolContext;
 import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
@@ -40,6 +42,8 @@ public class SpringAiTools {
     private com.sky.service.StoreQueryService storeQueryService;
     @Autowired(required = false)
     private WorkflowToolGuard workflowToolGuard;
+    @Autowired
+    private RagRetriever ragRetriever;
 
     private static final ThreadLocal<Collected> COLLECTED =
             ThreadLocal.withInitial(Collected::new);
@@ -147,6 +151,33 @@ public class SpringAiTools {
         Map<String, Object> result = cartTool.execute(userId(context), new LinkedHashMap<>());
         collector(context).cart = result;
         collectTrace("getCart", args, result, start, context);
+        return result;
+    }
+
+    @Tool(name = "searchPolicy", description = "按问题检索退款/优惠券/发票/售后/门店政策条款，返回可引用的知识块")
+    public Map<String, Object> searchPolicy(
+            @ToolParam(description = "政策问题或关键词") String query,
+            @ToolParam(description = "返回条数，1-5，可为空", required = false) Integer topK,
+            ToolContext context) {
+        Map<String, Object> args = new LinkedHashMap<>();
+        args.put("query", query);
+        args.put("topK", topK);
+        guard("searchPolicy", context, args);
+        int limit = topK == null ? 3 : Math.max(1, Math.min(5, topK));
+        List<Map<String, Object>> chunks = new ArrayList<>();
+        for (RagHit hit : ragRetriever.search(query, limit, ctxStoreId(context))) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", hit.getChunk().getId());
+            item.put("title", hit.getChunk().getTitle());
+            item.put("content", hit.getChunk().getContent());
+            item.put("keywords", hit.getChunk().getKeywords());
+            item.put("storeId", hit.getChunk().getStoreId());
+            item.put("docId", hit.getChunk().getDocId());
+            chunks.add(item);
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("query", query);
+        result.put("chunks", chunks);
         return result;
     }
 

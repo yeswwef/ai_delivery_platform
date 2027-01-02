@@ -111,6 +111,9 @@ class WorkflowToolGuardTest {
         assertTrue(g.toolsForRole("REFUND").containsAll(java.util.Set.of("getLatestOrder", "searchMenu")));
         assertTrue(g.toolsForRole("MENU").contains("recommendCombo"));
         assertTrue(g.toolsForRole("URGE").contains("getStoreInfo"));
+        assertTrue(g.toolsForRole("STORE").contains("findStores"));
+        assertTrue(g.toolsForRole("STORE").contains("getStoreInfo"));
+        assertTrue(g.toolsForRole("KNOWLEDGE").contains("searchPolicy"));
         assertTrue(g.toolsForRole("UNKNOWN").isEmpty());
     }
 }

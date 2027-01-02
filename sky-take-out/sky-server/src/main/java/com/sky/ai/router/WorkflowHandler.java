@@ -28,10 +28,19 @@ public class WorkflowHandler implements RouteHandler {
     public ChatResult handle(ChatContext context, RouteDecision decision) {
         WorkflowResult result = null;
         try {
+            List<String> domains = decision.getDomains() == null
+                    ? new ArrayList<>() : decision.getDomains();
+            List<String> requiredRoles = DomainExtractor.requiredRoles(domains);
+            java.util.Map<String, Object> metadata = new java.util.LinkedHashMap<>();
+            metadata.put("domains", domains);
+            metadata.put("requiredRoles", requiredRoles);
             result = multiAgentOrchestrator.orchestrate(WorkflowState.builder()
                     .userId(context.getUserId() == null ? 5L : context.getUserId())
                     .storeId(context.getStoreId())
                     .message(context.getMessage())
+                    .conversationId(context.getConversationId() == null
+                            ? null : String.valueOf(context.getConversationId()))
+                    .metadata(metadata)
                     .build());
         } catch (Exception e) {
             result = null;

@@ -36,6 +36,24 @@ public class AiRouterProperties {
     /** 按工具族灰度：store / menu / order / cart / combo / place-order */
     private Map<String, Boolean> tools = new LinkedHashMap<>();
 
+    /** Step7：多领域识别。enabled 控制是否让多领域触发 WORKFLOW；shadow 只记录候选、不改变执行。 */
+    private MultiIntent multiIntent = new MultiIntent();
+
+    /** Step7：LLM 多领域标签。默认关闭；shadow=true 时只记录候选，不改变执行。 */
+    private LlmMultiLabel llmMultiLabel = new LlmMultiLabel();
+
+    @Data
+    public static class MultiIntent {
+        private boolean enabled = true;
+        private boolean shadow = false;
+    }
+
+    @Data
+    public static class LlmMultiLabel {
+        private boolean enabled = false;
+        private boolean shadow = false;
+    }
+
     public boolean routeEnabled(String route) {
         if (route == null || routes == null) {
             return false;

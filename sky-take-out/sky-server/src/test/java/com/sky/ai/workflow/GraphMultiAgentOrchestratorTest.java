@@ -63,7 +63,7 @@ class GraphMultiAgentOrchestratorTest {
         when(service.createRun(anyLong(), anyString())).thenReturn(run);
         when(service.plannerPrompt()).thenReturn("PLANNER");
         when(service.composerPrompt()).thenReturn("COMPOSER");
-        when(service.parseRoles(anyString(), anyString())).thenReturn(List.of("ORDER"));
+        when(service.parseRoles(anyString(), anyString(), anyList())).thenReturn(List.of("ORDER"));
         when(service.specialistPrompt(anyString())).thenReturn("SPECIALIST");
         when(service.roleName(anyString())).thenReturn("订单专家");
         when(service.getSpecialistMaxAttempts()).thenReturn(2);
@@ -150,7 +150,7 @@ class GraphMultiAgentOrchestratorTest {
         WorkflowRepository repository = stubRepository();
         AgentCollabRun run = AgentCollabRun.builder().id(78L).userId(5L).message("复杂问题").status("RUNNING").build();
         stubCommon(service, llmClient, verifier, run, new ArrayList<>());
-        when(service.parseRoles(anyString(), anyString())).thenReturn(List.of());
+        when(service.parseRoles(anyString(), anyString(), anyList())).thenReturn(List.of());
 
         GraphMultiAgentOrchestrator orchestrator = new GraphMultiAgentOrchestrator(
                 service, llmClient, verifier, repository, graphProperties());
@@ -187,7 +187,7 @@ class GraphMultiAgentOrchestratorTest {
         legacy.put("successCount", 1);
         legacy.put("failedCount", 0);
         legacy.put("attempts", 2);
-        when(service.collab(eq(5L), eq(1L), anyString())).thenReturn(legacy);
+        when(service.collab(eq(5L), eq(1L), anyString(), anyList())).thenReturn(legacy);
 
         GraphMultiAgentOrchestrator orchestrator = new GraphMultiAgentOrchestrator(
                 service, llmClient, verifier, repository, graphProperties());
@@ -199,7 +199,7 @@ class GraphMultiAgentOrchestratorTest {
         assertEquals("custom 回退回答", result.getResult());
         assertEquals("SUCCEEDED", result.getStatus());
         verify(service).finishRun(eq(run), anyString(), anyList(), anyString(), eq("FAILED"));
-        verify(service).collab(eq(5L), eq(1L), anyString());
+        verify(service).collab(eq(5L), eq(1L), anyString(), anyList());
         verify(repository).finishNodeRun(eq(1L), eq("FAILED"), anyLong(), anyString());
         verify(repository).finishRun(eq(100L), eq("FAILED"), any(WorkflowState.class), anyString());
     }
@@ -302,3 +302,4 @@ class GraphMultiAgentOrchestratorTest {
         verify(service, never()).finishRun(any(AgentCollabRun.class), anyString(), anyList(), anyString(), anyString());
     }
 }
+

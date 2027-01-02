@@ -156,6 +156,11 @@ public class AiServiceImpl implements AiService {
      */
     private Map<String, Object> chatWithRouter(Long userId, AiChatDTO dto, String message) {
         long start = System.currentTimeMillis();
+        // 纯“下单”类请求保留 legacy 的 previewOrder/orderConfirm 语义（201 基线）。
+        if (message.endsWith("下单") && !message.contains("怎么") && !message.contains("如何")
+                && !message.contains("流程") && !message.contains("购物车") && !message.contains("确认")) {
+            return null;
+        }
         Long requestedStoreId = dto.getStoreId();
         AiConversation conversation = resolveConversation(userId, dto.getConversationId(), message, requestedStoreId);
         Long storeId = conversation.getStoreId() != null ? conversation.getStoreId()
@@ -206,7 +211,10 @@ public class AiServiceImpl implements AiService {
 
         RouteDecision route = agentRouter.decide(effectiveMessage, "UNKNOWN",
                 toHistory(aiMapper.listMessages(conversation.getId())),
-                readSlotString(conversation.getId(), "lastIntent"));
+                readSlotString(conversation.getId(), "lastIntent"),
+                readSlotString(conversation.getId(), "domain"),
+                readSlotString(conversation.getId(), "pendingAction"),
+                readSlotProducts(conversation.getId()));
         boolean storeRoute = route != null && "TOOL".equalsIgnoreCase(route.getRoute())
                 && route.getIntent() != null && route.getIntent().toUpperCase().startsWith("STORE");
         if (route == null || route.getRoute() == null
@@ -826,10 +834,24 @@ public class AiServiceImpl implements AiService {
                 .lastProducts(readSlotProducts(conversation.getId()))
                 .history(toHistory(aiMapper.listMessages(conversation.getId())))
                 .lastIntent(readSlotString(conversation.getId(), "lastIntent"))
+                .domain(resolveDomain(route.getRoute(), route.getIntent(), message))
+                .route(route.getRoute())
+                .intent(route.getIntent())
+                .slots(readSlots(conversation.getId()))
+                .pendingAction(readSlotString(conversation.getId(), "pendingAction"))
+                .updatedAt(readSlotString(conversation.getId(), "updatedAt"))
                 .build();
         ChatResult routed = routerExecutor.execute(context, route);
         if (routed == null || routed.getAnswer() == null || routed.getAnswer().trim().isEmpty()) {
-            return null;
+            // route/tool 已开启时，Handler 失败不能静默落回 chatLegacy。
+            // 否则 ContextGate 已经继承的 Route 会被旧链路重新判成 DIRECT/HANDOFF。
+            routed = ChatResult.builder()
+                    .answer("当前请求暂时无法处理，请稍后再试。")
+                    .sources(Collections.emptyList())
+                    .traces(Collections.emptyList())
+                    .handler("routerFallback")
+                    .route(route.getRoute())
+                    .build();
         }
         // AI 到达边界（HANDOFF / 校验失败 / 多 Agent 失败 / 兜底话术）时真正落人工工单
         Map<String, Object> autoHandoff = handoffService.autoHandoff(conversation, userId, storeId,
@@ -890,6 +912,9 @@ public class AiServiceImpl implements AiService {
         aiMapper.touchConversation(conversation.getId());
         // 记住上一轮问题与类型：下一句如果只是门店名，用它在该门店复答。
         saveLastQuestion(conversation.getId(), message, routedIntent);
+        saveContextState(conversation.getId(), effectiveRoute, routedIntent, message,
+                resolveDomain(effectiveRoute, routedIntent, message),
+                meta.get("confirm") != null, storeId);
 
         int latency = (int) (System.currentTimeMillis() - start);
         boolean verified = !Boolean.FALSE.equals(meta.get("verified"));
@@ -918,6 +943,10 @@ public class AiServiceImpl implements AiService {
                 .routeReason(route.getReason())
                 .verified(verified ? 1 : 0)
                 .verifyIssues(verifyIssues)
+                .shadowRoute(route.getShadowRoute())
+                .shadowDomains(route.getShadowDomains() == null || route.getShadowDomains().isEmpty()
+                        ? null : String.join(",", route.getShadowDomains()))
+                .shadowDiff(route.getShadowDiff())
                 .conversationId(conversation.getId())
                 .messageId(assistant.getId())
                 .userId(userId)
@@ -1023,6 +1052,58 @@ public class AiServiceImpl implements AiService {
             log.warn("read slot {} failed: {}", key, e.getMessage());
         }
         return null;
+    }
+
+    private Map<String, Object> readSlots(Long conversationId) {
+        Map<String, Object> slots = new LinkedHashMap<>();
+        try {
+            for (Map<String, Object> slot : aiMapper.listSlots(conversationId)) {
+                slots.put(String.valueOf(slot.get("slotKey")), slot.get("slotValue"));
+            }
+        } catch (Exception e) {
+            log.warn("read slots failed: {}", e.getMessage());
+        }
+        return slots;
+    }
+
+    private void saveContextState(Long conversationId, String route, String intent, String message,
+                                  String domain, boolean hasConfirm, Long storeId) {
+        try {
+            if (route != null) aiMapper.saveSlot(conversationId, "route", route.toUpperCase());
+            if (intent != null) aiMapper.saveSlot(conversationId, "intent", intent);
+            if (domain != null) aiMapper.saveSlot(conversationId, "domain", domain);
+            if (storeId != null) aiMapper.saveSlot(conversationId, "lastStoreId", String.valueOf(storeId));
+            String pending = hasConfirm
+                    ? "CONFIRM_" + (intent == null ? "ACTION" : intent.toUpperCase())
+                    : "";
+            aiMapper.saveSlot(conversationId, "pendingAction", pending);
+            aiMapper.saveSlot(conversationId, "updatedAt", java.time.LocalDateTime.now().toString());
+        } catch (Exception e) {
+            log.warn("save context state failed: {}", e.getMessage());
+        }
+    }
+
+    private String resolveDomain(String route, String intent, String message) {
+        String r = route == null ? "" : route.toUpperCase();
+        String i = intent == null ? "" : intent.toUpperCase();
+        String m = message == null ? "" : message;
+        if ("RAG".equals(r)) return "faq";
+        if ("HANDOFF".equals(r)) {
+            if (m.contains("退款") || m.contains("退钱") || m.contains("售后") || m.contains("投诉")) {
+                return "refund";
+            }
+            return "general";
+        }
+        if ("DIRECT".equals(r)) return "general";
+        if ("WORKFLOW".equals(r)) return "order";
+        if ("TOOL".equals(r)) {
+            if (i.startsWith("STORE")) return "store";
+            if (i.equals("MENU") || i.equals("COMBO")) return "menu";
+            if (i.equals("CART") || i.equals("ADD_ITEM")) return "cart";
+            if (i.startsWith("ORDER") || i.equals("PLACE_ORDER")) return "order";
+            if (i.contains("REFUND")) return "refund";
+        }
+        return "general";
     }
 
     private String readSlotString(Long conversationId, String key) {
