@@ -4,14 +4,20 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.support.ToolCallbacks;
+import org.springframework.ai.tool.ToolCallback;
+import com.sky.ai.workflow.WorkflowToolGuard;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import lombok.extern.slf4j.Slf4j;
 import reactor.core.publisher.Flux;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Spring AI 版的 Agent 循环。
@@ -27,6 +33,9 @@ public class SpringAiAgent {
 
     @Autowired
     private SpringAiTools tools;
+
+    @Autowired(required = false)
+    private WorkflowToolGuard workflowToolGuard;
 
     /**
      * 会话记忆交给 Spring AI：同一 conversationId 自动带上最近 10 条消息。
@@ -75,7 +84,7 @@ public class SpringAiAgent {
                     .content();
 
             SpringAiTools.Collected collected = SpringAiTools.collected();
-            log.info("SpringAiAgent answerLength={}, tools={}", answer.length(), collected.traces.size());
+            log.info("SpringAiAgent answerLength={}, tools={}", answer == null ? 0 : answer.length(), collected.traces.size());
             if (answer == null || answer.trim().isEmpty()) {
                 return null;
             }
@@ -86,6 +95,67 @@ public class SpringAiAgent {
         } finally {
             SpringAiTools.clear();
         }
+    }
+
+    /**
+     * Phase 2：按工作流角色执行专家调用。角色只拿自己的白名单工具；
+     * audit 模式仍暴露全部工具并让 WorkflowToolGuard 记录越权日志，enforce 模式才真正收窄 ToolCallback 集合。
+     */
+    public Result runWithPromptForRole(Long userId, Long storeId, Long conversationId, String role,
+                                       String systemPrompt, String message) {
+        return runWithPrompt(userId, storeId, conversationId, role, systemPrompt, message, callbacksForRole(role));
+    }
+
+    /**
+     * 按角色传入 ToolCallback 集合的重载；保留原 5 参数 runWithPrompt 签名不变。
+     */
+    public Result runWithPrompt(Long userId, Long storeId, Long conversationId, String role,
+                                String systemPrompt, String message, List<ToolCallback> callbacks) {
+        if (chatModel == null) {
+            return null;
+        }
+        SpringAiTools.reset();
+        try {
+            String answer = ChatClient.create(chatModel)
+                    .prompt()
+                    .advisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
+                    .advisors(spec -> spec.param(ChatMemory.CONVERSATION_ID,
+                            conversationId == null ? 0L : conversationId))
+                    .system(systemPrompt)
+                    .user(message)
+                    .toolCallbacks(callbacks == null ? List.of() : callbacks)
+                    .toolContext(toolContext(userId, storeId, null, role))
+                    .call()
+                    .content();
+
+            SpringAiTools.Collected collected = SpringAiTools.collected();
+            log.info("SpringAiAgent role={} answerLength={}, tools={}", role,
+                    answer == null ? 0 : answer.length(), collected.traces.size());
+            if (answer == null || answer.trim().isEmpty()) {
+                return null;
+            }
+            return new Result(answer, collected.products, collected.traces, collected.cart, collected.order);
+        } catch (Exception e) {
+            log.warn("SpringAiAgent role={} tool-call failed: {}", role, e.getMessage());
+            return null;
+        } finally {
+            SpringAiTools.clear();
+        }
+    }
+
+    private List<ToolCallback> callbacksForRole(String role) {
+        ToolCallback[] all = ToolCallbacks.from(tools);
+        if (workflowToolGuard == null || !workflowToolGuard.isEnforce()) {
+            return Arrays.asList(all);
+        }
+        Set<String> allowed = workflowToolGuard.toolsForRole(role);
+        List<ToolCallback> filtered = new ArrayList<>();
+        for (ToolCallback callback : all) {
+            if (allowed.contains(callback.getToolDefinition().name())) {
+                filtered.add(callback);
+            }
+        }
+        return filtered;
     }
 
     /**
@@ -127,10 +197,14 @@ public class SpringAiAgent {
     }
 
     private Map<String, Object> toolContext(Long userId, Long storeId) {
-        return toolContext(userId, storeId, null);
+        return toolContext(userId, storeId, null, null);
     }
 
     private Map<String, Object> toolContext(Long userId, Long storeId, SpringAiTools.Collected collected) {
+        return toolContext(userId, storeId, collected, null);
+    }
+
+    private Map<String, Object> toolContext(Long userId, Long storeId, SpringAiTools.Collected collected, String role) {
         Map<String, Object> context = new java.util.LinkedHashMap<>();
         context.put("userId", userId == null ? 0L : userId);
         if (storeId != null) {
@@ -138,6 +212,9 @@ public class SpringAiAgent {
         }
         if (collected != null) {
             context.put("collector", collected);
+        }
+        if (role != null && !role.trim().isEmpty()) {
+            context.put("role", role.trim().toUpperCase(Locale.ROOT));
         }
         return context;
     }

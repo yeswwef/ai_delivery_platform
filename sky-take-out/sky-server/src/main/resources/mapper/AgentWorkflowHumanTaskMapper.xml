@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sky.ai.workflow.mapper.AgentWorkflowHumanTaskMapper">
+    <resultMap id="BaseResultMap" type="com.sky.ai.workflow.entity.AgentWorkflowHumanTask">
+        <id column="id" property="id"/>
+        <result column="run_id" property="runId"/>
+        <result column="user_id" property="userId"/>
+        <result column="store_id" property="storeId"/>
+        <result column="node_name" property="nodeName"/>
+        <result column="reason" property="reason"/>
+        <result column="status" property="status"/>
+        <result column="request_json" property="requestJson"/>
+        <result column="response_json" property="responseJson"/>
+        <result column="approver_id" property="approverId"/>
+        <result column="expires_at" property="expiresAt"/>
+        <result column="created_at" property="createdAt"/>
+        <result column="updated_at" property="updatedAt"/>
+        <result column="finished_at" property="finishedAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, run_id, user_id, store_id, node_name, reason, status, request_json, response_json,
+        approver_id, expires_at, created_at, updated_at, finished_at
+    </sql>
+
+    <insert id="insert" parameterType="com.sky.ai.workflow.entity.AgentWorkflowHumanTask" useGeneratedKeys="true" keyProperty="id">
+        insert into agent_workflow_human_task
+        (run_id, user_id, store_id, node_name, reason, status, request_json, approver_id, expires_at, created_at, updated_at)
+        values (#{runId}, #{userId}, #{storeId}, coalesce(#{nodeName,jdbcType=VARCHAR}, 'humanGate'),
+                #{reason}, coalesce(#{status,jdbcType=VARCHAR}, 'PENDING'), #{requestJson},
+                #{approverId}, #{expiresAt}, now(), now())
+    </insert>
+
+    <select id="getById" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from agent_workflow_human_task
+        where id = #{id}
+    </select>
+
+    <select id="getPendingByRun" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from agent_workflow_human_task
+        where run_id = #{runId} and status = 'PENDING'
+        order by id desc
+        limit 1
+    </select>
+
+    <update id="updateStatus">
+        update agent_workflow_human_task
+        set status = #{status},
+            approver_id = #{approverId,jdbcType=BIGINT},
+            response_json = #{responseJson,jdbcType=LONGVARCHAR},
+            finished_at = now(),
+            updated_at = now()
+        where id = #{id}
+          and status = 'PENDING'
+    </update>
+
+    <select id="listByRun" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from agent_workflow_human_task
+        where run_id = #{runId}
+        order by id asc
+    </select>
+
+    <select id="listPending" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from agent_workflow_human_task
+        where status = 'PENDING'
+        order by id asc
+        limit #{limit}
+    </select>
+</mapper>

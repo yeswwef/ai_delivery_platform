@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.sky.ai.workflow.mapper.AgentWorkflowCheckpointMapper">
+    <resultMap id="BaseResultMap" type="com.sky.ai.workflow.entity.AgentWorkflowCheckpoint">
+        <id column="id" property="id"/>
+        <result column="run_id" property="runId"/>
+        <result column="node_name" property="nodeName"/>
+        <result column="state_json" property="stateJson"/>
+        <result column="version" property="version"/>
+        <result column="created_at" property="createdAt"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, run_id, node_name, state_json, version, created_at
+    </sql>
+
+    <insert id="insert" parameterType="com.sky.ai.workflow.entity.AgentWorkflowCheckpoint" useGeneratedKeys="true" keyProperty="id">
+        insert into agent_workflow_checkpoint (run_id, node_name, state_json, version, created_at)
+        values (#{runId}, #{nodeName}, #{stateJson}, #{version}, now())
+    </insert>
+
+    <select id="latestByRun" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from agent_workflow_checkpoint
+        where run_id = #{runId}
+        order by id desc
+        limit 1
+    </select>
+
+    <select id="listByRun" resultMap="BaseResultMap">
+        select <include refid="Base_Column_List"/>
+        from agent_workflow_checkpoint
+        where run_id = #{runId}
+        order by id asc
+    </select>
+</mapper>

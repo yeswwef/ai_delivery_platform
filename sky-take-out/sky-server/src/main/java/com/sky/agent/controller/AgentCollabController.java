@@ -1,7 +1,8 @@
 package com.sky.agent.controller;
 
 import com.sky.agent.entity.AgentCollabRun;
-import com.sky.agent.service.MultiAgentService;
+import com.sky.ai.workflow.MultiAgentOrchestrator;
+import com.sky.ai.workflow.WorkflowState;
 import com.sky.context.BaseContext;
 import com.sky.result.Result;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,15 +20,19 @@ import java.util.Map;
 public class AgentCollabController {
 
     @Autowired
-    private MultiAgentService multiAgentService;
+    private MultiAgentOrchestrator multiAgentOrchestrator;
 
     @PostMapping
     public Result<Map<String, Object>> collab(@RequestBody Map<String, String> body) {
-        return Result.success(multiAgentService.collab(BaseContext.getCurrentId(), body.get("message")));
+        return Result.success(multiAgentOrchestrator.orchestrate(WorkflowState.builder()
+                .userId(BaseContext.getCurrentId())
+                .storeId(BaseContext.getStoreId())
+                .message(body.get("message"))
+                .build()).toMap());
     }
 
     @GetMapping
     public Result<List<AgentCollabRun>> list() {
-        return Result.success(multiAgentService.list(BaseContext.getCurrentId()));
+        return Result.success(multiAgentOrchestrator.listRuns(BaseContext.getCurrentId()));
     }
 }

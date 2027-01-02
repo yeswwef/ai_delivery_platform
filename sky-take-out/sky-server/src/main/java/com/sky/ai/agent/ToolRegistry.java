@@ -1,5 +1,6 @@
 package com.sky.ai.agent;
 
+import com.sky.ai.workflow.WorkflowToolGuard;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
@@ -18,6 +19,9 @@ import java.util.Map;
 public class ToolRegistry {
 
     private final Map<String, AiTool> tools = new LinkedHashMap<>();
+
+    @Autowired(required = false)
+    private WorkflowToolGuard workflowToolGuard;
 
     @Autowired
     public ToolRegistry(List<AiTool> toolList) {
@@ -53,11 +57,19 @@ public class ToolRegistry {
     }
 
     public Map<String, Object> execute(Long userId, String name, Map<String, Object> args) throws Exception {
+        return execute(userId, null, null, name, args);
+    }
+
+    public Map<String, Object> execute(Long userId, Long storeId, String role,
+                                       String name, Map<String, Object> args) throws Exception {
+        Map<String, Object> safeArgs = args == null ? new HashMap<String, Object>() : args;
+        if (workflowToolGuard != null) {
+            workflowToolGuard.assertAllowed(role, name, userId, storeId, safeArgs);
+        }
         AiTool tool = tools.get(name);
         if (tool == null) {
             throw new IllegalArgumentException("未授权的工具: " + name);
         }
-        Map<String, Object> safeArgs = args == null ? new HashMap<String, Object>() : args;
         return tool.execute(userId, safeArgs);
     }
 }
